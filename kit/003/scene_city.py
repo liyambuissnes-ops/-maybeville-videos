@@ -467,6 +467,13 @@ def make_rider(kind):
     P["root"].rotation_euler = (0, 0, math.pi)
     return dict(root=r, rider=P, kind=kind)
 RIDERS = [make_rider("bike") for _ in range(50)] + [make_rider("scooter") for _ in range(14)] + [make_rider("skate") for _ in range(12)]
+_st = random.getstate(); random.seed(99)          # extra riders without disturbing the rest of the random stream
+RIDERS += [make_rider("bike") for _ in range(30)] + [make_rider("scooter") for _ in range(8)] + [make_rider("skate") for _ in range(6)]
+BLIGHT = compound(lambda: [box((0, 0.62, 0.85), (0.22, 0.08, 0.14), emis("bikehl", "#fff6dc", 12.0), bev=0),
+                           box((0, -0.62, 0.7), (0.18, 0.06, 0.1), emis("biketl", "#ff2a2a", 10.0), bev=0)])
+for R_ in RIDERS:
+    R_["light"] = obj(BLIGHT, (0, 0, 0), R_["root"], name="blight")
+random.setstate(_st)
 
 def _hat_parts(c):
     cyl((0, 0, 0.03), 0.32, 0.04, mat("hat" + c, c, 0.7), v=14); cyl((0, 0, 0.14), 0.2, 0.22, mat("hat" + c, c, 0.7), v=14)
@@ -552,7 +559,8 @@ for gy, sgn in ((6.0, 1), (29.0, -1)):
     box((0, gy, 2.2), (5.35, 0.15, 0.15), white, bev=0, grp="year")
     box((0, gy - sgn * 0.8, 1.1), (5.2, 0.04, 2.1), mat("net", "#d8d8d8", 0.9), bev=0, grp="year")
 # WEEK: food stalls in the road
-STALLS = [(-8.5, 12.0, 0), (8.0, 22.0, 0), (-8.0, 88.0, 0), (8.5, 100.0, 0), (-32.0, CSY - 5.5, 1), (30.0, CSY + 5.5, 1), (-55, CSY + 5.5, 1)]
+STALLS = [(-8.5, 12.0, 0), (8.0, 22.0, 0), (-8.0, 88.0, 0), (8.5, 100.0, 0), (-32.0, CSY - 5.5, 1), (30.0, CSY + 5.5, 1), (-55, CSY + 5.5, 1),
+          (8.5, 0.0, 0), (-8.5, 26.0, 0), (8.0, 72.0, 0), (-8.5, 112.0, 0), (-22.0, CSY + 5.5, 1), (22.0, CSY - 5.5, 1), (8.5, 128.0, 0)]
 UMB = [mat("umbR", "#d94c3d", 0.7), mat("umbY", "#f2c14e", 0.7), mat("umbB", "#3f78c4", 0.7), mat("umbG", "#2f8f6a", 0.7)]
 for i, (x, y, rot) in enumerate(STALLS):
     rz = math.pi / 2 if rot else 0
@@ -711,8 +719,8 @@ for k in range(235):
     POUR.append((a, b, c, RR.uniform(-1.5, 2.0), RR.uniform(1.0, 1.5)))
 SITTERS = [(RR.uniform(-7, 7), CSY + RR.uniform(-6, 6), RR.uniform(0, 6.28)) for _ in range(30)]
 # +1 WEEK
-P_WEEK = plan(110, ROADW[1:5] + ROADW[7:9] + SIDEW, jit=1.2)
-RIDE_W = plan(76, [(-2.0, -40, -2.0, 200), (2.0, -40, 2.0, 200), (-4.0, -40, -4.0, 200), (4.0, -40, 4.0, 200),
+P_WEEK = plan(175, ROADW[1:5] + ROADW[7:9] + SIDEW, jit=1.2)
+RIDE_W = plan(116, [(-2.0, -40, -2.0, 200), (2.0, -40, 2.0, 200), (-4.0, -40, -4.0, 200), (4.0, -40, 4.0, 200),
                    (-120, CSY - 2, 120, CSY - 2), (-120, CSY + 2, 120, CSY + 2)], sp=(3.5, 5.5), jit=0.6)
 # +1 YEAR
 P_YEAR = plan(40, SIDEW + ROADW[6:])
@@ -916,7 +924,7 @@ def apply_frame(f):
         L = math.hypot(x1 - x0, y1 - y0); d = (ph * L + sp * tl) % L; u = d / L
         R_["root"].location = (x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, 0.06 + (0.12 if era in "T" else 0))
         R_["root"].rotation_euler = (0, 0, math.atan2(-(x1 - x0), (y1 - y0)))
-        P = R_["rider"]; ph2 = tl * sp * 2 + i
+        P = R_["rider"]; ph2 = tl * sp * 2 + i; R_["light"].hide_render = False
         if R_["kind"] == "bike":
             P["legs"][0].rotation_euler = (math.radians(-60) + 0.45 * math.sin(ph2), 0, 0); P["legs"][1].rotation_euler = (math.radians(-60) - 0.45 * math.sin(ph2), 0, 0)
         elif R_["kind"] == "skate":
@@ -928,7 +936,7 @@ def apply_frame(f):
             R_ = rider("bike"); dirn = 1 if i % 2 else -1
             y = ((-30 + i * 55 + dirn * 4.0 * tl) + 40) % 280 - 40; x = hpath(y) + (0.7 if dirn > 0 else -0.7)
             dx = hpath(y + dirn * 0.5) - hpath(y)
-            R_["root"].location = (x, y, 0.34); R_["root"].rotation_euler = (0, 0, math.atan2(-dx, dirn * 0.5))
+            R_["root"].location = (x, y, 0.34); R_["root"].rotation_euler = (0, 0, math.atan2(-dx, dirn * 0.5)); R_["light"].hide_render = True
             ph2 = tl * 8 + i
             R_["rider"]["legs"][0].rotation_euler = (math.radians(-60) + 0.45 * math.sin(ph2), 0, 0)
             R_["rider"]["legs"][1].rotation_euler = (math.radians(-60) - 0.45 * math.sin(ph2), 0, 0)
