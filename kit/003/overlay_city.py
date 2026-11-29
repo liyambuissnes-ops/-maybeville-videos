@@ -112,7 +112,7 @@ def render_frame(f):
         if 0 <= t - c < 0.18: fl = max(fl, 0.35 * (1 - (t - c) / 0.18))
     if fl > 0: over.alpha_composite(Image.new("RGBA", (W, H), (255, 248, 235, int(255 * fl))))
     # title (huge from frame 1)
-    a = ease((t - 0.3) / 0.25) if t < 2.2 else fade(t, 0, 2.55, 0.3)
+    a = ease((t - 0.3) / 0.25) if t < 1.7 else max(0.0, 1 - ease((t - 1.7) / 0.28))
     if a > 0:
         l = layer(); title(l, a); over.alpha_composite(with_alpha(l, a))
     # counter
