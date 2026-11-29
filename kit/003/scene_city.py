@@ -595,7 +595,7 @@ for k in range(16):    # flower beds in the old lanes of the cross street
 for s_ in (-1, 1):     # trees in the lanes
     for y in range(-60, 260, 10):
         if near_cross(y, 9): continue
-        dyn_tree(s_ * 5.6, y + (5 if s_ > 0 else 0), random.uniform(0.75, 0.95), "TH")
+        dyn_tree(s_ * 5.6, y + (5 if s_ > 0 else 0), random.uniform(1.05, 1.35), "TH")
 # HUNDRED: grass over everything, forest, ivy on podiums, a winding path with people living here
 def hpath(y): return 4.2 * math.sin(y / 17.0)
 y_ = -40.0
@@ -728,7 +728,7 @@ RIDE_Y = plan(14, [(-120, CSY - 2, 120, CSY - 2), (-120, CSY + 2, 120, CSY + 2)]
 SPECT = [(RR.choice((-1, 1)) * RR.uniform(AVH + 0.6, AVH + 3), RR.uniform(4, 32)) for _ in range(22)]
 PLAYERS = [(RR.uniform(0, 6.28), RR.uniform(2.0, 6.0), RR.uniform(0.6, 1.4), k % 2) for k in range(12)]
 # +10 YEARS
-P_TEN = plan(80, SIDEW + [(-8.6 + 2.6, -40, -8.6 + 2.6, 200)], jit=0.6)
+P_TEN = plan(150, SIDEW + [(-8.6 + 2.6, -40, -8.6 + 2.6, 200)], jit=0.6)
 RIDE_T = plan(30, [(-2.9, -40, -2.9, 200), (2.9, -40, 2.9, 200)], sp=(3.5, 5), jit=0.2)
 CAFE_P = [(x + RR.choice((-0.9, 0.9)), y + RR.uniform(-0.6, 0.6)) for (x, y) in CAFE for _ in range(RR.randint(1, 2))][:70]
 # +100 YEARS
@@ -961,8 +961,8 @@ def apply_frame(f):
         else: hide(D)
     # tram
     if era == "T":
-        TRAM.location = (0, -60 + 6.0 * tl, 0.15); TRAM.rotation_euler = (0, 0, 0)
-        TRAM2.location = (0, 230 - 5.0 * tl, 0.15); TRAM2.rotation_euler = (0, 0, math.pi)
+        TRAM.location = (0, -12 + 5.0 * tl, 0.15); TRAM.rotation_euler = (0, 0, 0)
+        TRAM2.location = (0, 150 - 4.5 * tl, 0.15); TRAM2.rotation_euler = (0, 0, math.pi)
     else: hide(TRAM); hide(TRAM2)
     # trees sway (wind)
     for T_ in TREES:
