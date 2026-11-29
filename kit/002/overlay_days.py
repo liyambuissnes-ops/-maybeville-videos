@@ -33,7 +33,7 @@ def ease(k): k = max(0, min(1, k)); return k * k * (3 - 2 * k)
 def pop(k):  # overshoot scale-in
     k = max(0, min(1, k)); return 1 + 0.25 * math.sin(k * math.pi) if k < 1 else 1.0
 
-SAFE_CX = 485          # centre of the safe column (60..930 minus right 170 px buttons)
+SAFE_CX = 540
 CAP_W = 820
 def wrap(text, f, maxw):
     d = ImageDraw.Draw(Image.new("RGBA", (8, 8))); words = text.split(); lines = [""]
@@ -43,7 +43,7 @@ def wrap(text, f, maxw):
         else: lines.append(w_)
     return lines
 def caption(l, text, size, cy=1255):
-    f = font(SERIF_I, size); lines = [ln for part in text.split('|') for ln in wrap(part.strip(), f, 800)]; lh = size * 1.22
+    f = font(SERIF_I, size); lines = [ln for part in text.split('|') for ln in wrap(part.strip(), f, 700)]; lh = size * 1.22
     d = ImageDraw.Draw(l); wmax = max(d.textlength(x_, font=f) for x_ in lines)
     h = lh * len(lines); top = cy - h / 2
     bk = layer(); ImageDraw.Draw(bk).rounded_rectangle((SAFE_CX - wmax / 2 - 24, top - 20, SAFE_CX + wmax / 2 + 24, top + h + 16), 34, fill=(0, 0, 0, 120))
@@ -93,7 +93,7 @@ def tag(over, t, f, key, label, col, t0, t1):
 
 CAPS = [
     (2.7, 4.9, "One morning, | everyone has a number."),
-    (5.3, 7.4, "The barista: 18,000 days."),
+    (5.3, 7.4, "The barista: | 18,000 days."),
     (7.5, 9.8, "Plenty of time. For everyone."),
     (10.3, 11.9, "Then you see your best friend."),
     (12.1, 14.85, "2 days."),
