@@ -17,13 +17,26 @@ The reader has ADHD: lead with the next action, short numbered steps, restate pr
 3. Kit lives in `kit/`: `scene_lie_dollar.py` (scene + characters + animation), `overlay_lie_dollar.py` (text, HUD, pops, phone UI, end card), `vfx.py` (punch zooms, edge flashes, whoosh cuts, grade, grain), `sfx_lie_dollar.py` (generated music bed + SFX). Copy and adapt them for the new topic; never edit video 001's copies.
 
 ## 2. Keep every video different (the user insists)
-The town is the shared world, but no two videos may look the same. Video 002 reused 001's coffee shop and street walk and the user called it out: **never repeat a set, a building facade, a street or a shop from any earlier video**, even with new camera angles. If a story seems to need the same kind of place, invent a different one (food truck instead of cafe, canal path instead of sidewalk). Before planning, list the locations, camera angles, props and time of day used in the last 3 videos (check `videos/` and the repo's `LOG.md`) and avoid repeating them.
+The town is the shared world, but no two videos may look the same. Video 002 reused 001's coffee shop and street walk and the user called it out: **never repeat a set, a building facade, a street or a shop from any earlier video**, even with new camera angles. If a story seems to need the same kind of place, invent a different one (food truck instead of cafe, canal path instead of sidewalk). Before planning, read **every** row of `LOG.md` (not just the last 3) and avoid repeating any location, lead character, music style or color mood. The plan shown to the user must include a **"Why it's different"** line naming each location, the lead, the music style and the color mood, and confirming that none of them is in LOG.md.
 - **New locations every video.** Already used (never reuse): 001 main street walk, coffee shop counter, sidewalk friend chat, evening bench; 002 street POV walk, cafe counter, arcade, rooftop at sunset and night, shop-window mirror. Fresh options: school/classroom, park with a fountain, supermarket aisle, hospital room, bus or subway, beach, bedroom at night, train station, basketball court, diner booth, laundromat, bridge over a river, hilltop overlooking Maybeville.
 - **New props and characters** for each story (not always cup + phone; not always the blue-shirt guy as lead). Vary hair, clothes, ages (kids, grandparents), pets.
 - **Vary camera language:** drone shots, low angles, over-the-shoulder, close-ups, slow orbits, top-down.
 - **Vary weather and time:** rain, snow, fog, night with streetlights, golden hour.
+- **Unique music and SFX every video (user rule).** Each video gets its own genre, instruments, tempo and key. Examples:
+  - solo strings
+  - lo-fi Rhodes
+  - music box
+  - acoustic guitar
+  - marimba/kalimba
+  - synthwave
+  - chiptune
+  - ambient pads
+  - jazz brushes
+  - taiko
+
+  Don't reuse 001/002's piano bed or 002's calm felt-piano bed. Write the music fresh with a new seed and new patterns. Also change the signature SFX set (whoosh, chime and boom sounds).
 - **Vary color mood per video** (warm, cold blue, neon night) while keeping the same caption font and HUD style so the channel stays recognizable.
-- After each video, append one line to `LOG.md` in the repo: video number, title, locations, props, lead character, time/weather.
+- After each video, append one line to `LOG.md` in the repo: video number, title, locations, props, lead character, time/weather, **music (genre, instruments, bpm, key)**, color mood.
 
 ## 3. Hook and Shorts safe zone (video 001: only 34% stayed to watch)
 - **Flash-forward hook:** the first 1 s is the most dramatic close-up of the video (big face, counter crashing in red), then the title. Never open on a wide calm shot.
@@ -97,8 +110,8 @@ When a video is finished, propose an improved version of this skill with what wa
 ## Captions and vibe (user's reference: koncepts.studios "what if the world was ending in 24 hours?")
 Match this style on every new video:
 - **No voiceover.** The story is told by on-screen text plus music.
-- **Captions:** 2–4 word story beats ("Everyone panicked.", "Then, slowly…"). Large bold upright serif (not italic), white, with a soft drop shadow and **no backing box**, centered in the upper third just under the HUD (≈ y 330–420 on 1080×1920). Each beat stays up for 2–3 s. Ellipses carry the pacing.
+- **Captions:** 2–4 word story beats ("Everyone panicked.", "Then, slowly…"). Large bold upright serif (not italic), white, with a soft drop shadow and **no backing box**, centered in the upper third just under the HUD (≈ y 330–420 on 1080×1920). **Centre on x = 540 exactly (`anchor="ma"`, x = W/2). NEVER offset text left: the user hates captions sitting left of centre.** Keep each line ≤ 760 px, and shrink the font or break the line if it's too wide. Check every section in code: the left and right margins (`bbox[0]` vs `W - bbox[2]`) must match within 4 px, and the screenshot sheet must show a centre line at x = 540. Each beat stays up for 2–3 s. Ellipses carry the pacing.
 - **Title:** "What if …?" in big white serif with the key phrase in warm yellow, stacked over 3 lines at the top for the first ~2 s.
 - **HUD:** small yellow bracket tag at the top (e.g. `[MAYBEVILLE]`), a small-caps label ("IMPACT IN"), a big bold serif countdown that ticks every frame, and one small caps stats line under it ("8,231,000,000 PEOPLE · 1 LAST DAY"). Top-left, inside the safe zone.
 - **Look:** one strong color mood per video (the reference uses saturated red/purple night with neon screens), dense crowds, simple smooth characters, a recurring visual motif (a street violinist playing through the chaos).
-- **Music:** emotional and melodic, led by a solo string/violin line (mid-heavy, little bass, about 80 bpm, D major/B minor), with low booms only on big beats. Ideally the music comes from something in the scene, like the violinist. A synth violin sounds cheap, so use a real recorded or licensed track when possible.
+- **Music (example, video 003+ must still pick its own unique style per §2):** emotional and melodic, led by a solo string/violin line (mid-heavy, little bass, about 80 bpm, D major/B minor), with low booms only on big beats. Ideally the music comes from something in the scene, like the violinist. A synth violin sounds cheap, so use a real recorded or licensed track when possible.
