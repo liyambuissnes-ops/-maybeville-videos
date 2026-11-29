@@ -43,7 +43,7 @@ def wrap(text, f, maxw):
         else: lines.append(w_)
     return lines
 def caption(l, text, size, cy=1255):
-    f = font(SERIF_I, size); lines = [ln for part in text.split('|') for ln in wrap(part.strip(), f, 700)]; lh = size * 1.22
+    f = font(SERIF_I, size); lines = [ln for part in text.split('|') for ln in wrap(part.strip(), f, 740)]; lh = size * 1.22
     d = ImageDraw.Draw(l); wmax = max(d.textlength(x_, font=f) for x_ in lines)
     h = lh * len(lines); top = cy - h / 2
     bk = layer(); ImageDraw.Draw(bk).rounded_rectangle((SAFE_CX - wmax / 2 - 24, top - 20, SAFE_CX + wmax / 2 + 24, top + h + 16), 34, fill=(0, 0, 0, 120))
@@ -92,18 +92,18 @@ def tag(over, t, f, key, label, col, t0, t1):
     over.alpha_composite(with_alpha(l, a))
 
 CAPS = [
-    (2.7, 4.9, "One morning, | everyone has a number."),
-    (5.3, 7.4, "The barista: | 18,000 days."),
-    (7.5, 9.8, "Plenty of time. For everyone."),
-    (10.3, 11.9, "Then you see your best friend."),
-    (12.1, 14.85, "2 days."),
-    (15.2, 17.3, "So you spend them with him."),
-    (17.4, 19.85, "Day 1: the arcade. | He still cheats."),
-    (20.2, 22.4, "Day 2: one last sunset."),
-    (22.5, 24.85, "“Same time tomorrow?” | he asks."),
-    (25.2, 27.3, "You don’t tell him."),
+    (0.15, 2.55, "One morning, everyone | wakes up with a number | above their head."),
+    (2.7, 4.9, "It's how many days | they have left."),
+    (5.2, 7.35, "The barista has 18,000."),
+    (7.5, 9.85, "The man walking past | has 27,000."),
+    (10.3, 11.95, "Then you see | your best friend."),
+    (12.1, 14.85, "Two."),
+    (15.2, 18.9, "So you skip work. | You skip everything."),
+    (20.2, 22.4, "You spend his last | two days together."),
+    (22.5, 24.85, "\u201cSame time tomorrow?\u201d | he asks."),
+    (25.2, 27.3, "You don\u2019t tell him."),
     (27.4, 29.85, "You just hug him | a little longer."),
-    (30.3, 32.6, "Walking home, | you catch your reflection."),
+    (30.25, 32.8, "And on the last night\u2026 | you finally look | in the mirror."),
     (32.9, 35.0, "Your number: 2."),
 ]
 
@@ -159,7 +159,7 @@ def render_frame(base, t, f):
     for (a0, a1, s) in CAPS:
         a = fade(t, a0, a1)
         if a > 0:
-            big = s in ("2 days.", "Your number: 2.")
+            big = s in ("Two.", "Your number: 2.")
             l = layer(); caption(l, s, 74 if big else 64)
             over.alpha_composite(with_alpha(l, a))
     return Image.alpha_composite(base, over).convert("RGB")
@@ -170,7 +170,9 @@ def end_card_frame(j):
     l = layer(); title_block(l, 80, 560)
     img.alpha_composite(with_alpha(l, ease(t / 0.5)))
     if t > 0.9:
-        l2 = layer(); txt(l2, (SAFE_CX, 1180), "Would you want to know?", font(SERIF_I, 66), (232, 196, 90, 255), anchor="ma")
+        l2 = layer()
+        for i_, ln_ in enumerate(("Would you want to know", "your number?")):
+            txt(l2, (SAFE_CX, 1150 + i_ * 80), ln_, font(SERIF_I, 66), (232, 196, 90, 255), anchor="ma")
         img.alpha_composite(with_alpha(l2, ease((t - 0.9) / 0.6)))
     return img.convert("RGB")
 
