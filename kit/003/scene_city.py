@@ -588,6 +588,18 @@ for x in list(range(-62, -20, 6)) + list(range(22, 64, 6)):
         box((x, y, 1.5), (0.06, 0.06, 1.5), lampm, bev=0, grp="ten")
         cyl((x, y, 2.35), 1.5, 0.4, random.choice(UMB), v=8, r2=0.05, grp="ten")
         CAFE.append((x, y))
+_RC = random.Random(123)      # cafe plaza inside the old intersection (own random stream)
+CAFE2 = []
+for sx in (-1, 1):
+    for cx_ in (4.6, 8.4):
+        for cy_ in (42.0, 46.6, 51.2, 55.0):
+            x, y = sx * cx_, CSY - 6.5 + (cy_ - 42.0) * 1.0 + 0.5
+            cyl((x, y, 0.75), 0.6, 0.05, white, v=12, grp="ten"); box((x, y, 0.38), (0.08, 0.08, 0.75), lampm, bev=0, grp="ten")
+            box((x, y, 1.5), (0.06, 0.06, 1.5), lampm, bev=0, grp="ten")
+            cyl((x, y, 2.35), 1.45, 0.4, _RC.choice(UMB), v=8, r2=0.05, grp="ten")
+            CAFE2.append((x, y))
+for k in range(10):     # string of warm lights over the plaza
+    box((-10 + k * 2.2, CSY, 3.4), (0.35, 0.35, 0.35), emis("plazabulb", "#ffd9a0", 8.0), bev=0, grp="ten")
 for k in range(16):    # flower beds in the old lanes of the cross street
     x = random.choice((-1, 1)) * random.uniform(20, 80)
     box((x, CSY - 7.0, 0.3), (4.0, 1.4, 0.6), mat("planter", "#9a7a5a", 0.8), bev=0.04, grp="ten")
@@ -735,6 +747,8 @@ CAFE_P = [(x + RR.choice((-0.9, 0.9)), y + RR.uniform(-0.6, 0.6)) for (x, y) in 
 H_WALK = [(RR.uniform(-30, 200), RR.choice((-1, 1)), RR.uniform(0.9, 1.4)) for _ in range(30)]
 H_CROSSW = [(RR.uniform(-90, 90), RR.choice((-1, 1)), RR.uniform(1.0, 1.4)) for _ in range(10)]
 H_KIDS = [(bx_ + RR.uniform(-1, 1), by_ + RR.uniform(-1, 1), RR.uniform(1.8, 2.8), RR.uniform(0, 6.28)) for (bx_, by_) in BLANKETS[:5] for _ in range(1)]
+_RP = random.Random(321)
+CAFE2_P = [(x + _RP.choice((-0.95, 0.95)), y + _RP.uniform(-0.5, 0.5), _RP.uniform(0, 6.28)) for (x, y) in CAFE2 for _ in range(_RP.randint(1, 3))]
 DEER_PLAN = [(-40 + k * 9.0, CSY - 3 + k * 2.2, 1.0 + 0.15 * k) for k in range(4)]
 
 def ad_for(B, era, tl, t):
@@ -900,7 +914,9 @@ def apply_frame(f):
             P = nxt()
             if P: walk_seg(P, i, tl, *pl)
         for i, (x, y) in enumerate(CAFE_P):
-            put(set_person, x, y, i * 1.9, sit=True, z=-0.25, look=0.4 * math.sin(tl * 0.7 + i), wave=0.4 * max(0, math.sin(tl * 1.7 + i)))
+            put(set_person, x, y, i * 1.9, sit=True, z=-0.25, look=0.4 * math.sin(tl * 0.7 + i), wave=0.4 * max(0, math.sin(tl * 2.1 + i)) if False else 0.4 * max(0, math.sin(tl * 1.7 + i)))
+        for i, (x, y, h) in enumerate(CAFE2_P):
+            put(set_person, x, y, h, sit=True, z=-0.25, look=0.5 * math.sin(tl * 0.9 + i), wave=0.6 * max(0, math.sin(tl * 2.1 + i)) if i % 3 == 0 else 0)
     elif era == "H":
         for i, (y0, dirn, sp) in enumerate(H_WALK):          # strollers on the winding path
             y = y0 + dirn * sp * tl; x = hpath(y) + (0.7 if dirn > 0 else -0.7)
