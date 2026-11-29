@@ -698,14 +698,17 @@ for k in range(60):
 WAITERS = [(RR.choice((-1, 1)) * RR.uniform(AVH + 0.8, AVH + 6.5), CSY + RR.choice((-1, 1)) * RR.uniform(CSH + 0.8, CSH + 6.5)) for _ in range(40)]
 # +1 HOUR
 POUR = []
-for k in range(150):
-    if RR.random() < 0.6:
-        sx = RR.choice((-1, 1)); a = (sx * RR.uniform(AVH + 1, AVH + 6), RR.uniform(-20, 140))
-    else:
-        sy = RR.choice((-1, 1)); a = (RR.uniform(-70, 70), CSY + sy * RR.uniform(CSH + 1, CSH + 6))
-    b = (RR.uniform(-10, 10), RR.uniform(-10, 130)) if RR.random() < 0.6 else (RR.uniform(-60, 60), CSY + RR.uniform(-7, 7))
-    c = (b[0] + RR.uniform(-6, 6), b[1] + RR.uniform(-6, 6))
-    POUR.append((a, b, c, RR.uniform(-1.0, 2.5), RR.uniform(1.1, 1.6)))
+for k in range(235):
+    if RR.random() < 0.65:     # avenue: step off the curb into the lanes
+        sx = RR.choice((-1, 1)); ay = RR.uniform(-12, 98)
+        a = (sx * RR.uniform(AVH + 0.8, AVH + 5.5), ay) if RR.random() < 0.6 else (sx * RR.uniform(5, 10), ay)
+        b = (sx * RR.uniform(0.5, 9.5) * (1 if RR.random() < 0.7 else -1), ay + RR.uniform(-5, 5))
+    else:                      # cross street
+        sy = RR.choice((-1, 1)); ax = RR.uniform(-45, 45)
+        a = (ax, CSY + sy * RR.uniform(CSH + 0.8, CSH + 5.5)) if RR.random() < 0.6 else (ax, CSY + sy * RR.uniform(2, 7))
+        b = (ax + RR.uniform(-5, 5), CSY + RR.uniform(-7, 7))
+    c = (b[0] + RR.uniform(-5, 5), b[1] + RR.uniform(-6, 6))
+    POUR.append((a, b, c, RR.uniform(-1.5, 2.0), RR.uniform(1.0, 1.5)))
 SITTERS = [(RR.uniform(-7, 7), CSY + RR.uniform(-6, 6), RR.uniform(0, 6.28)) for _ in range(30)]
 # +1 WEEK
 P_WEEK = plan(110, ROADW[1:5] + ROADW[7:9] + SIDEW, jit=1.2)
