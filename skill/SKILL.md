@@ -1,0 +1,104 @@
+---
+name: "maybeville-video"
+description: "Make a Maybeville 3D \"what if\" Short (Blender + Python), check it for bugs in 5-second sections, then publish via GitHub + Metricool."
+---
+
+# Maybeville video
+
+Channel: **Maybeville** (@maybevilletv). Style: low-poly 3D toy town, pastel buildings, cartoon characters, big upright serif captions (see "Captions and vibe"), a counter/HUD, emotional twist ending, end card with a question. Two formats:
+- **Story** (main series): one character, one strange rule, 5–6 scenes, counter changes, twist.
+- **Fixed camera** (second series): one locked aerial shot of the town that changes over time jumps ("What if ___ disappeared?"), big "+10 YEARS" text, counter.
+
+The reader has ADHD: lead with the next action, short numbered steps, restate progress each turn.
+
+## 1. Get the kit
+1. `add_repo` liyambuissnes-ops/-maybeville-videos with push access, then clone it (depth 1).
+2. `pip install --break-system-packages bpy` (Blender as a Python module).
+3. Kit lives in `kit/`: `scene_lie_dollar.py` (scene + characters + animation), `overlay_lie_dollar.py` (text, HUD, pops, phone UI, end card), `vfx.py` (punch zooms, edge flashes, whoosh cuts, grade, grain), `sfx_lie_dollar.py` (generated music bed + SFX). Copy and adapt them for the new topic; never edit video 001's copies.
+
+## 2. Keep every video different (the user insists)
+The town is the shared world, but no two videos may look the same. Video 002 reused 001's coffee shop and street walk and the user called it out: **never repeat a set, a building facade, a street or a shop from any earlier video**, even with new camera angles. If a story seems to need the same kind of place, invent a different one (food truck instead of cafe, canal path instead of sidewalk). Before planning, list the locations, camera angles, props and time of day used in the last 3 videos (check `videos/` and the repo's `LOG.md`) and avoid repeating them.
+- **New locations every video.** Already used (never reuse): 001 main street walk, coffee shop counter, sidewalk friend chat, evening bench; 002 street POV walk, cafe counter, arcade, rooftop at sunset and night, shop-window mirror. Fresh options: school/classroom, park with a fountain, supermarket aisle, hospital room, bus or subway, beach, bedroom at night, train station, basketball court, diner booth, laundromat, bridge over a river, hilltop overlooking Maybeville.
+- **New props and characters** for each story (not always cup + phone; not always the blue-shirt guy as lead). Vary hair, clothes, ages (kids, grandparents), pets.
+- **Vary camera language:** drone shots, low angles, over-the-shoulder, close-ups, slow orbits, top-down.
+- **Vary weather and time:** rain, snow, fog, night with streetlights, golden hour.
+- **Vary color mood per video** (warm, cold blue, neon night) while keeping the same caption font and HUD style so the channel stays recognizable.
+- After each video, append one line to `LOG.md` in the repo: video number, title, locations, props, lead character, time/weather.
+
+## 3. Hook and Shorts safe zone (video 001: only 34% stayed to watch)
+- **Flash-forward hook:** the first 1 s is the most dramatic close-up of the video (big face, counter crashing in red), then the title. Never open on a wide calm shot.
+- Camera moving and music hitting on frame 1; title huge and on screen from frame 1.
+- **Safe zone (1080x1920):** YouTube's UI covers the bottom ~560 px (channel name, title, Remix/Share), the right ~170 px (buttons) and the top ~230 px (status bar, search). Captions: see "Captions and vibe" (upper third, no box). Keep them inside x 120–880. Counter/clock at **x >= 60, y = 260-480**. Pops inside x 120-880.
+- Check every overlay against the safe zone on the screenshot strip before rendering a section: send a sheet with one frame per section, forbidden zones tinted red, caption band outlined.
+- Video 002's lower boxed italic captions (y ≈ 1255) are replaced by the reference style below.
+- Hook recipe that worked: crop and push in (1.6→1.85×) on the raw frames of the twist moment, redraw its label through the crop, red edge pulse, white flash cut, boom + chime; shift all audio by the hook length; keep the title in the same spot so it carries into the story.
+- Text-only fixes never need a 3D re-render: keep raw frames (`sN/`) and re-run the overlay (all sections in parallel, ~5 min).
+
+## 3b. Plan before building
+- Write a scene table (time, action, caption, counter value) and show it to the user. Every caption must be **shown** by the action on screen (phone call = phone at ear, sip = cup at mouth).
+- Hook pattern that scores best: "What if you…" + a number/stake. End with a question that invites comments.
+
+## 4. Build in 5-second sections
+For each 5 s section: render 2–3 test frames → check for bugs → send the user a screenshot strip → only render the full section after approval. Never render the whole video blind.
+
+## 5. Proven settings and fixes (lessons from video 001)
+- **Speed:** create objects with shared meshes via `bpy.data` (not `bpy.ops`), pose characters in a `frame_change_pre` handler (no keyframes), `use_persistent_data = True`, Cycles 6 samples + denoise, 450×800, 24 fps. ≈7–9 s/frame on this machine; background renders die a few minutes after a reply ends, so keep polling inside the turn.
+- **Look = the user's reference videos (atlasofif, zenith.whatif), NOT Play-Doh.** Heavy rounding read as clay. Keep crisp blocky shapes with only a tiny edge bevel (≈0.01–0.02, 1–2 segments) to catch light; cube heads stay cube heads. Realism comes from detail and light, not roundness:
+  - **Textures:** procedural noise/brick on walls (plaster, brick), cobblestone or paving pattern on streets, wood grain on doors/benches, subtle dirt at wall bases; roughness variation so nothing looks like smooth clay.
+  - **Lighting:** warm low sun with strong shadows, soft sky fill, ambient occlusion feel (contact shadows), slight bloom on lights; golden-hour grade.
+  - **Camera:** shallow depth of field on close-ups, cinematic lenses (35–50 mm for people), slight haze/fog for depth in wide shots.
+  - **Density:** more small props (plants, signs, awnings, bikes, crates, street clutter) so frames feel lived-in.
+  - Characters: keep the blocky toy body, add clothing details (collars, pockets, shoes with soles), bigger expressive eyes with highlights like the references.
+  - Before building, put a reference frame next to a test frame and compare: edges, texture, light, depth. Fix the biggest gap first.
+- **Arms/legs:** two-bone IK (shoulder→elbow→hand, hip→knee). Head rotation **+x = look DOWN**.
+- **Props:** attach to the hand with `attach()`; offset props toward the camera so the hand doesn't hide them. Make phones ≥0.13×0.26.
+- **Faces:** blink, smile when lying, frown/grimace, talk flaps synced to captions, worried brows (inner ends up).
+- **Text overlay:** counter, clock and captions must agree (e.g. counter finishes before "By 6 PM: $43" and the clock reads 6 PM). Keep captions clear of glowing props. HUD appears after the title fades.
+- **Floating labels above heads:** project each head (+0.5 up) with `world_to_camera_view` per frame into `headproj.json` (x, y, depth z). Re-export it after ANY change to the scene script. Scale each label by depth, fade it out near the screen edges, and hide it when z is small or the head is off-screen. Verify on screenshots.
+- **Never let a number look like it belongs to the wrong person:** keep the viewer's character clear of strangers' heads; no number over the viewer's own head until the reveal. Space labelled characters apart in screen space (a stranger walking right behind the viewer reads as "my number"). A POV camera (eye height, behind the viewer) is the cleanest way to show strangers' numbers.
+- **Alternate POV and third-person cameras:** POV for moments where you SEE a number (strangers, best friend, your own reflection); third person for time spent together (arcade, rooftop, hug) so faces and reactions show.
+- **Lighting:** a cafe or shop on the shaded side of the street renders dark. Add a warm area light (≈700 W, ~3 m) near the camera, on only during that section, so it matches the sunny shots.
+- **VFX:** punch zoom ≤1.045, red edge flash ≤0.35, whoosh blur ±0.12 s around cuts, gentle grade, vignette, grain.
+- **Sound:** references use a continuous emotional music bed + few subtle SFX (ticks, chimes, whooshes). No cartoon sounds. Check RMS per second so nothing is silent.
+- **Encode:** `-c:v libx264 -preset medium -crf 22 -maxrate 8M -bufsize 16M -pix_fmt yuv420p -c:a aac -b:a 192k` (keeps ~35 MB; 210 MB files stall on phones).
+
+## 5b. Working method that held up in video #2
+- Write all scenes in one script first (one `apply_frame(t)` branch per 5 s), then test, render and approve section by section. At 24 fps, section N = global frames (N−1)×120+1 … N×120.
+- Per section: 3 test frames (pass a comma list) → overlay → look at a strip → fix → full render → overlay → encode a preview MP4 + 8-frame contact sheet → send both → wait for approval.
+- Render at 540×960, 8 Cycles samples + denoise: ≈8–10 s/frame on 2 CPUs. Start renders with `nohup … &` and poll in short loops; foreground commands over 10 min are moved to the background, and background jobs stop soon after the reply ends.
+- Write a `HANDOFF.md` (shot table, exact commands, bug checklist) so a different model can continue. A cheaper model handles easy sections; use the strongest model for two-body contact (hugs) and mirror/reflection shots.
+- Mirror reflection: project the head mirrored across the glass plane (x → 2·x_mirror − x) for the label; make the mirror a flat metallic box with roughness ≈0.03.
+- Captions: 2–4 words, one beat each, shown by the action on screen.
+
+## 6. Final check
+Contact sheet at 1 fps of the finished MP4; look for: props hidden or floating, wrong head direction, clipping, text overlaps, mismatched numbers, pedestrians walking through key shots. Fix before sending.
+
+## 7. Publish
+1. Commit the MP4 to `videos/NNN-slug.mp4`, the video's scripts to `kit/NNN/`, and its line to `LOG.md`; push (end commit messages with the session's attribution lines). The remote may have new commits (LOG.md edits from other chats): fetch and rebase before pushing.
+2. Public link: pin it to the commit, `https://raw.githubusercontent.com/liyambuissnes-ops/-maybeville-videos/<commit-sha>/videos/<file>`. The `main` URL is cached for minutes and can serve an old version after an overwrite. Check it returns 200 and the right size.
+3. Metricool brand **8412719**, timezone America/Costa_Rica. Get the best time with `getBestTimeToPostByNetwork`.
+4. Show the user the full post (time, title, description, tags, Short, not made for kids, FILM_ANIMATION) and **wait for a yes** before `createScheduledPost`.
+5. Channel name, logo, banner and description can only be changed by the user in YouTube Studio.
+
+## 8. After every video (do this without being asked)
+When a video is finished, propose an improved version of this skill with what was learned: bugs hit and their fixes, render times, what the user liked or changed, and new reusable sets, poses or captions. Keep the skill short; replace outdated lines instead of piling on. Also append the video's line to `LOG.md`. Never repeat a location. Rewrite the story so it needs a new one.
+
+## Voiceover (off by default)
+- No voiceover by default. Add one only when a video is complicated enough to need explaining, and ask the user first.
+- Rejected on video 002: "Gabe" (bad), then Arthur Chill Gen Z on Multilingual v2 with the "smoother" settings (Stability 0.65). It sounded flat and stressed the wrong words. The user wants **calm storytelling**, like the LECUDEN "pause time" reference: one flowing narration, not choppy deadpan fragments.
+- If a voice is ever needed: write connected story sentences (~2.3 words/s), make a ~12 s test first, and compare Eleven v4 (Stability ~0.5) with Multilingual v2 (Stability ~0.45, Style ~0.1, Speed ~0.92). Never buy or upgrade ElevenLabs plans.
+- Getting audio out: fetch() on the blob URL fails. Record the audio element with captureStream() + MediaRecorder (webm/opus, 40 kbps), base64 it into a window variable, and return it padded past ~130k characters so the tool saves it to a file. Check a hash for every 1000 characters, then decode with ffmpeg.
+
+## Music
+- The music must match the video's mood. The latest target is the koncepts.studios reference (see "Captions and vibe"): an emotional, melodic solo string line over a light bed, low booms only on big beats.
+- Never use bouncy piano arpeggios, kicks or arcade bleeps on emotional stories. Video 002 went out with `kit/002/music_calm.py` (66 bpm warm bed: felt piano, pad, sub bass, soft pulse that drops on sad beats).
+- Normalize to about -15 LUFS (`loudnorm=I=-15:TP=-1.5`). Plan the music's arc against the scene table before writing it.
+
+## Captions and vibe (user's reference: koncepts.studios "what if the world was ending in 24 hours?")
+Match this style on every new video:
+- **No voiceover.** The story is told by on-screen text plus music.
+- **Captions:** 2–4 word story beats ("Everyone panicked.", "Then, slowly…"). Large bold upright serif (not italic), white, with a soft drop shadow and **no backing box**, centered in the upper third just under the HUD (≈ y 330–420 on 1080×1920). Each beat stays up for 2–3 s. Ellipses carry the pacing.
+- **Title:** "What if …?" in big white serif with the key phrase in warm yellow, stacked over 3 lines at the top for the first ~2 s.
+- **HUD:** small yellow bracket tag at the top (e.g. `[MAYBEVILLE]`), a small-caps label ("IMPACT IN"), a big bold serif countdown that ticks every frame, and one small caps stats line under it ("8,231,000,000 PEOPLE · 1 LAST DAY"). Top-left, inside the safe zone.
+- **Look:** one strong color mood per video (the reference uses saturated red/purple night with neon screens), dense crowds, simple smooth characters, a recurring visual motif (a street violinist playing through the chaos).
+- **Music:** emotional and melodic, led by a solo string/violin line (mid-heavy, little bass, about 80 bpm, D major/B minor), with low booms only on big beats. Ideally the music comes from something in the scene, like the violinist. A synth violin sounds cheap, so use a real recorded or licensed track when possible.
