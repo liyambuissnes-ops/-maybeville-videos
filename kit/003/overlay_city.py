@@ -31,7 +31,7 @@ CAPS = [
     (32.3, 35.9, "Trams return. Trees grow in the lanes."),
     (36.1, 39.85, "Cafés and gardens replace the traffic."),
     (40.3, 43.4, "The screens go dark."),
-    (43.6, 46.85, "Vines, birds and deer take over."),
+    (43.6, 46.85, "People, deer and birds share the streets."),
 ]
 WHITE = (255, 255, 255, 255); GOLD = (244, 205, 98, 255); RED = (255, 84, 72, 255)
 _fc = {}

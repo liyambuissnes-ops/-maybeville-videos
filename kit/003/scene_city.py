@@ -581,13 +581,26 @@ for s_ in (-1, 1):     # trees in the lanes
     for y in range(-60, 260, 10):
         if near_cross(y, 9): continue
         dyn_tree(s_ * 5.6, y + (5 if s_ > 0 else 0), random.uniform(0.75, 0.95), "TH")
-# HUNDRED: grass over everything, forest, ivy on podiums
+# HUNDRED: grass over everything, forest, ivy on podiums, a winding path with people living here
+def hpath(y): return 4.2 * math.sin(y / 17.0)
+y_ = -40.0
+while y_ < 240:
+    a_, b_ = hpath(y_), hpath(y_ + 2.0)
+    box(((a_ + b_) / 2, y_ + 1.0, 0.28 + 0.003 * (int(y_) % 4)), (3.2, 2.3, 0.04), gravel, rot=(0, 0, -math.atan2(b_ - a_, 2.0)), bev=0, grp="hund")
+    y_ += 2.0
+box((0, CSY + 3.0, 0.27), (220, 2.8, 0.04), gravel, bev=0, grp="hund")
+BLANKETS = []
+for k, (bx_, by_) in enumerate([(-9.5, 8.0), (8.5, 22.0), (-8.0, 38.0), (9.0, 72.0), (-9.0, 96.0), (8.0, 118.0), (-30.0, CSY - 4.5), (32.0, CSY - 5.0)]):
+    box((bx_, by_, 0.27), (3.2, 2.4, 0.04), random.choice(UMB + [mat("blkW", "#f4f1ea", 0.8)]), rot=(0, 0, random.uniform(-0.4, 0.4)), bev=0, grp="hund")
+    BLANKETS.append((bx_, by_))
 for i_, (cx, cy, sx, sy) in enumerate([(0, (YA + YB) / 2, 2 * (AVH + SW) + 0.4, YB - YA)] + [(0, cy, 1400, 2 * (h + SW)) for cy, h in CROSS]):
     box((cx, cy, 0.22 + 0.004 * i_), (sx, sy, 0.08), grass, bev=0, grp="hund")
 for k in range(240):
     if random.random() < 0.6: x, y = random.uniform(-17, 17), random.uniform(-30, 260)
     else: x, y = random.uniform(-100, 100), CSY + random.uniform(-14, 14)
     if abs(x) < 3 and 30 < y < 70: continue     # keep a clearing where the deer cross
+    if abs(x - hpath(y)) < 3.0 or abs(y - CSY - 3.0) < 2.5: continue
+    if any(math.hypot(x - bx_, y - by_) < 3.5 for bx_, by_ in BLANKETS): continue
     dyn_tree(x, y, random.uniform(0.9, 1.7), "H", z0=0.2, k=None if random.random() > 0.08 else 4)
 for k in range(260):
     x, y = random.uniform(-17, 17), random.uniform(-30, 200)
@@ -625,7 +638,7 @@ FAR = (0, 0, -500)
 FACE = math.pi
 def hide(o): o.location = FAR
 def set_person(P, x, y, heading, walk_ph=None, look=0.0, arms_up=0.0, z=0.0, bend=0.0, sit=False, kick=0.0, wave=0.0):
-    r = P["root"]; r.location = (x, y, 0.16 + z); r.rotation_euler = (bend, 0, heading)
+    r = P["root"]; r.location = (x, y, 0.16 + z); r.rotation_euler = (bend, 0, heading); r.scale = (1, 1, 1)
     if walk_ph is not None:
         s = math.sin(walk_ph)
         P["legs"][0].rotation_euler = (0.55 * s, 0, 0); P["legs"][1].rotation_euler = (-0.55 * s, 0, 0)
@@ -701,6 +714,9 @@ P_TEN = plan(80, SIDEW + [(-8.6 + 2.6, -40, -8.6 + 2.6, 200)], jit=0.6)
 RIDE_T = plan(30, [(-2.9, -40, -2.9, 200), (2.9, -40, 2.9, 200)], sp=(3.5, 5), jit=0.2)
 CAFE_P = [(x + RR.choice((-0.9, 0.9)), y + RR.uniform(-0.6, 0.6)) for (x, y) in CAFE for _ in range(RR.randint(1, 2))][:70]
 # +100 YEARS
+H_WALK = [(RR.uniform(-30, 200), RR.choice((-1, 1)), RR.uniform(0.9, 1.4)) for _ in range(30)]
+H_CROSSW = [(RR.uniform(-90, 90), RR.choice((-1, 1)), RR.uniform(1.0, 1.4)) for _ in range(10)]
+H_KIDS = [(bx_ + RR.uniform(-1, 1), by_ + RR.uniform(-1, 1), RR.uniform(1.8, 2.8), RR.uniform(0, 6.28)) for (bx_, by_) in BLANKETS[:5] for _ in range(1)]
 DEER_PLAN = [(-40 + k * 9.0, CSY - 3 + k * 2.2, 1.0 + 0.15 * k) for k in range(4)]
 
 def ad_for(B, era, tl, t):
@@ -868,8 +884,21 @@ def apply_frame(f):
         for i, (x, y) in enumerate(CAFE_P):
             put(set_person, x, y, i * 1.9, sit=True, z=-0.25, look=0.4 * math.sin(tl * 0.7 + i), wave=0.4 * max(0, math.sin(tl * 1.7 + i)))
     elif era == "H":
-        for i, (y0, sp) in enumerate([(20.0, 1.0), (95.0, -1.1)]):
-            put(set_person, -14.5 + i * 29, y0 + sp * tl, (0 if sp > 0 else math.pi) + FACE, walk_ph=tl * 3.3 + i)
+        for i, (y0, dirn, sp) in enumerate(H_WALK):          # strollers on the winding path
+            y = y0 + dirn * sp * tl; x = hpath(y) + (0.7 if dirn > 0 else -0.7)
+            dx = hpath(y + dirn * 0.5) - hpath(y)
+            put(set_person, x, y, math.atan2(-dx, dirn * 0.5) + FACE, walk_ph=tl * sp * 3.3 + i, z=0.12)
+        for i, (x0, dirn, sp) in enumerate(H_CROSSW):        # walkers on the cross path
+            put(set_person, x0 + dirn * sp * tl, CSY + 3.0 + (0.6 if dirn > 0 else -0.6), -dirn * math.pi / 2 + FACE, walk_ph=tl * sp * 3.3 + i, z=0.12)
+        for i, (bx_, by_) in enumerate(BLANKETS):           # picnics
+            for q in range(3 if i % 2 == 0 else 2):
+                a_ = q * 2.1 + i
+                put(set_person, bx_ + 0.9 * math.cos(a_), by_ + 0.7 * math.sin(a_), a_ + math.pi / 2, sit=True, z=-0.4 + 0.1,
+                    look=0.4 * math.sin(tl * 0.9 + q + i), wave=0.7 * max(0, math.sin(tl * 2.0 + q * 2 + i)) if q == 0 else 0)
+        for i, (kx, ky, rad, ph) in enumerate(H_KIDS):      # kids running around the picnics
+            a_ = ph + tl * 1.6 * (1 if i % 2 else -1)
+            put(set_person, kx + rad * math.cos(a_), ky + rad * math.sin(a_), a_ + (0 if i % 2 else math.pi) + FACE, walk_ph=tl * 10 + i, z=0.1)
+            PEOPLE[used[0] - 1]["root"].scale = (0.7, 0.7, 0.7)
     for P in PEOPLE[min(used[0], NP):]: hide(P["root"])
     if era != "Y": hide(BALL)
     # riders
@@ -884,6 +913,15 @@ def apply_frame(f):
             P["root"].rotation_euler = (0, 0.12 * math.sin(tl * 2 + i), math.pi / 2); P["legs"][0].rotation_euler = (0.25 * max(0, math.sin(tl * 2.5 + i)), 0, 0)
         else:
             P["legs"][0].rotation_euler = (0.35 * max(0, math.sin(tl * 2.2 + i)), 0, 0)
+    if era == "H":
+        for i in range(4):
+            R_ = rider("bike"); dirn = 1 if i % 2 else -1
+            y = ((-30 + i * 55 + dirn * 4.0 * tl) + 40) % 280 - 40; x = hpath(y) + (0.7 if dirn > 0 else -0.7)
+            dx = hpath(y + dirn * 0.5) - hpath(y)
+            R_["root"].location = (x, y, 0.34); R_["root"].rotation_euler = (0, 0, math.atan2(-dx, dirn * 0.5))
+            ph2 = tl * 8 + i
+            R_["rider"]["legs"][0].rotation_euler = (math.radians(-60) + 0.45 * math.sin(ph2), 0, 0)
+            R_["rider"]["legs"][1].rotation_euler = (math.radians(-60) - 0.45 * math.sin(ph2), 0, 0)
     plans = {"W": RIDE_W, "Y": RIDE_Y, "T": RIDE_T}.get(era, [])
     kinds = ["bike", "scooter", "skate"] if era == "W" else ["bike"]
     for i, pl in enumerate(plans):
