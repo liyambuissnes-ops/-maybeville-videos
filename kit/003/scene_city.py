@@ -367,6 +367,10 @@ def sim():
     for li in bylane: bylane[li].sort(key=lambda V: -V["s"])
     while t <= T_VANISH + 0.01:
         f = int(round(t * FPS)) + 1
+        # gridlock guard (only from t=10 so already-approved frames 1-240 stay identical):
+        # cross traffic waits at the box edge while avenue cars are still stuck inside it
+        box_busy = t >= 10.0 and any(abs(V["s"] * LANES[V["lane"]][1] - CSY) < CSH + 2.6 for li2, vs2 in bylane.items()
+                                     if LANES[li2][4] == "av" for V in vs2)
         for li, vs in bylane.items():
             ax, sg, fc, stop_s, kind = LANES[li]
             g = green(kind, t)
@@ -375,6 +379,9 @@ def sim():
                 gap, vl = 1e9, V0
                 if i > 0:
                     P = vs[i - 1]; gap = (P["s"] - P["L"] / 2) - front; vl = P["v"]
+                if box_busy and kind == "cs" and front < -(AVH + 0.3):
+                    dbox = -(AVH + 0.3) - front
+                    if dbox < gap: gap, vl = max(0.1, dbox), 0.0
                 if not g and front < stop_s + 0.5:
                     dstop = stop_s - front
                     if dstop > V["v"] ** 2 / (2 * 4.0) - 0.5 and dstop < gap:
