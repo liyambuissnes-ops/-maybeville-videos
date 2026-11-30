@@ -14,31 +14,41 @@ os.makedirs(DST, exist_ok=True)
 SERIF = "/usr/share/fonts/truetype/google-fonts/ofl/gelasio/Gelasio[wght].ttf"
 SERIF_I = "/usr/share/fonts/truetype/google-fonts/ofl/gelasio/Gelasio-Italic[wght].ttf"
 SANS = "/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf"
-CX = 480                      # centre of the usable width (right 170 px is YouTube's buttons)
+CX = 540                      # skill rule: every centred text sits exactly on x = 540
+MAXW = 680                    # keeps centred text inside x 200-880 (clear of the right-side buttons)
+CAP_Y = 468                   # captions: upper third, just under the HUD
 T_NOW, T_VANISH = 2.0, 11.0
 ERAS = [(14.0, "+1 HOUR"), (20.0, "+1 WEEK"), (26.0, "+1 YEAR"), (32.0, "+10 YEARS"), (40.0, "+100 YEARS")]
 CUTS = [14.0, 20.0, 26.0, 32.0, 40.0]
-CAPS = [
-    (2.3, 5.9, "Rush hour at the busiest corner on Earth."),
-    (6.2, 10.7, "Taxis honk. Buses crawl. Everyone hurries."),
-    (11.35, 13.85, "Then every car on Earth vanishes."),
-    (14.3, 16.9, "People pour into the empty streets."),
-    (17.1, 19.85, "Some just sit down in the road."),
-    (20.3, 22.9, "Bikes, scooters and skates everywhere."),
-    (23.1, 25.85, "Food stalls open in the middle lanes."),
-    (26.3, 28.9, "The asphalt cracks. Weeds push through."),
-    (29.1, 31.85, "The avenue becomes a soccer field."),
-    (32.3, 35.9, "Trams return. Trees grow in the lanes."),
-    (36.1, 39.85, "Cafés and gardens replace the traffic."),
-    (40.3, 43.4, "The screens go dark."),
-    (43.6, 46.85, "People, deer and birds share the streets."),
+CAPS = [   # 2-4 word beats, each up 2-3 s
+    (2.3, 4.9, "Rush hour."),
+    (5.1, 7.6, "Taxis honk…"),
+    (7.8, 10.6, "Everyone hurries."),
+    (11.3, 13.85, "Then… every car vanishes."),
+    (14.3, 16.9, "People pour out."),
+    (17.1, 19.85, "Some just sit."),
+    (20.3, 22.9, "Bikes everywhere."),
+    (23.1, 25.85, "Street food stalls."),
+    (26.3, 28.9, "Weeds push through."),
+    (29.1, 31.85, "Soccer on the avenue."),
+    (32.3, 34.9, "Trams return."),
+    (35.1, 37.4, "Trees in the lanes."),
+    (37.6, 39.85, "Cafés replace traffic."),
+    (40.3, 42.9, "The screens go dark."),
+    (43.1, 44.9, "Vines climb…"),
+    (45.1, 46.85, "Life moves back in."),
 ]
 WHITE = (255, 255, 255, 255); GOLD = (244, 205, 98, 255); RED = (255, 84, 72, 255)
 _fc = {}
-def font(p, s):
+def font(p, s, bold=False):
     s = max(8, int(s))
-    if (p, s) not in _fc: _fc[(p, s)] = ImageFont.truetype(p, s)
-    return _fc[(p, s)]
+    if (p, s, bold) not in _fc:
+        f = ImageFont.truetype(p, s)
+        if bold:
+            try: f.set_variation_by_name("Bold")
+            except Exception: pass
+        _fc[(p, s, bold)] = f
+    return _fc[(p, s, bold)]
 def layer(): return Image.new("RGBA", (W, H), (0, 0, 0, 0))
 def ease(k): k = max(0, min(1, k)); return k * k * (3 - 2 * k)
 def fade(t, a, b, r=0.22):
@@ -51,9 +61,18 @@ def txt(img, xy, text, f, fill, anchor="la", blur=6, alpha=170, stroke=0):
     ImageDraw.Draw(sh).text((xy[0] + 3, xy[1] + 4), text, font=f, fill=(0, 0, 0, alpha), anchor=anchor, stroke_width=stroke)
     img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(blur)))
     ImageDraw.Draw(img).text(xy, text, font=f, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=(30, 20, 10, 255) if stroke else None)
-def fit(path, text, size, maxw):
-    while font(path, size).getlength(text) > maxw and size > 20: size -= 2
-    return font(path, size)
+def fit(path, text, size, maxw, bold=False):
+    while font(path, size, bold).getlength(text) > maxw and size > 20: size -= 2
+    return font(path, size, bold)
+def centred(img, y, text, f, fill, anchor="ma", blur=8, alpha=210):
+    """draw text centred on x = 540 and verify equal left/right margins (skill rule, 4 px)"""
+    bb = ImageDraw.Draw(img).textbbox((CX, y), text, font=f, anchor=anchor)
+    if abs(bb[0] - (W - bb[2])) > 4:
+        raise SystemExit("caption off-centre: %r margins %d vs %d" % (text, bb[0], W - bb[2]))
+    glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(glow).text((CX, y + 3), text, font=f, fill=(0, 0, 0, 150), anchor=anchor)
+    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(14)))
+    txt(img, (CX, y), text, f, fill, anchor=anchor, blur=blur, alpha=alpha)
 
 # ---------- grade + haze (precomputed masks)
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -84,15 +103,15 @@ def base_for(f):
     return Image.open(os.path.join(SRC, "f_%04d.png" % src)).convert("RGB").resize((W, H), Image.LANCZOS)
 
 def counter_value(t):
-    if t < T_VANISH: return 1475000000
+    if t < T_VANISH: return 1475000000 + int(round(t * FPS)) * 3      # ticks every frame (new cars rolling out)
     k = ease((t - T_VANISH) / 0.55) ** 0.7
     return int(round(1475000000 * (1 - k) / 1000)) * 1000 if k < 1 else 0
 
-def title(l, a, y0=520):
+def title(l, a, y0=330):
     lines = [("What if every car", WHITE), ("on Earth", WHITE), ("disappeared?", GOLD)]
-    f = fit(SERIF, "What if every car", 116, 840)
+    f = fit(SERIF, "What if every car", 112, MAXW, bold=True)
     for i, (s, c) in enumerate(lines):
-        txt(l, (CX, y0 + i * int(f.size * 1.12)), s, f if i < 2 else fit(SERIF, s, int(f.size * 1.08), 840), c, anchor="ma", blur=9, alpha=200)
+        centred(l, y0 + i * int(f.size * 1.14), s, f if i < 2 else fit(SERIF, s, int(f.size * 1.08), MAXW, bold=True), c)
 
 def render_frame(f):
     t = (f - 1) / FPS
@@ -115,42 +134,44 @@ def render_frame(f):
     a = ease((t - 0.3) / 0.25) if t < 1.7 else max(0.0, 1 - ease((t - 1.7) / 0.28))
     if a > 0:
         l = layer(); title(l, a); over.alpha_composite(with_alpha(l, a))
-    # counter
+    # HUD (top-left, inside the safe zone): bracket tag, small-caps label, ticking counter, stats line
     if t >= T_NOW:
         ka = ease((t - T_NOW) / 0.25)
         l = layer()
-        txt(l, (64, 268), "CARS ON EARTH", font(SANS, 30), (255, 255, 255, 235), blur=4)
+        txt(l, (64, 244), "[MAYBEVILLE]", font(SANS, 26), (255, 205, 70, 245), blur=4)
+        txt(l, (64, 280), "CARS ON EARTH", font(SANS, 26), (255, 255, 255, 235), blur=4)
         v = counter_value(t)
         col = RED if T_VANISH <= t else WHITE
         sc_ = 1.0 + (0.12 * max(0, 1 - (t - T_VANISH - 0.55) / 0.3) if t >= T_VANISH + 0.55 else 0)
-        txt(l, (60, 304), "{:,}".format(v), font(SERIF, 92 * sc_), col if v > 0 or t >= T_VANISH else WHITE, blur=6)
-        # small era tag under the counter
+        txt(l, (60, 308), "{:,}".format(v), font(SERIF, 76 * sc_, bold=True), col, blur=6)
         cur = None
         for (te, lab) in ERAS:
             if t >= te: cur = (te, lab)
-        tag = cur[1] if cur else ("TODAY, 5:47 PM" if t < T_VANISH else "TODAY, 5:56 PM")
+        tag = cur[1] if cur else ("TODAY \u00b7 5:47 PM" if t < T_VANISH else "TODAY \u00b7 5:56 PM")
         ta = ease((t - cur[0] - 1.1) / 0.3) if cur else 1
-        if ta > 0: txt(l, (64, 430), tag, font(SANS, 30), (255, 230, 170, int(235 * ta)), blur=4)
+        if ta > 0: txt(l, (64, 402), "8.1 BILLION PEOPLE \u00b7 " + tag, font(SANS, 24), (255, 230, 170, int(235 * ta)), blur=4)
         over.alpha_composite(with_alpha(l, ka))
-    # big time-jump text
+    # big time-jump text (centred on x = 540)
     for (te, lab) in ERAS:
         k = t - te
         if 0 <= k < 1.45:
             a = min(1, k / 0.12) * (1 - ease((k - 1.1) / 0.35))
             pop = 1 + 0.22 * math.sin(min(1, k / 0.25) * math.pi) if k < 0.25 else 1.0
-            f_ = fit(SANS, lab, int(150 * pop), 850)
-            l = layer(); txt(l, (CX, 620), lab, f_, WHITE, anchor="mm", blur=12, alpha=210)
+            f_ = fit(SANS, lab, int(150 * pop), MAXW)
+            l = layer(); centred(l, 720, lab, f_, WHITE, anchor="mm", blur=12, alpha=210)
             over.alpha_composite(with_alpha(l, a))
-    # captions with soft dark backing
+    # captions: big bold upright serif, white, soft shadow, no box, upper third, centred on x = 540
     for (a0, a1, s_) in CAPS:
         a = fade(t, a0, a1)
         if a > 0:
-            f_ = fit(SERIF_I, s_, 66, 800)
-            l = layer(); dd = ImageDraw.Draw(l)
-            w_ = f_.getlength(s_)
-            back = layer(); ImageDraw.Draw(back).rounded_rectangle((CX - w_ / 2 - 34, 1100, CX + w_ / 2 + 34, 1212), 40, fill=(10, 8, 6, 120))
-            l.alpha_composite(back.filter(ImageFilter.GaussianBlur(10)))
-            txt(l, (CX, 1156), s_, f_, WHITE, anchor="mm", blur=5)
+            l = layer()
+            if font(SERIF, 84, True).getlength(s_) <= MAXW:
+                centred(l, CAP_Y, s_, font(SERIF, 84, True), WHITE)
+            else:   # break into two centred lines instead of shrinking
+                w_ = s_.split(" "); best = min(range(1, len(w_)), key=lambda k: abs(len(" ".join(w_[:k])) - len(" ".join(w_[k:]))))
+                l1, l2 = " ".join(w_[:best]), " ".join(w_[best:])
+                f_ = fit(SERIF, max(l1, l2, key=len), 84, MAXW, bold=True)
+                centred(l, CAP_Y, l1, f_, WHITE); centred(l, CAP_Y + int(f_.size * 1.12), l2, f_, WHITE)
             over.alpha_composite(with_alpha(l, a))
     return Image.alpha_composite(img, over).convert("RGB")
 
@@ -164,11 +185,11 @@ def end_card(f):
     img = zoom(_END, s).filter(ImageFilter.GaussianBlur(2 + 10 * ease(t / 0.6))).convert("RGBA")
     dark = Image.new("RGBA", (W, H), (8, 10, 12, int(150 * ease(t / 0.6))))
     img.alpha_composite(dark)
-    l = layer(); title(l, 1, y0=470)
+    l = layer(); title(l, 1, y0=520)
     img.alpha_composite(with_alpha(l, ease((t - 0.1) / 0.5)))
     if t > 0.8:
-        l2 = layer(); f_ = fit(SERIF_I, "Would you want this world?", 76, 820)
-        txt(l2, (CX, 1150), "Would you want this world?", f_, GOLD, anchor="mm", blur=8, alpha=200)
+        l2 = layer(); f_ = fit(SERIF, "Would you want this world?", 78, MAXW, bold=True)
+        centred(l2, 1020, "Would you want this world?", f_, GOLD, anchor="mm")
         img.alpha_composite(with_alpha(l2, ease((t - 0.8) / 0.5)))
     return img.convert("RGB")
 
