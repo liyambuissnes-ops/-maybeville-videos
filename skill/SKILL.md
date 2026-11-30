@@ -47,6 +47,22 @@ The town is the shared world, but no two videos may look the same. Video 002 reu
 - Hook recipe that worked: crop and push in (1.6→1.85×) on the raw frames of the twist moment, redraw its label through the crop, red edge pulse, white flash cut, boom + chime; shift all audio by the hook length; keep the title in the same spot so it carries into the story.
 - Text-only fixes never need a 3D re-render: keep raw frames (`sN/`) and re-run the overlay (all sections in parallel, ~5 min).
 
+## 3a. Clickable thumbnail (user rule: CTR was 11.8%, needs to be higher)
+Every video gets a designed thumbnail. YouTube uses it in search, on the channel page, under "related" videos, and in Shorts shelves.
+- **Make it frame 1 of the video too**, for the first 2-3 frames (about 0.1 s) before the hook. Then the default Shorts thumbnail is the designed one even if no custom upload sticks.
+- **Also export `thumbs/NNN-thumb.png` (1080×1920) and `NNN-thumb-16x9.png` (1280×720)** from the same design.
+- **Design rules:**
+  - One big subject: a close-up blocky character face showing a strong emotion (shock, fear, crying, grin), filling about 40-50% of the frame.
+  - **3-5 words of huge text max**, in the vertical middle (y 500-1300, so the Shorts UI doesn't cover it), bold sans or serif, white or yellow with a thick dark outline. Use the *stake*, not the full title ("2 DAYS LEFT", "-$43 BY 6PM", "0 CARS?!").
+  - One bright red or yellow element: an arrow, a circle, or a glowing number. High contrast, saturated colors, darkened background, no clutter, no small text.
+  - Show the twist, not the setup: the most extreme moment of the story, rendered in the MIX look at full 1080×1920.
+  - Before sending the plan, render 2 thumbnail options and let the user pick.
+- **Publishing:**
+  - Check whether Metricool's YouTube post accepts a thumbnail or cover image. If it does, set it.
+  - If it doesn't, tell the user in one line: "YouTube app → video → Edit → thumbnail icon → upload thumbs/NNN-thumb.png".
+  - After posting, check the video's thumbnail in YouTube Studio matches the design.
+- After 48 h, log the thumbnail click-through rate in LOG.md, and compare which design styles get clicked.
+
 ## 3b. Plan before building, and get a GO from the user
 - **Never start building until the user says "go".** First send the plan, then stop and wait. The user decides whether the video gets made at all. If the answer is "not now", park the idea in LOG.md as "idea, not made" and do nothing else.
 - The plan must show how the video will look:
