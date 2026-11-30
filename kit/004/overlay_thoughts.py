@@ -110,7 +110,9 @@ def bubble(over, t, f):
         tw = d.textlength(text, font=fnt); th = size * 1.1
         bw, bh = tw + 70, th + 46
         bx = max(150 + bw / 2, min(880 - bw / 2, hx + 40))
-        if hy < 700:   # close-up: head fills the top, put the bubble low over the chest
+        if 10.0 <= t < 15.0:   # over-the-shoulder: keep the bubble off the teacher's face
+            by = 1215; bx = max(150 + bw / 2, min(880 - bw / 2, 400)); hy = 980
+        elif hy < 700:   # close-up: head fills the top, put the bubble low over the chest
             by = 1230; bx = max(150 + bw / 2, min(880 - bw / 2, hx + 60)); hy = 1100
         else:
             by = max(600 + bh / 2, min(1300, hy - 60 - bh / 2))
