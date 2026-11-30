@@ -47,7 +47,16 @@ The town is the shared world, but no two videos may look the same. Video 002 reu
 - Hook recipe that worked: crop and push in (1.6→1.85×) on the raw frames of the twist moment, redraw its label through the crop, red edge pulse, white flash cut, boom + chime; shift all audio by the hook length; keep the title in the same spot so it carries into the story.
 - Text-only fixes never need a 3D re-render: keep raw frames (`sN/`) and re-run the overlay (all sections in parallel, ~5 min).
 
-## 3b. Plan before building
+## 3b. Plan before building, and get a GO from the user
+- **Never start building until the user says "go".** First send the plan, then stop and wait. The user decides whether the video gets made at all. If the answer is "not now", park the idea in LOG.md as "idea, not made" and do nothing else.
+- The plan must show how the video will look:
+  - a **one-frame sketch or test render of each new location**
+  - a **"Why it's different"** line (locations, lead, music, colors vs LOG.md)
+  - a **section table**: section (5 s each) | what's on screen | caption | **model: Opus or Sonnet** | why
+- **Model rule:**
+  - **Opus** handles the hard sections: new sets and characters, IK and hand/prop contact, faces, camera moves, crowds, the hook, and any section that failed a bug check.
+  - **Sonnet** handles the easy sections: locked or fixed camera shots, re-rendering an approved section, text and overlay changes, music and SFX, encoding, uploading and scheduling.
+  - Put the model on every row so the user can see the split before saying go.
 - Write a scene table (time, action, caption, counter value) and show it to the user. Every caption must be **shown** by the action on screen (phone call = phone at ear, sip = cup at mouth).
 - Hook pattern that scores best: "What if you…" + a number/stake. End with a question that invites comments.
 
@@ -56,6 +65,12 @@ For each 5 s section: render 2–3 test frames → check for bugs → send the u
 
 ## 5. Proven settings and fixes (lessons from video 001)
 - **Speed:** create objects with shared meshes via `bpy.data` (not `bpy.ops`), pose characters in a `frame_change_pre` handler (no keyframes), `use_persistent_data = True`, Cycles 6 samples + denoise, 450×800, 24 fps. ≈7–9 s/frame on this machine; background renders die a few minutes after a reply ends, so keep polling inside the turn.
+- **Anti-Play-Doh render settings (tested Nov 29: clearly sharper, with visible fabric and paint texture):**
+  - Cycles **24-28 samples**, `denoising_input_passes = 'RGB_ALBEDO_NORMAL'`, **720×1280** (not 450×800). 6 samples plus denoise smears everything into clay. About 75 s/frame on 2 CPUs, so render test frames at this quality and full sections overnight if needed.
+  - **No smooth shading anywhere:** `f.smooth = False` on every face, including bevel faces. Bevel ≤0.01 with 1 segment, or none.
+  - Every material gets **Object-coord noise (scale 9, detail 6) multiplied into base color at 0.3**, the same noise driving **roughness 0.45-0.7**, and a **bump of 0.12**. Never use a flat single-colour material.
+  - Sun angle **0.4°** for hard, crisp shadows. AgX Punchy. Max bounces 6.
+  - Use more saturated, less pastel colors, and add detail objects (trim, signs, window frames, sidewalk tiles). A plain flat wall reads as clay even when it's sharp.
 - **Look = the user's reference videos (atlasofif, zenith.whatif), NOT Play-Doh.** Heavy rounding read as clay. Keep crisp blocky shapes with only a tiny edge bevel (≈0.01–0.02, 1–2 segments) to catch light; cube heads stay cube heads. Realism comes from detail and light, not roundness:
   - **Textures:** procedural noise/brick on walls (plaster, brick), cobblestone or paving pattern on streets, wood grain on doors/benches, subtle dirt at wall bases; roughness variation so nothing looks like smooth clay.
   - **Lighting:** warm low sun with strong shadows, soft sky fill, ambient occlusion feel (contact shadows), slight bloom on lights; golden-hour grade.
