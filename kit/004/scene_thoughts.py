@@ -184,17 +184,25 @@ def build_bus():
     # outside: wet grey city sliding past (bus drives toward -y)
     rnd = random.Random(8)
     cols = ["#6b7a8c", "#7d8a99", "#5d6a7a", "#8a8f9a", "#6f7f86"]
-    for i in range(16):
-        h = rnd.uniform(3, 9); w = rnd.uniform(2.5, 5)
-        o = box((UX - 6.5 - rnd.uniform(0, 3), 0, h / 2 - 1), (2.5, w, h), mat("bld%d" % (i % 5), cols[i % 5], 0.9), bev=0.0)
-        PASSING.append((o, rnd.uniform(-24, 24)))
-        for k in range(int(h // 1.4)):
-            if rnd.random() < 0.6:
-                c = box((o.location.x + 1.27, 0, 0.6 + k * 1.4), (0.04, 0.6, 0.7), mat("bwin", "#ffd9a0", 0.5, 1.5), bev=0.0)
-                PASSING.append((c, None, o, rnd.uniform(-w / 2 + 0.4, w / 2 - 0.4)))
-    box((UX - 12, 0, 4), (0.2, 60, 14), mat("fogwall", "#8796a8", 0.9, 0.9), bev=0.0)
+    for sd in (-1, 1):
+        for i in range(14):
+            h = rnd.uniform(3, 9); w = rnd.uniform(2.5, 5)
+            o = box((UX + sd * (6.5 + rnd.uniform(0, 3)), 0, h / 2 - 1), (2.5, w, h), mat("bld%d" % (i % 5), cols[i % 5], 0.9, 0.35), bev=0.0)
+            PASSING.append((o, rnd.uniform(-24, 24)))
+            for k in range(int(h // 1.4)):
+                if rnd.random() < 0.6:
+                    c = box((o.location.x - sd * 1.27, 0, 0.6 + k * 1.4), (0.04, 0.6, 0.7), mat("bwin", "#ffd9a0", 0.5, 1.5), bev=0.0)
+                    PASSING.append((c, None, o, rnd.uniform(-w / 2 + 0.4, w / 2 - 0.4)))
+        box((UX + sd * 12, 0, 4), (0.2, 60, 14), mat("fogwall", "#8796a8", 0.9, 0.9), bev=0.0)
     LIGHTS["busfill"] = arealight("busfill", (UX + 0.3, -2.0, 2.7), (UX - 0.7, 0.2, 1.2), 0, 2.0, (1.0, 0.95, 0.88))
     rain_field(UX - 2.6, 0, 1.0, 10, 0.6, 3.0, 70, 5)
+    # rain streaks running down the inside of both side windows
+    rnd2 = random.Random(21); gm = mat("glassdrop", "#b8cfe8", 0.05, 0.7)
+    for sd in (-1, 1):
+        for i in range(120):
+            y = rnd2.uniform(-5.5, 5.5); ln = rnd2.uniform(0.06, 0.28)
+            o = cyl((UX + sd * 1.925, y, 1.6), rnd2.uniform(0.003, 0.007), ln, gm, v=6)
+            RAIN.append((o, UX + sd * 1.925, y, rnd2.uniform(0, 1), rnd2.uniform(0.25, 0.7), 0.85, 2.4))
 build_bus()
 
 # ================= CLASSROOM (x 200) =================
@@ -435,7 +443,10 @@ def apply_frame(f):
         sit(STU[4], UX + 1.25, 2.5, 0.40); pose(STU[4], legs=SITLEGS, head=(0.25, 0, 0), blink=blink_at(t, 3.0, 0.4))
         sit(STU[7], UX - 0.25, 2.5, 0.40); pose(STU[7], legs=SITLEGS, head=(0, 0, 0.2), blink=blink_at(t, 2.6, 1.4))
         sway = 0.02 * math.sin(t * 1.7)
-        if 1.0 <= tt < 2.3:   # insert shot: the orange shoes
+        if tt < 1.0:          # cutaway: rain streaking down the window, city lights sliding past
+            cl = (UX + 0.5, -2.3, 1.6); camtgt = (UX + 1.95, -0.5, 1.5); lens = 30; fstop = 2.8
+            BUS_INSERT[0] = True
+        elif 1.0 <= tt < 2.3:   # insert shot: the orange shoes
             cl = (UX + 0.15, -2.1, 0.5); camtgt = (UX - 0.3, -0.45, 0.22); lens = 32; fstop = 2.8
             cam.data.dof.use_dof = True
             BUS_INSERT[0] = True
