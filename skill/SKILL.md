@@ -128,11 +128,17 @@ Contact sheet at 1 fps of the finished MP4; look for: props hidden or floating, 
 ## 8. After every video (do this without being asked)
 When a video is finished, propose an improved version of this skill with what was learned: bugs hit and their fixes, render times, what the user liked or changed, and new reusable sets, poses or captions. Keep the skill short; replace outdated lines instead of piling on. Also append the video's line to `LOG.md`. Never repeat a location. Rewrite the story so it needs a new one.
 
-## Voiceover (off by default)
-- No voiceover by default. Add one only when a video is complicated enough to need explaining, and ask the user first.
-- Rejected on video 002: "Gabe" (bad), then Arthur Chill Gen Z on Multilingual v2 with the "smoother" settings (Stability 0.65). It sounded flat and stressed the wrong words. The user wants **calm storytelling**, like the LECUDEN "pause time" reference: one flowing narration, not choppy deadpan fragments.
-- If a voice is ever needed: write connected story sentences (~2.3 words/s), make a ~12 s test first, and compare Eleven v4 (Stability ~0.5) with Multilingual v2 (Stability ~0.45, Style ~0.1, Speed ~0.92). Never buy or upgrade ElevenLabs plans.
-- Getting audio out: fetch() on the blob URL fails. Record the audio element with captureStream() + MediaRecorder (webm/opus, 40 kbps), base64 it into a window variable, and return it padded past ~130k characters so the tool saves it to a file. Check a hash for every 1000 characters, then decode with ffmpeg.
+## Voiceover (off by default; the next video tests a multi-voice cast)
+- No voiceover by default. Use one when a video is complicated or the user asks for it. **The user wants the next video to try voices.**
+- **If a video uses voices, the plan must include a "Voice cast" table before any audio is made:**
+  - **How many voices** and who each one is (narrator, lead, crowd members, a kid, a grandma…), with an ElevenLabs voice name and settings for each. Use different ages, genders and tones so they're easy to tell apart.
+  - **Script per voice with timestamps:** who speaks when, which lines overlap (crowd gasps, whispers, several people reacting at once), and which lines are inner thoughts vs spoken aloud. Example for "everyone hears your thoughts": one inner-thought voice, then 4-6 strangers reacting together ("wait…", "did you hear that?", "what?!"), then the lead's panicked thought.
+  - **How it fits together:** the order and overlap of lines, the volume of each layer (the main line on top, crowd layers 6-10 dB lower and panned left and right), music ducked about 6 dB under speech, reverb or filter for thoughts (thoughts: dry, close and slightly filtered; spoken: room tone).
+  - **How captions show it:** each speaker gets a caption color or label, and thought lines are italic.
+  - Credits estimate (characters across all lines) before generating.
+- Generate each voice's lines in ElevenLabs (built-in browser, where the user is signed in), one generation per voice with all of that voice's lines, so credits aren't wasted. Never buy or upgrade plans yourself; the user will buy a plan.
+- Writing style for narrator lines: connected sentences of about 2.3 words/s. Make a ~12 s test first and get the user's OK on the cast before doing the full script.
+- Getting audio out: fetch() on the blob URL fails. Record the audio element with captureStream() + MediaRecorder (webm/opus), base64 it into a window variable, and pull it out in ~16k-character chunks with a hash check every 1000 characters, then decode with ffmpeg.
 
 ## Music
 - The music must match the video's mood. The latest target is the koncepts.studios reference (see "Captions and vibe"): an emotional, melodic solo string line over a light bed, low booms only on big beats.
