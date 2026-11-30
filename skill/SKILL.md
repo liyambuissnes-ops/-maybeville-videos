@@ -65,12 +65,13 @@ For each 5 s section: render 2–3 test frames → check for bugs → send the u
 
 ## 5. Proven settings and fixes (lessons from video 001)
 - **Speed:** create objects with shared meshes via `bpy.data` (not `bpy.ops`), pose characters in a `frame_change_pre` handler (no keyframes), `use_persistent_data = True`, Cycles 6 samples + denoise, 450×800, 24 fps. ≈7–9 s/frame on this machine; background renders die a few minutes after a reply ends, so keep polling inside the turn.
-- **Anti-Play-Doh render settings (tested Nov 29: clearly sharper, with visible fabric and paint texture):**
-  - Cycles **24-28 samples**, `denoising_input_passes = 'RGB_ALBEDO_NORMAL'`, **720×1280** (not 450×800). 6 samples plus denoise smears everything into clay. About 75 s/frame on 2 CPUs, so render test frames at this quality and full sections overnight if needed.
-  - **No smooth shading anywhere:** `f.smooth = False` on every face, including bevel faces. Bevel ≤0.01 with 1 segment, or none.
-  - Every material gets **Object-coord noise (scale 9, detail 6) multiplied into base color at 0.3**, the same noise driving **roughness 0.45-0.7**, and a **bump of 0.12**. Never use a flat single-colour material.
-  - Sun angle **0.4°** for hard, crisp shadows. AgX Punchy. Max bounces 6.
-  - Use more saturated, less pastel colors, and add detail objects (trim, signs, window frames, sidewalk tiles). A plain flat wall reads as clay even when it's sharp.
+- **House look = "MIX" (user-approved Nov 29): blocky toy style, with a subtle texture so it never reads as clay.** Reference script: `kit/scene_lie_dollar_mix.py`.
+  - Keep the blocky shapes: cube heads, box limbs, flat shading (`f.smooth = False` everywhere), bevel ≤0.01 or none. No rounded or smoothed edges.
+  - Every material gets Object-coord noise (scale 9, detail 6) multiplied into base color at **0.15**, the same noise driving roughness (base ≤0.6, ±0.15), and a **bump of 0.06**. Subtle: you should see faint fabric and paint texture up close, not grime.
+  - Cycles **16 samples**, `denoising_input_passes = 'RGB_ALBEDO_NORMAL'`, **720×1280**, max bounces 6, sun angle **1.0°**, AgX Punchy. About 40 s/frame on 2 CPUs.
+  - Add detail objects (trim, signs, window frames, sidewalk tiles) with more saturated colors. Flat empty walls look like clay.
+  - Don't go further to the "CRISP" extreme (noise 0.3, bump 0.12, 28 samples): the user prefers the in-between.
+- **Stats so far:** 001 had 34% stayed-to-watch. 002 (bigger hook, new caption style) had **50.2% stayed-to-watch** and 256 engaged views in 3 h. Keep the 002 hook and caption approach.
 - **Look = the user's reference videos (atlasofif, zenith.whatif), NOT Play-Doh.** Heavy rounding read as clay. Keep crisp blocky shapes with only a tiny edge bevel (≈0.01–0.02, 1–2 segments) to catch light; cube heads stay cube heads. Realism comes from detail and light, not roundness:
   - **Textures:** procedural noise/brick on walls (plaster, brick), cobblestone or paving pattern on streets, wood grain on doors/benches, subtle dirt at wall bases; roughness variation so nothing looks like smooth clay.
   - **Lighting:** warm low sun with strong shadows, soft sky fill, ambient occlusion feel (contact shadows), slight bloom on lights; golden-hour grade.
