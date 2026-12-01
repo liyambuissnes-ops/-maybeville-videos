@@ -87,6 +87,10 @@ For each 5 s section: render 2–3 test frames → check for bugs → send the u
   - Cycles **16 samples**, `denoising_input_passes = 'RGB_ALBEDO_NORMAL'`, **720×1280**, max bounces 6, sun angle **1.0°**, AgX Punchy. About 40 s/frame on 2 CPUs.
   - Add detail objects (trim, signs, window frames, sidewalk tiles) with more saturated colors. Flat empty walls look like clay.
   - Don't go further to the "CRISP" extreme (noise 0.3, bump 0.12, 28 samples): the user prefers the in-between.
+- **What the data says (3 videos):** 001 story, weak hook, 34 s: 34% stayed, 1.1k views. **002 story with people, strong hook, 40 s: 54% stayed, 1.8k+ views (the winner).** 003 still camera, calm opening, 51 s: 32% stayed, stalled at 850.
+  - Default to the 002 format: a story with people, a dramatic first second, **under 40 s**. Pause the still-camera format.
+  - **Loop the ending:** the last frame flows back into the first so viewers rewatch.
+  - Part 2s of winners are allowed, for example a follow-up to 002.
 - **Stats so far:** 001 had 34% stayed-to-watch. 002 (bigger hook, new caption style) had **50.2% stayed-to-watch** and 256 engaged views in 3 h. Keep the 002 hook and caption approach.
 - **Look = the user's reference videos (atlasofif, zenith.whatif), NOT Play-Doh.** Heavy rounding read as clay. Keep crisp blocky shapes with only a tiny edge bevel (≈0.01–0.02, 1–2 segments) to catch light; cube heads stay cube heads. Realism comes from detail and light, not roundness:
   - **Textures:** procedural noise/brick on walls (plaster, brick), cobblestone or paving pattern on streets, wood grain on doors/benches, subtle dirt at wall bases; roughness variation so nothing looks like smooth clay.
