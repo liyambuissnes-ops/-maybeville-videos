@@ -132,8 +132,9 @@ Contact sheet at 1 fps of the finished MP4; look for: props hidden or floating, 
 ## 8. After every video (do this without being asked)
 When a video is finished, propose an improved version of this skill with what was learned: bugs hit and their fixes, render times, what the user liked or changed, and new reusable sets, poses or captions. Keep the skill short; replace outdated lines instead of piling on. Also append the video's line to `LOG.md`. Never repeat a location. Rewrite the story so it needs a new one.
 
-## Voiceover (off by default; the next video tests a multi-voice cast)
-- No voiceover by default. Use one when a video is complicated or the user asks for it. **The user wants the next video to try voices.**
+## Voiceover (ON for video 5; multi-voice cast, good voices)
+- **Video 5 has voiceover ON (user, Dec 1).** Use a multi-voice cast (never a single voice) and make the voices good: natural, different ages and tones, no robotic read. Later videos: voice only when the user says so.
+- Voices come from ElevenLabs in the built-in browser. If the user hasn't bought a plan or isn't signed in, stop after the plan and the cast table and ask; never buy anything and never use a cheap robotic voice as a stand-in.
 - **If a video uses voices, the plan must include a "Voice cast" table before any audio is made:**
   - **How many voices** and who each one is (narrator, lead, crowd members, a kid, a grandma…), with an ElevenLabs voice name and settings for each. Use different ages, genders and tones so they're easy to tell apart.
   - **Script per voice with timestamps:** who speaks when, which lines overlap (crowd gasps, whispers, several people reacting at once), and which lines are inner thoughts vs spoken aloud. Example for "everyone hears your thoughts": one inner-thought voice, then 4-6 strangers reacting together ("wait…", "did you hear that?", "what?!"), then the lead's panicked thought.
