@@ -467,7 +467,7 @@ def apply_frame(f):
         if tt < 1.6:
             k = ease(tt / 1.6)
             y = LP.location.y
-            cl = (MX + 0.4 * math.sin(tt * 0.5), y - 0.5, lerp(9.5, 7.5, k)); camtgt = (MX, y - 0.3, 0.0); lens = 22; fstop = 8
+            cl = (MX + 0.3 * math.sin(tt * 0.5), y - 1.4, lerp(3.3, 2.9, k)); camtgt = (MX, y + 0.1, 0.0); lens = 17; fstop = 8
         else:
             y = LP.location.y
             cl = (MX + 0.25, y - 2.4, 1.55); camtgt = (MX - 0.1, y + 0.2, 1.65); lens = 30; fstop = 3.2
