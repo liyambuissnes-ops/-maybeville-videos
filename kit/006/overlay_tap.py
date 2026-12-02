@@ -122,7 +122,7 @@ def hud(img, t):
 def pops(img, t):
     l = Image.new("RGBA", (W, H), (0, 0, 0, 0)); any_ = False
     for (t0, x, y) in POPS + [(0.25, 790, 1080), (33.25, 760, 1100)]:
-        if t0 <= t < t0 + 1.2:
+        if t0 <= t < t0 + 1.2 and not any(t0 < c <= t for c in (1.6, 5.0, 7.5, 10.0, 15.0, 22.5, 30.0, 35.0)):
             k = (t - t0) / 1.2; any_ = True
             f = font(SANS, int(54 + 20 * (1 - ease(k * 3))))
             txt(l, (x, max(CAP_Y + 140, int(y - 110 - 90 * ease(k)))), "+1", f, GOLD, anchor="mm", blur=8, alpha=200)

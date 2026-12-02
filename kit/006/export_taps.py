@@ -11,7 +11,12 @@ for f in range(39, 889):
     pts = []
     for p in CONTACTS:
         v = world_to_camera_view(sc, cam, p)
-        if 0.05 < v.x < 0.95 and 0.05 < v.y < 0.95 and v.z > 0: pts.append([int(v.x * 1080), int((1 - v.y) * 1920)])
+        if not (0.05 < v.x < 0.95 and 0.05 < v.y < 0.95 and v.z > 0): continue
+        # skip contacts hidden behind someone else (e.g. the teen behind Walt)
+        d = (p - cam.location); dist = d.length; d.normalize()
+        hit, loc_, nrm, idx, ob, mtx = sc.ray_cast(bpy.context.view_layer.depsgraph, cam.location, d, distance=dist - 0.45)
+        if hit and not ob.name.startswith("tap"): continue
+        pts.append([int(v.x * 1080), int((1 - v.y) * 1920)])
     if pts: out[f] = pts
 json.dump(out, open(os.path.join(os.path.dirname(__file__), 'taps.json'), 'w'))
 print('contact frames', len(out))
