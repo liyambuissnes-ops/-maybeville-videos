@@ -18,7 +18,7 @@ def onset(x, thr=0.12):
     return int(np.argmax(e > thr * m))
 # (file, place_at_s, max_len_s, gain, pan)
 CUES = [('gasp_class1.wav', 0.10, 2.2, 1.0), ('sigh_oldman.wav', 8.35, 2.0, 0.9), ('ooh_class.wav', 13.6, 2.5, 0.55),
-        ('knock_a.wav', 22.3, 1.3, 0.9), ('mom1.wav', 23.0, 2.3, 0.9), ('creak_b.wav', 25.0, 2.2, 0.7), ('gasp_mom.wav', 26.55, 0.9, 0.8)]
+        ('knock_a.wav', 22.3, 1.3, 0.9), ('mom1.wav', 23.0, 2.3, 0.9), ('creak_b.wav', 25.0, 2.2, 0.7), ('t_didnt.wav', 0.35, 1.5, 0.8), ('t_five.wav', 2.7, 1.4, 0.8), ('t_shoes.wav', 6.1, 1.9, 0.8), ('t_homework.wav', 11.3, 1.7, 0.8), ('t_pizza.wav', 18.9, 0.9, 0.9), ('t_scared.wav', 26.6, 1.0, 0.8)]
 for f, at, ln, g in CUES:
     x = rd(f'{W}/fx/{f}'); x = x / (np.abs(x).max() + 1e-9)
     o = max(0, onset(x) - int(0.06 * SR)); seg = x[o:o + int(ln * SR)].copy()
