@@ -449,7 +449,7 @@ def tap_place(T, C, side, k, ring_k, energy=25, extra=(0, 0, 0), yaw=0.0):
     T["e"].scale = (s, s, s)
     vis = k > 0.01
     for o in T["objs"]: o.hide_render = not vis
-    T["ring"].hide_render = not (vis and 0 < ring_k < 1)
+    T["ring"].hide_render = True   # ripple ring is drawn in the 2D overlay (3D ring read as a collar)
     rs = 0.1 + 0.22 * ring_k
     T["ring"].scale = (rs, rs, 1); T["light"].energy = 0.2 * energy * k if vis else 0
 
@@ -579,10 +579,10 @@ def apply_frame(f):
         pose(RED, armL=None, armR=None, head=(-0.12, 0, 0.35), blink=blink_at(t, 3.0, 2), smile=0.8)
         # bride running past in the rain, covered in taps
         bx = lerp(-1.6, -0.6, (t - 1.6) / 8.4)
-        place(BRIDE, (B.x + bx, B.y + 0.75, 0.15), -1.0)
+        place(BRIDE, (B.x + bx, B.y + 0.75, 0.15), 0.75)
         legs, swing, bob = gait(t, 1.9)
         pose(BRIDE, armL=(-0.5, -0.1, 1.15 + swing), armR=(0.5, -0.3, 1.25), legs=((legs[0][0] * 0.5, legs[0][1] * 0.5), (legs[1][0] * 0.5, legs[1][1] * 0.5)),
-             head=(-0.1, 0, 0.5), blink=0, smile=1.0, brows=(-0.2, 0.2))
+             head=(-0.1, 0, -0.35), blink=0, smile=1.0, brows=(-0.2, 0.2))
         BRIDE["root"].location.z += bob
         tp = [(TEEN, "R", 0.0, 0), (RED, "R", 0.4, 0), (RED, "L", 1.1, 0), (BRIDE, "L", 0.2, 0), (BRIDE, "R", 0.5, 0),
               (TEEN, "L", 1.4, 0)]   # more taps on the bride come as 2D 'arriving' pops in the overlay (no stacked 3D hands: they cut across her face)
@@ -590,7 +590,13 @@ def apply_frame(f):
             cyc = ((t * 0.9) + ph) % 1.6
             press = ease(cyc / 0.25) * (1 - ease((cyc - 1.0) / 0.35))
             tap_place(TAPS[i], C, side, press, cyc / 0.9, energy=18, extra=(0, 0.0, 0.16 * stack), yaw=0.0)
-        cl = (B.x + 0.15, B.y - 5.2, 1.5); tgt = (B.x + 0.15, B.y + 1.5, 1.3); lens = 24; fstop = 5.6
+        if t < 5.0:      # S1: drone descends onto the shelter
+            k = ease((t - 1.6) / 3.4)
+            cl = lerpv((B.x + 0.4, B.y - 5.6, 5.4), (B.x + 0.05, B.y - 8.4, 1.3), k)
+            tgt = lerpv((B.x + 0.4, B.y + 1.5, 0.65), (B.x + 0.45, B.y + 1.5, 1.15), k); lens = lerp(22.5, 30, k); fstop = 8.0
+        else:            # S2: low angle across the puddle, slow dolly left with the bride
+            k = ease((t - 5.0) / 5.0)
+            cl = (B.x + lerp(0.95, 0.45, k), B.y - 4.6, 0.45); tgt = (B.x + lerp(1.0, 0.8, k), B.y + 1.4, 1.5); lens = 24; fstop = 4.0
 
     elif loc == "aisle":
         set_world((0.5, 0.52, 0.5), 0.3, 0.0)
