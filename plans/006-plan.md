@@ -1,4 +1,4 @@
-# 007 — What if you felt a tap on your shoulder every time someone thought about you?
+# 006 (parked) — What if you felt a tap on your shoulder every time someone thought about you?
 
 **Status:** full plan, waiting for Liyams to say **"go"**. Nothing is built past the location test frames and the 12 s voice test.
 **Format:** Story (the 002 format that won: people, dramatic first second, under 40 s). 37 s = 35 s story + 2 s end card that loops into frame 1. 1080×1920, 24 fps, MIX look.
