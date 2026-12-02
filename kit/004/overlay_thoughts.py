@@ -149,13 +149,7 @@ def end_card(j, base):
     t = 34.7 + j / FPS
     img = base.filter(ImageFilter.GaussianBlur(14)).convert("RGBA")
     dark = Image.new("RGBA", (W, H), (8, 8, 14, int(170 * ease((t - 34.7) / 0.5)))); img.alpha_composite(dark)
-    l = layer(); title_block(l, 470, 92); img.alpha_composite(with_alpha(l, ease((t - 34.8) / 0.5)))
-    if t > 35.3:
-        l2 = layer()
-        for i, ln in enumerate(("What would you", "hide first?")):
-            txt(l2, (CX, 900 + i * 92), ln, font(SERIF, 80), GOLD, anchor="ma")
-        txt(l2, (CX, 1110), "tell me in the comments", font(SANS, 34), (230, 230, 235, 255), anchor="ma", blur=4)
-        img.alpha_composite(with_alpha(l2, ease((t - 35.3) / 0.5)))
+    l = layer(); title_block(l, 640, 104); img.alpha_composite(with_alpha(l, ease((t - 34.8) / 0.5)))
     return img.convert("RGB")
 
 if __name__ == "__main__":
