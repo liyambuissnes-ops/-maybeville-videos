@@ -143,11 +143,9 @@ def full():
     """37 s score following plans/006-plan.md"""
     D = 37.0; music = Mix(D); fx = Mix(D)
     # hook 0-1.6: boom, tap, D major chord
-    fx.add(boom(2.5, 0.9), 0.0); fx.add(tap_sfx(1.0), 0.05, 0.3)
-    music.add(pad([midi(n(x)) for x in DMAJ[0]], 1.6, 0.8), 0.0)
-    music.add(cello(midi(n("A3")), 1.4, 0.8, 0.8), 0.05, 0.05)
-    for k, nn in enumerate(("A5", "D6", "F#5")): music.add(musicbox(midi(n(nn)), 0.6), 0.1 + k * BEAT * 0.5, 0.2 * (-1) ** k)
-    fx.add(whoosh(0.6), 1.3)
+    music.add(pad([midi(n(x)) for x in DMIN[0]], 2.2, 0.7), 0.0)
+    music.add(cello(midi(n("D3")), 2.0, 0.7), 0.0, -0.1)
+    for k, nn in enumerate(("D5", "F5", "A5")): music.add(musicbox(midi(n(nn)), 0.45), k * BEAT, 0.3 - 0.2 * k)
     # 1.6-15 D minor: low cello line + sparse music box, rain then store hum
     bar = 4 * BEAT; t0 = 1.6; prog = DMIN * 3
     line = ["D3", "F3", "A3", "C3", "D3", "F3", "Bb2", "C3", "D3", "A2", "F3", "E3"]
@@ -162,14 +160,13 @@ def full():
     fx.add(rain(8.6), 1.6, 0.0, 1.0)
     for (tp, pan) in ((2.2, -0.3), (2.9, 0.1), (3.6, -0.4), (4.3, 0.2), (5.4, -0.5), (5.8, -0.4), (6.2, -0.5), (6.6, -0.3), (7.0, -0.4), (8.2, 0.2), (9.0, -0.3)):
         fx.add(tap_sfx(0.55), tp, pan)
-    fx.add(whoosh(0.6), 9.75); fx.add(bp(rng.standard_normal(int(5 * SR)), 100, 400) * 0.02, 10.0)   # store hum
+    fx.add(bp(rng.standard_normal(int(5 * SR)), 100, 400) * 0.02, 10.0)   # store hum
     fx.add(lp_fast(rng.standard_normal(int(0.4 * SR)), 300) * np.exp(-t_(0.4) * 12) * 0.5, 12.0)      # the bump
     # 15-22.5 cello alone + clock tick, thins; silence beat at 7:00 (22.3)
     music.add(cello(midi(n("D3")), 3.4, 0.7), 15.0); music.add(cello(midi(n("C3")), 3.0, 0.6), 18.5)
     music.add(pad([midi(n(x)) for x in DMIN[1]], 6.5, 0.5), 15.0)
     for k in range(int((22.3 - 15.0) / 1.0)):
         fx.add(bp(rng.standard_normal(int(0.03 * SR)), 2000, 6000) * 0.25, 15.0 + k * 1.0, 0.4)
-    fx.add(whoosh(0.6), 22.2)
     # 22.5 first tap on Sam -> D major
     T2 = 22.5
     fx.add(tap_sfx(1.0), T2 + 0.1, -0.2); fx.add(crickets(7.5), T2, 0.4, 0.8)
@@ -183,9 +180,8 @@ def full():
         for k, nn in enumerate(("A5", "D6", "F#5", "A5")):
             music.add(musicbox(midi(n(nn)), 0.5), T2 + i * bar + k * BEAT, 0.25 * (-1) ** k)
     music.add(cello(midi(n("D2")) * 2, 12.0, 0.55), T2, -0.2)
-    fx.add(whoosh(0.6), 29.75)
     fx.add(phone_trill(1.6), 30.6, 0.2); fx.add(phone_trill(1.6), 32.2, 0.2)
-    fx.add(tap_sfx(1.0), 33.25, 0.3); fx.add(boom(2.0, 0.5), 33.25)
+    fx.add(tap_sfx(1.0), 33.25, 0.3)
     # end card: music box alone, ends on the hook chord for the loop
     for k, nn in enumerate(("D6", "A5", "F#5", "A5", "D6")): music.add(musicbox(midi(n(nn)), 0.55), 35.0 + k * BEAT * 0.5, 0.2 * (-1) ** k)
     m = music.out(); m[:, 0] = reverb(m[:, 0]); m[:, 1] = reverb(m[:, 1])
