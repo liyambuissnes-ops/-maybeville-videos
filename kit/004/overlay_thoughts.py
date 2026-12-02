@@ -41,7 +41,8 @@ CAPS = [(2.1, 3.6, "One morning…"), (3.65, 5.0, "everyone could hear you."),
         (5.2, 7.3, "On the bus…"), (7.4, 9.9, "he heard that."),
         (10.2, 12.2, "In class…"), (12.3, 14.9, "so did everyone."),
         (15.2, 17.5, "Think of nothing…"), (17.6, 19.9, "Nothing at all."),
-        (20.2, 22.6, "So you hide."), (22.7, 24.9, "No more thoughts."),
+        (20.2, 21.6, "So you hide."), (21.6, 22.9, "No more thoughts."),
+        (23.0, 25.1, "Mom: \"Hey… can I come in?\"", (120, 225, 215, 255)),
         (25.2, 27.3, "Then mom walks in…"), (27.4, 29.9, "and hears the truth."),
         (30.2, 32.4, "She doesn't say a word."), (32.5, 34.7, "She just stays.")]
 BUBBLES = [(0.15, 1.6, "I didn't do it.", 1.0), (2.6, 4.9, "five more minutes…", 1.0),
@@ -78,11 +79,11 @@ def title_block(l, top=300, size=104):
             txt(l, (x, y), s, f, c, blur=8, alpha=200); x += d.textlength(s, font=f)
         y += size * 1.18
 
-def caption(l, text, top=455):
+def caption(l, text, top=455, col=WHITE):
     size = 76; f = font(SERIF, size)
     d = ImageDraw.Draw(l)
     while d.textlength(text, font=f) > 760: size -= 2; f = font(SERIF, size)
-    txt(l, (CX, top), text, f, WHITE, anchor="ma", blur=8, alpha=190)
+    txt(l, (CX, top), text, f, col, anchor="ma", blur=8, alpha=190)
     bb = d.textbbox((CX, top), text, font=f, anchor="ma")
     assert abs(bb[0] - (W - bb[2])) <= 4, (text, bb)
 
@@ -138,10 +139,10 @@ def render_frame(base, t, f):
             l = layer(); hud(l, t); over.alpha_composite(with_alpha(l, 0.0))
     else:
         l = layer(); hud(l, t); over.alpha_composite(with_alpha(l, ease((t - 2.0) / 0.3)))
-    for a, b, s in CAPS:
-        al = fade(t, a, b)
+    for cap in CAPS:
+        a, b, s = cap[:3]; al = fade(t, a, b)
         if al > 0:
-            l = layer(); caption(l, s); over.alpha_composite(with_alpha(l, al))
+            l = layer(); caption(l, s, col=cap[3] if len(cap) > 3 else WHITE); over.alpha_composite(with_alpha(l, al))
     return Image.alpha_composite(base, over).convert("RGB")
 
 def end_card(j, base):
