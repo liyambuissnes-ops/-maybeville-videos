@@ -93,7 +93,10 @@ kb((0, 0.5, 3.25), (7.2, 6.4, 0.1), mat("kceil", "#e8e3d6", 0.8))
 kb((0, 3.47, 0.1), (7.0, 0.06, 0.2), wood_d)                   # skirting
 # window in back wall (behind Walt), with evening-blue sky panel
 WIN_SKY = emat("kwinsky", "#1b2d5c", 1.0)
-kb((0.0, 3.52, 1.75), (1.7, 0.02, 1.2), WIN_SKY)
+kb((0.0, 3.44, 1.75), (1.7, 0.02, 1.2), WIN_SKY)
+kb((0.0, 3.435, 1.3), (1.7, 0.02, 0.3), emat("kwinroofs", "#0e1628", 0.6))      # rooftop silhouettes
+for i, (wx, wz) in enumerate(((-0.6, 1.3), (-0.35, 1.38), (0.2, 1.28), (0.45, 1.36), (0.68, 1.3))):
+    kb((wx, 3.425, wz), (0.06, 0.01, 0.07), emat("kwinlit", "#ffc66e", 3.0))
 for dx in (-0.87, 0.87): kb((dx, 3.45, 1.75), (0.08, 0.12, 1.3), white)
 for dz in (1.13, 2.37, 1.75): kb((0, 3.45, dz), (1.82, 0.12, 0.07), white)
 kb((0, 3.38, 1.1), (1.95, 0.25, 0.06), white)                  # sill
@@ -173,6 +176,7 @@ PEND_M = emat("bulb", "#ffd39a", 8.0); cyl((K.x, K.y + 0.9, 2.7), 0.12, 0.05, PE
 PEND, PEND_L = light("pend", (K.x, K.y + 0.9, 2.55), 160, (1.0, 0.78, 0.52), 0.3)
 KFILL, KFILL_L = light("kfill", (K.x + 0.5, K.y - 2.5, 2.2), 260, (0.75, 0.84, 1.0), 2.0, 'AREA', (math.radians(70), 0, 0))
 KWIN, KWIN_L = light("kwin", (K.x, K.y + 3.2, 1.8), 120, (0.6, 0.72, 1.0), 1.5, 'AREA', (math.radians(-90), 0, 0))
+KWIN.visible_camera = False; KWIN.visible_glossy = False
 KFILL_L.shape = 'RECTANGLE'; KFILL_L.size, KFILL_L.size_y = 2.5, 1.5
 
 # ================================================================== SET 2: HARBOR BUS STOP (rain)
@@ -497,6 +501,18 @@ def tap_anim(T, C, side, u, energy=18, extra=(0, 0, 0), period=0.8):
     T["light"].energy = 0.25 * energy * (1.0 if h < 0.05 else 0.5)
     if 0.16 <= c < 0.16 + 1.0 / 24: CONTACTS.append(T["e"].location.copy())
 
+def tap_once(T, C, side, u, hold=1.4, energy=30):
+    """one slow, deliberate tap: drop in, rest on the shoulder (gentle squeeze), lift away."""
+    if u < 0 or u > 0.4 + hold + 0.4:
+        tap_anim(T, C, side, -1); return
+    if u < 0.4: c = 0.16 * u / 0.4
+    elif u < 0.4 + hold: c = 0.16 + 0.29 * ((u - 0.4) / hold)
+    else: c = 0.46 + 0.16 * (u - 0.4 - hold) / 0.4
+    n0 = len(CONTACTS)
+    tap_anim(T, C, side, c, energy=energy, period=10.0)
+    del CONTACTS[n0:]
+    if 0.4 <= u < 0.4 + 1.0 / 24: CONTACTS.append(T["e"].location.copy())
+
 def taps_off(start=0):
     for T in TAPS[start:]:
         for o in T["objs"]: o.hide_render = True
@@ -573,7 +589,8 @@ def apply_frame(f):
                      brows=(0.25, -0.25), blink=blink_at(t, 3.4), smile=-0.4, poleL=(0.5, 0.2, -1), poleR=(0.5, 0.2, -1))
             PFRAME.location = (0, -0.56, 1.34); PFRAME.rotation_quaternion = qx(math.radians(-15))
             for o in PFRAME.children: o.hide_render = False
-            cl = (K.x + 1.3, K.y - 2.4, 1.6); tgt = (K.x - 0.3, K.y + 1.4, 1.25); lens = 28
+            kp = ease((t - 15.0) / 7.5); cl = lerpv((K.x + 1.3, K.y - 2.4, 1.6), (K.x + 0.95, K.y - 1.75, 1.55), kp)
+            tgt = lerpv((K.x - 0.3, K.y + 1.4, 1.25), (K.x - 0.2, K.y + 1.4, 1.32), kp); lens = lerp(28, 32, kp)
         else:
             # S7 + hook: the phone rings; Walt answers; a gold hand lands on his shoulder
             k_ans = ease((t - 31.0) / 0.9) if t >= 1.6 else 1.0
@@ -701,18 +718,20 @@ def apply_frame(f):
         set_world((0.05, 0.08, 0.18), 0.6, 0.0)
         # Sam on the top step with his phone, Lily next to him; at 7:00 a gold hand lands on HIS shoulder
         sit(SAM, P.x - 0.35, P.y + 0.45, 0.25, seat=0.67)
-        tapk = ease((t - 23.0) / 0.4)
+        feel = ease((t - 23.5) / 0.5) * (1 - ease((t - 25.2) / 0.6))
         dial = ease((t - 27.0) / 0.8)
         q = pose(SAM, armL=lerpv((-0.2, -0.5, 1.05), (-0.12, -0.45, 1.25), dial), armR=(0.12, -0.5, 1.3), legs=((-math.pi / 2 + 0.45, 1.12), (-math.pi / 2 + 0.45, 1.12)),
-                 head=(0.35, 0.0, 0), brows=(0.3 * (1 - dial), -0.3 * (1 - dial)), blink=blink_at(t, 3.6), smile=0.3 * dial - 0.2,
+                 head=(0.35 - 0.2 * feel, 0.0, -0.9 * feel), brows=(0.3 * (1 - dial) * (1 - feel), -0.3 * (1 - dial) * (1 - feel)), blink=blink_at(t, 3.6), smile=0.3 * dial - 0.2 + 1.2 * feel,
                  poleL=(0.5, 0.2, -1), poleR=(0.5, 0.2, -1))
         attach(PH_SAM, q["R"], (0, -0.06, 0.08), qx(math.radians(-60))); show(PH_SAM_OBJS, True, f)
-        tap_place(TAPS[0], SAM, "L", tapk, (t - 23.0) / 0.9, energy=35)
+        tap_once(TAPS[0], SAM, "L", t - 23.0)
         sit(LILY, P.x + 0.5, P.y + 0.45, -0.35, seat=0.67)
         pose(LILY, armL=(-0.2, -0.4, 1.05), armR=(0.2, -0.4, 1.05), legs=((-math.pi / 2, 1.4), (-math.pi / 2, 1.4)),
              head=(0.05, 0, -0.4), blink=blink_at(t, 2.9, 0.7), smile=0.5, poleL=(0.5, 0.2, -1), poleR=(0.5, 0.2, -1))
         for i, m in enumerate(MOTHS): m.location.z = 2.55 + 0.15 * math.sin(t * 7 + i * 1.7)
-        cl = (P.x + 1.2, P.y - 3.2, 1.35); tgt = (P.x + 0.05, P.y + 0.7, 1.35); lens = 30; fstop = 3.2
+        ko = ease((t - 22.5) / 7.5); ang = math.radians(lerp(-22, 14, ko)); rad = lerp(3.9, 3.3, ko)
+        cl = (P.x + 0.05 + rad * math.sin(ang), P.y + 0.7 - rad * math.cos(ang), 1.35)
+        tgt = (P.x + 0.05, P.y + 0.7, 1.3); lens = lerp(30, 34, ko); fstop = 3.2
 
     cam.location = cl; cam.rotation_euler = look(cl, tgt); cam.data.lens = lens
     cam.data.dof.focus_distance = (Vector(tgt) - Vector(cl)).length; cam.data.dof.aperture_fstop = fstop
