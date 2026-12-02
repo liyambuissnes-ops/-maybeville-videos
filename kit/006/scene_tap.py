@@ -69,7 +69,7 @@ def gold_mat(name, strength, alpha=1.0, col=(1.0, 0.62, 0.04)):
     mx.inputs[0].default_value = 1 - alpha
     L.new(em.outputs[0], mx.inputs[1]); L.new(tr.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], out.inputs[0])
     return m
-GOLD = gold_mat("taphand", float(os.environ.get("GOLDE", "1.0")), 0.85)
+GOLD = gold_mat("taphand", float(os.environ.get("GOLDE", "2.2")), 0.6, (1.0, 0.6, 0.05))
 GOLD_RING = gold_mat("tapring", 2.0, 0.8, (1.0, 0.75, 0.2))
 HALO = gold_mat("tapHalo", 1.0, 0.12)
 wood = mat("wood", "#9a6a43", 0.6); wood_d = mat("woodd", "#6b4429", 0.6); wood_l = mat("woodl", "#c99a68", 0.6)
@@ -217,9 +217,18 @@ for i, hx in enumerate((-12, -7, 6, 11, 20)):
 CRANE = mat("crane", "#d9693a", 0.6)
 bb((9, 40, 6), (0.4, 0.4, 12), CRANE); bb((11.5, 40, 12), (7, 0.35, 0.35), CRANE)
 # street lamp (still on in the gloom) + bollards + bins
-bb((4.4, 0.6, 2.0), (0.1, 0.1, 4.0), dark); bb((4.0, 0.6, 4.0), (0.9, 0.12, 0.08), dark)
-SLAMP = emat("slamp", "#ffe3a8", 6.0); bb((3.6, 0.6, 3.93), (0.32, 0.2, 0.06), SLAMP)
-light("slampL", (B.x + 3.6, B.y + 0.6, 3.7), 220, (1.0, 0.85, 0.6), 0.4)
+bb((6.4, 0.6, 2.0), (0.1, 0.1, 4.0), dark); bb((6.0, 0.6, 4.0), (0.9, 0.12, 0.08), dark)
+SLAMP = emat("slamp", "#ffe3a8", 2.5); bb((5.6, 0.6, 3.93), (0.32, 0.2, 0.06), SLAMP)
+light("slampL", (B.x + 5.6, B.y + 0.6, 3.7), 120, (1.0, 0.85, 0.6), 0.6)
+WWIN = emat("hwin", "#ffc677", 3.0)
+for i, hx in enumerate((-12, -7, 6, 11, 20)):
+    hh = 2.5 + (i % 3) * 1.2
+    for wz in [0.6 + 0.9 * j for j in range(int(hh / 0.9))]:
+        for wx in (-0.5, 0.5):
+            if (i + int(wz * 3) + int(wx * 2)) % 3: bb((hx + wx, 36.85, wz), (0.4, 0.05, 0.45), WWIN)
+for i in range(22):  # string lights along the railing
+    bb((-6.5 + i * 0.6, 4.86, 1.25 + 0.12 * math.sin(i * 0.9)), (0.07, 0.07, 0.07), emat("bulb", "#ffd27a", 6.0))
+light("busrim", (B.x + 0.5, B.y + 4.0, 3.2), 500, (1.0, 0.78, 0.5), 3.0, 'AREA', (math.radians(-120), 0, 0))
 for sx in (-6, -4.5, 6.5, 8): bb((sx, 0.45, 0.45), (0.18, 0.18, 0.6), mat("bollard", "#e0b53a", 0.5))
 cyl((B.x + 2.9, B.y + 2.6, 0.55), 0.25, 0.8, mat("bin", "#2f7d5b", 0.5))
 # rain streaks (shared mesh, animated per frame)
@@ -356,8 +365,8 @@ def make_walt():
     box((0, -0.27, -0.085), (0.24, 0.03, 0.06), gm, hp)                       # mustache
     gl_m = mat("glassframe", "#2a2a2a", 0.4)
     for ex in (-0.11, 0.11):                                                   # glasses
-        box((ex, -0.275, 0.13), (0.17, 0.012, 0.018), gl_m, hp); box((ex, -0.275, -0.05), (0.17, 0.012, 0.018), gl_m, hp)
-        box((ex - 0.085, -0.275, 0.04), (0.018, 0.012, 0.2), gl_m, hp); box((ex + 0.085, -0.275, 0.04), (0.018, 0.012, 0.2), gl_m, hp)
+        box((ex, -0.275, 0.13), (0.17, 0.012, 0.03), gl_m, hp); box((ex, -0.275, -0.05), (0.17, 0.012, 0.03), gl_m, hp)
+        box((ex - 0.085, -0.275, 0.04), (0.03, 0.012, 0.2), gl_m, hp); box((ex + 0.085, -0.275, 0.04), (0.03, 0.012, 0.2), gl_m, hp)
     box((0, -0.275, 0.09), (0.05, 0.012, 0.016), gl_m, hp)
     for sx in (-0.26, 0.26): box((sx, -0.1, 0.09), (0.012, 0.32, 0.016), gl_m, hp)
     wrinkle_set(hp, 2)
@@ -393,13 +402,19 @@ hm_ = mat("headph", "#e8e3d8", 0.4)
 box((0, 0.0, 0.33), (0.6, 0.08, 0.05), hm_, TEEN["head"])
 for sx in (-0.29, 0.29): box((sx, 0.0, 0.05), (0.08, 0.17, 0.2), hm_, TEEN["head"]); box((sx, 0, 0.2), (0.04, 0.06, 0.28), hm_, TEEN["head"])
 box((0, 0.24, 1.55), (0.6, 0.3, 0.3), mat("teens", "#4f8a5b"), TEEN["root"])   # hood
-RED = make_char("redcoat", "#c8302b", "#2a2a2a", "#d9a05b")
+RED = make_char("redcoat", "#c8302b", "#2a2a2a", "#5a2a1c")
 box((0, 0, 0.62), (0.66, 0.38, 0.6), mat("redcoats", "#c8302b"), RED["root"])   # long coat skirt
-box((0, 0.1, -0.05), (0.56, 0.4, 0.5), mat("redcoath", "#d9a05b"), RED["head"])   # long hair
+box((0, 0.1, -0.05), (0.56, 0.4, 0.5), mat("redcoath", "#5a2a1c"), RED["head"])   # long hair
 BRIDE = make_char("bride", "#f6f3ee", "#f6f3ee", "#2a1a12")
 for z, w_, d_ in ((0.78, 0.62, 0.42), (0.5, 0.78, 0.56), (0.2, 0.96, 0.7)): box((0, 0.0, z), (w_, d_, 0.3), mat("dress", "#f9f6f1", 0.7), BRIDE["root"])
 box((0, 0.2, -0.1), (0.5, 0.06, 0.9), glass("veil", "#ffffff", 0.55, 0.4), BRIDE["head"])
 box((0, 0.12, 0.33), (0.5, 0.2, 0.08), mat("tiara", "#f2e3b0", 0.3), BRIDE["head"])
+box((0, 0.3, -0.25), (0.62, 0.05, 1.1), glass("veil2", "#ffffff", 0.75, 0.35), BRIDE["head"])
+BQ = empty("bouquet", (0, 0, 0), BRIDE["hdR"], quat=True)
+BQ_OBJS = [box((0, 0, -0.08), (0.06, 0.06, 0.22), mat("stems", "#4c8a3f", 0.6), BQ)]
+for i, (fx, fy, fz, col) in enumerate(((0, 0, 0.1, "#e8506e"), (0.08, 0.02, 0.07, "#f4a3b8"), (-0.08, 0.01, 0.07, "#ffffff"),
+                                       (0.04, -0.07, 0.08, "#f2c14e"), (-0.04, 0.07, 0.09, "#e8506e"), (0.0, -0.02, 0.16, "#ffffff"))):
+    BQ_OBJS.append(box((fx, fy, fz), (0.09, 0.09, 0.08), mat("bq%d" % i, col, 0.6), BQ))
 CROWD = [TEEN, RED, BRIDE]
 
 # props
@@ -416,18 +431,21 @@ PH_WALT, PH_WALT_OBJS = prop_phone(WALT["hdL"])
 PH_SAM, PH_SAM_OBJS = prop_phone(SAM["hdR"])
 CAN = empty("paintcan", (0, 0, 0), WALT["hdR"], quat=True)
 CAN_OBJS = [cyl((0, 0, 0), 0.13, 0.17, mat("cancan", "#c9ccd0", 0.35), CAN, v=16), cyl((0, 0, 0), 0.134, 0.11, mat("canlab", "#3f7fd9", 0.6), CAN, v=16)]
+CAN_OBJS += [box((0, 0, 0.18), (0.24, 0.015, 0.015), dark, CAN),
+             box((-0.12, 0, 0.13), (0.015, 0.015, 0.1), dark, CAN), box((0.12, 0, 0.13), (0.015, 0.015, 0.1), dark, CAN)]
 UMB = empty("umb", (0, 0, 0), WALT["hdR"], quat=True)
-UMB_OBJS = [cyl((0, 0, 0.6), 0.015, 1.2, dark, UMB), cyl((0, 0, 1.2), 0.62, 0.08, mat("umbrella", "#1d2b3a", 0.5), UMB, v=10),
-            cyl((0, 0, 1.27), 0.35, 0.08, mat("umbrella", "#1d2b3a", 0.5), UMB, v=10)]
+UMB_OBJS = [cyl((0, 0, 0.68), 0.022, 1.36, dark, UMB), cyl((0, 0, 1.36), 0.62, 0.08, mat("umbrella", "#1d2b3a", 0.5), UMB, v=10),
+            cyl((0, 0, 1.43), 0.35, 0.08, mat("umbrella", "#1d2b3a", 0.5), UMB, v=10)]
 
 # gold "tap" hands: palm on top of the shoulder, fingers curling over the front
 def make_tap(name):
     e = empty(name, (0, 0, 0))
-    box((0, 0.02, 0), (0.17, 0.2, 0.05), GOLD, e)
-    for i, fx in enumerate((-0.06, -0.02, 0.02, 0.06)):
-        box((fx, -0.11, -0.02), (0.035, 0.07, 0.04), GOLD, e)
-        box((fx, -0.155, -0.075), (0.033, 0.035, 0.1), GOLD, e)
-    box((0.1, -0.03, -0.04), (0.04, 0.09, 0.04), GOLD, e)
+    box((0, 0.04, 0), (0.18, 0.2, 0.05), GOLD, e)
+    for i, fx in enumerate((-0.075, -0.026, 0.024, 0.074)):
+        ln = (0.11, 0.13, 0.125, 0.1)[i]
+        box((fx * 1.15, -0.06 - ln / 2, -0.01), (0.034, ln, 0.04), GOLD, e)
+        box((fx * 1.2, -0.06 - ln - 0.02, -0.05), (0.032, 0.035, 0.08), GOLD, e)
+    box((0.13, 0.0, -0.01), (0.1, 0.04, 0.04), GOLD, e, rot=(0, 0, -0.6))
     ring = bpy.data.objects.new(name + "r", RING_ME); sc.collection.objects.link(ring)
     ring.material_slots[0].link = 'OBJECT'; ring.material_slots[0].material = GOLD_RING
     ring.parent = e; ring.location = (0, 0, -0.02)
@@ -452,6 +470,32 @@ def tap_place(T, C, side, k, ring_k, energy=25, extra=(0, 0, 0), yaw=0.0):
     T["ring"].hide_render = True   # ripple ring is drawn in the 2D overlay (3D ring read as a collar)
     rs = 0.1 + 0.22 * ring_k
     T["ring"].scale = (rs, rs, 1); T["light"].energy = 0.2 * energy * k if vis else 0
+
+CONTACTS = []
+def tap_anim(T, C, side, u, energy=18, extra=(0, 0, 0), period=0.8):
+    """clear tap: hand drops in from above (growing), presses + squashes, lifts away (shrinking). u = s since first tap."""
+    if u < 0:
+        for o in T["objs"]: o.hide_render = True
+        T["ring"].hide_render = True; T["light"].energy = 0; return
+    c = u % period
+    if c < 0.16: k = ease(c / 0.16); h = 0.55 * (1 - k); g = 0.55 + 0.45 * k; sq = 1.0
+    elif c < 0.46: h = 0.0; g = 1.0; sq = 0.8 + 0.2 * ease((c - 0.16) / 0.12)
+    elif c < 0.62: k = ease((c - 0.46) / 0.16); h = 0.4 * k; g = 1.0 - 0.45 * k; sq = 1.0
+    else: h = None
+    root = C["root"]
+    from mathutils import Matrix
+    sx = C["sh" + side].location.x * 0.75
+    vis = h is not None
+    for o in T["objs"]: o.hide_render = not vis
+    T["ring"].hide_render = True
+    if not vis: T["light"].energy = 0; return
+    M = Matrix.LocRotScale(Vector(root.location), root.rotation_euler, Vector(root.scale))
+    T["e"].location = M @ Vector((sx + extra[0], 0.04 + extra[1], 1.62 + extra[2] + h))
+    T["e"].rotation_euler = (0.35 * h, 0, root.rotation_euler.z)
+    s_ = root.scale.x * 2.4 * g
+    T["e"].scale = (s_, s_, s_ * sq)
+    T["light"].energy = 0.25 * energy * (1.0 if h < 0.05 else 0.5)
+    if 0.16 <= c < 0.16 + 1.0 / 24: CONTACTS.append(T["e"].location.copy())
 
 def taps_off(start=0):
     for T in TAPS[start:]:
@@ -566,56 +610,92 @@ def apply_frame(f):
             k = ((t * 1.3) + ph) % 1.0
             o.location = (x, y, 0.17 if y > 0.2 else 0.012); o.scale = (0.03 + 0.07 * k, 0.03 + 0.07 * k, 0.08)
         # Walt: alone at the right end of the shelter, under his umbrella, waiting
-        place(WALT, (B.x + 1.95, B.y + 0.6, 0.15), -0.35)
-        q = pose(WALT, armL=None, armR=(0.18, -0.38, 1.25), head=(0.12, 0, 0.15), brows=(0.2, -0.2),
-                 blink=blink_at(t, 3.3), smile=-0.3, poleR=(0.6, 0.4, -1))
+        place(WALT, (B.x + 1.5, B.y + 0.7, 0.15), -0.3)
+        hd = (0.12, 0, 0.15); armL = None; sm = -0.3; br = (0.2, -0.2); bl = blink_at(t, 3.3)
+        if t >= 7.5:   # S2b: the shoulder check - big turn to his own shoulder, hand to it, hold, nothing, head drops
+            kin = ease((t - 7.85) / 0.4); kout = ease((t - 9.05) / 0.4)
+            turn = kin * (1 - kout)
+            hd = (0.12 + 0.3 * turn + 0.22 * kout, 0, 0.15 - 1.25 * turn)
+            armL = lerpv((-0.3, 0.02, 0.9), (-0.13, -0.24, 1.47), turn) if turn > 0.01 else None
+            br = (0.2 + 0.25 * turn, -0.2 - 0.25 * turn); sm = -0.3 - 0.3 * kout
+            if 7.7 < t < 9.5: bl = 0
+        q = pose(WALT, armL=armL, armR=(0.36, -0.2, 1.1), head=hd, brows=br, blink=bl, smile=sm, poleR=(0.6, 0.4, -1))
         attach(UMB, q["R"], (0, -0.02, 0.0), UPRIGHT); show(UMB_OBJS, True, f)
         # teen on the bench (headphones) - taps keep landing
         sit(TEEN, B.x - 0.2, B.y + 2.2, -0.1, seat=0.51 + 0.15)
         pose(TEEN, armL=(-0.2, -0.45, 1.05), armR=(0.2, -0.45, 1.05), legs=SIT, head=(0.3, 0, 0.1), blink=blink_at(t, 2.7, 1),
              smile=0.6, poleL=(0.5, 0.2, -1), poleR=(0.5, 0.2, -1))
-        # woman in red coat standing, hand to her shoulder, smiling
-        place(RED, (B.x + 0.6, B.y + 2.05, 0.15), -0.25)
+        # woman in red coat standing, smiling
+        place(RED, (B.x + 0.45, B.y + 2.05, 0.15), -0.25)
         pose(RED, armL=None, armR=None, head=(-0.12, 0, 0.35), blink=blink_at(t, 3.0, 2), smile=0.8)
-        # bride running past in the rain, covered in taps
-        bx = lerp(-1.6, -0.6, (t - 1.6) / 8.4)
-        place(BRIDE, (B.x + bx, B.y + 0.75, 0.15), 0.75)
-        legs, swing, bob = gait(t, 1.9)
-        pose(BRIDE, armL=(-0.5, -0.1, 1.15 + swing), armR=(0.5, -0.3, 1.25), legs=((legs[0][0] * 0.5, legs[0][1] * 0.5), (legs[1][0] * 0.5, legs[1][1] * 0.5)),
-             head=(-0.1, 0, -0.35), blink=0, smile=1.0, brows=(-0.2, 0.2))
-        BRIDE["root"].location.z += bob
-        tp = [(TEEN, "R", 0.0, 0), (RED, "R", 0.4, 0), (RED, "L", 1.1, 0), (BRIDE, "L", 0.2, 0), (BRIDE, "R", 0.5, 0),
-              (TEEN, "L", 1.4, 0)]   # more taps on the bride come as 2D 'arriving' pops in the overlay (no stacked 3D hands: they cut across her face)
-        for i, (C, side, ph, stack) in enumerate(tp):
-            cyc = ((t * 0.9) + ph) % 1.6
-            press = ease(cyc / 0.25) * (1 - ease((cyc - 1.0) / 0.35))
-            tap_place(TAPS[i], C, side, press, cyc / 0.9, energy=18, extra=(0, 0.0, 0.16 * stack), yaw=0.0)
-        if t < 5.0:      # S1: drone descends onto the shelter
+        tap_anim(TAPS[8], TEEN, "R", t - 2.5); tap_anim(TAPS[9], RED, "R", t - 3.3, period=0.9)
+        # bride: arrives in S2, walks in from the left with her bouquet, then stands as the taps pile on
+        hide_char(BRIDE, t < 5.0); show(BQ_OBJS, t >= 5.0, f)
+        if t >= 5.0:
+            kw = (t - 5.0) / 1.0
+            bx = lerp(-2.5, -1.35, ease(kw)); walking = kw < 1.0
+            place(BRIDE, (B.x + bx, B.y + 0.85, 0.15), 0.35)
+            legs, swing, bob = gait(t, 1.9) if walking else (((0, 0), (0, 0)), 0.0, 0.0)
+            joy = ease((t - 6.2) / 0.6)
+            qb = pose(BRIDE, armL=lerpv((-0.3, -0.05, 0.95 + swing * 0.3), (-0.34, -0.2, 1.38), joy), armR=(0.2, -0.32, 1.05),
+                      legs=((legs[0][0] * 0.5, legs[0][1] * 0.5), (legs[1][0] * 0.5, legs[1][1] * 0.5)),
+                      head=(-0.12 * joy, 0, -0.25 + 0.15 * joy), blink=0 if t > 6 else blink_at(t, 2.5), smile=0.7 + 0.5 * joy, brows=(-0.2, 0.2))
+            BRIDE["root"].location.z += bob
+            attach(BQ, qb["R"], (0, -0.06, 0.06), UPRIGHT)
+            spots = [("L", (-0.05, 0.08, 0)), ("R", (0.05, 0.08, 0)), ("L", (-0.14, 0.05, -0.32)), ("R", (0.14, 0.05, -0.32)),
+                     ("L", (0.2, 0.2, 0.78)), ("R", (0.1, 0.12, 0.16)), ("L", (-0.1, 0.12, 0.16)), ("R", (0.16, 0.05, -0.62))]
+            for i, (side, ex) in enumerate(spots):
+                tap_anim(TAPS[i], BRIDE, side, t - (5.7 + 0.22 * i), period=0.7 + 0.05 * (i % 3), extra=ex)
+        if t < 5.0:      # S1: drone descends onto the shelter, ends on the teen, the woman and Walt
             k = ease((t - 1.6) / 3.4)
-            cl = lerpv((B.x + 0.4, B.y - 5.6, 5.4), (B.x + 0.05, B.y - 8.4, 1.3), k)
-            tgt = lerpv((B.x + 0.4, B.y + 1.5, 0.65), (B.x + 0.45, B.y + 1.5, 1.15), k); lens = lerp(22.5, 30, k); fstop = 8.0
-        else:            # S2: low angle across the puddle, slow dolly left with the bride
-            k = ease((t - 5.0) / 5.0)
-            cl = (B.x + lerp(0.95, 0.45, k), B.y - 4.6, 0.45); tgt = (B.x + lerp(1.0, 0.8, k), B.y + 1.4, 1.5); lens = 24; fstop = 4.0
+            cl = lerpv((B.x + 0.7, B.y - 5.0, 5.0), (B.x + 0.75, B.y - 3.7, 1.35), k)
+            tgt = lerpv((B.x + 0.7, B.y + 1.5, 0.6), (B.x + 0.75, B.y + 1.5, 1.2), k); lens = lerp(24, 28, k); fstop = 8.0
+        elif t < 7.5:    # S2a: low angle up at the bride, slow push-in
+            k = ease((t - 5.0) / 2.5)
+            cl = lerpv((B.x - 0.8, B.y - 2.3, 0.95), (B.x - 0.9, B.y - 1.95, 1.0), k)
+            tgt = (B.x - 1.25, B.y + 0.85, 1.5); lens = 24; fstop = 4.0
+        else:            # S2b: medium on Walt, slow push-in
+            k = ease((t - 7.5) / 2.5)
+            cl = lerpv((B.x + 1.15, B.y - 1.85, 1.35), (B.x + 1.25, B.y - 1.6, 1.4), k)
+            tgt = (B.x + 1.62, B.y + 0.7, 1.65); lens = 28; fstop = 3.2
 
     elif loc == "aisle":
         set_world((0.5, 0.52, 0.5), 0.3, 0.0)
-        # Walt holds a paint can; the kid runs past and bumps his shoulder; Walt spins round, hopeful
+        # Walt browses the left shelf with a paint can; the kid runs past and clips his back (in view);
+        # Walt jolts, spins round hopeful, sees it's just a kid, smile fades; camera pushes in
         bump = 12.0
-        kid_y = lerp(7.5, -1.0, (t - 9.9) / 3.4)
-        place(SKID, (A.x - 0.45, A.y + kid_y, 0), 0.0)
-        lean = math.exp(-((t - 12.0) / 0.18) ** 2)
-        SKID["root"].rotation_euler = (0, 0.22 * lean, 0.25 * lean)
+        if t < bump:
+            kx, ky = 0.35, lerp(7.5, 2.2, ease((t - 9.9) / 2.1) * 0.15 + (t - 9.9) / 2.1 * 0.85)
+        else:
+            k2 = (t - bump) / 0.6
+            kx, ky = lerp(0.35, 1.05, ease(k2)), lerp(2.2, 0.1, k2)
+        place(SKID, (A.x + kx, A.y + ky, 0), 0.0 if t < bump else -0.5 * ease((t - bump) / 0.3))
+        hide_char(SKID, t > bump + 0.62)
+        lean = math.exp(-((t - bump) / 0.12) ** 2)
+        SKID["root"].rotation_euler = (0, -0.25 * lean, SKID["root"].rotation_euler.z)
         legs, swing, bob = gait(t, 2.3)
-        pose(SKID, armL=(-0.5, -0.15 + swing, 1.0), armR=(0.45, -0.1, 1.05), legs=legs, head=(0.0, 0.0, 0.3 * lean), blink=0, smile=0.7 - 0.9 * lean, brows=(0.3 * lean, -0.3 * lean))
+        pose(SKID, armL=(-0.5, -0.15 + swing, 1.0), armR=(0.45, -0.1 - swing, 1.0), legs=legs, head=(0.0, 0.0, -0.3 * lean), blink=0,
+             smile=0.7 - 0.9 * lean, brows=(0.3 * lean, -0.3 * lean))
         SKID["root"].location.z += bob * 0.6
-        turn = ease((t - bump - 0.15) / 0.5)
-        place(WALT, (A.x + 0.3, A.y + 2.2, 0), lerp(0.95, -0.45, turn))
-        hope = ease((t - bump - 0.2) / 0.4) * (1 - ease((t - 14.0) / 0.6))
-        q = pose(WALT, armL=None, armR=(0.12, -0.42, 1.2), head=(0.05, 0, -0.25 * turn), brows=(-0.35 * hope + 0.25 * (1 - hope), 0.35 * hope - 0.25 * (1 - hope)),
-                 blink=blink_at(t, 3.1), smile=0.5 * hope - 0.2 * (1 - hope), poleR=(0.6, 0.2, -1))
-        attach(CAN, q["R"], (0, -0.05, -0.05), UPRIGHT); show(CAN_OBJS, True, f)
-        cl = (A.x + 0.55, A.y - 2.6, 1.55); tgt = (A.x - 0.05, A.y + 2.4, 1.45); lens = 40; fstop = 3.2
+        jolt = math.exp(-((t - bump - 0.05) / 0.07) ** 2)
+        tb = (t - bump - 0.2) / 0.5                                  # body spin, 12 frames, slight overshoot
+        spin = ease(tb) + 0.08 * math.sin(math.pi * max(0, min(1, (tb - 0.7) / 0.6)))
+        th = (t - bump - 0.11) / 0.45                                # head leads by ~2 frames
+        hspin = ease(th)
+        yaw = lerp(-math.pi / 2, 0.28, spin)
+        place(WALT, (A.x - 0.35, A.y + 2.2, 0), yaw + 0.12 * jolt)
+        hope = ease((t - bump - 0.05) / 0.2) * (1 - ease((t - 13.15) / 0.8))
+        sad = ease((t - 13.2) / 0.9)
+        hd = (0.25 * (1 - ease((t - bump) / 0.3)) + 0.3 * sad, 0, 0.55 * (hspin - spin) * (1 if t < 13 else 0))
+        q = pose(WALT, armL=None, armR=lerpv((0.14, -0.4, 1.2), (0.16, -0.32, 1.02), sad), head=hd,
+                 brows=(0.7 * sad - 0.55 * hope, -0.7 * sad + 0.55 * hope), blink=0 if 11.8 < t < 13.4 else blink_at(t, 3.1),
+                 smile=2.6 * hope - 1.3 * sad, poleR=(0.6, 0.2, -1))
+        for e in WALT["eyes"]: e.scale = (1 + 0.18 * hope, 1, e.scale.z * (1 + 0.18 * hope))
+        WALT["root"].rotation_euler.x = 0.06 * sad
+        attach(CAN, q["R"], (0, -0.02, -0.2), Quaternion((0, 0, 1), 0.35 * jolt)); show(CAN_OBJS, True, f)
+        push = ease((t - 12.9) / 2.1)
+        cl = lerpv((A.x + 0.55, A.y - 2.6, 1.55), (A.x + 0.2, A.y - 0.9, 1.75), push)
+        tgt = lerpv((A.x - 0.05, A.y + 2.4, 1.45), (A.x - 0.3, A.y + 2.2, 1.85), push); lens = lerp(40, 50, push); fstop = 3.2
 
     elif loc == "porch":
         set_world((0.05, 0.08, 0.18), 0.6, 0.0)

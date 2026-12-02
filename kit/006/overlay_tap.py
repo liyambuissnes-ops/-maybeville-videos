@@ -22,8 +22,10 @@ CAPS = [(3.0, 4.9, "Everyone feels them."), (5.2, 7.2, "Some feel hundreds…"),
         (25.3, 27.4, "Sam feels one tap."), (27.6, 29.8, "Every night. From Dad."), (30.3, 32.4, "Then his phone rang."),
         (33.0, 35.0, "His first tap.")]
 # '+1' pops over strangers at the bus stop: (time, x, y) in 1080x1920 screen space
-POPS = [(2.2, 330, 900), (2.9, 560, 880), (3.6, 300, 860), (4.3, 600, 900), (5.4, 250, 860), (5.8, 300, 820), (6.2, 270, 780),
-        (6.6, 320, 760), (7.0, 280, 720), (8.2, 600, 860), (9.0, 300, 800)]
+# taps.json (from export_taps.py): every frame a gold hand makes contact -> screen point of the hand
+import json as _json
+_TJ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "taps.json")
+POPS = [((int(fr) - 1) / 24.0, x, y) for fr, pts in (_json.load(open(_TJ)).items() if os.path.exists(_TJ) else []) for x, y in pts]
 
 def font(p, s, bold=False):
     f = ImageFont.truetype(p, s)
@@ -123,9 +125,9 @@ def pops(img, t):
         if t0 <= t < t0 + 1.2:
             k = (t - t0) / 1.2; any_ = True
             f = font(SANS, int(54 + 20 * (1 - ease(k * 3))))
-            txt(l, (x, int(y - 90 * ease(k))), "+1", f, GOLD, anchor="mm", blur=8, alpha=200)
+            txt(l, (x, max(CAP_Y + 140, int(y - 110 - 90 * ease(k)))), "+1", f, GOLD, anchor="mm", blur=8, alpha=200)
             # ripple ring drawn in 2D
-            r = int(30 + 110 * ease(k)); ImageDraw.Draw(l).ellipse([x - r, y + 120 - r // 3, x + r, y + 120 + r // 3], outline=(255, 210, 90, int(200 * (1 - k))), width=5)
+            r = int(30 + 110 * ease(k)); ImageDraw.Draw(l).ellipse([x - r, y - r // 3, x + r, y + r // 3], outline=(255, 210, 90, int(200 * (1 - k))), width=5)
     if any_: img.alpha_composite(l)
 
 def captions(img, t):
