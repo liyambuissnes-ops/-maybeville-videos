@@ -133,8 +133,8 @@ def idle(per, f0, f1, seed=0, breath=1.0, sway=1.0, head=True, step=4):
         PO.setr(per, 'pelvis', y=1.6 * ws, frame=f)
         PO.setr(per, 'spine_01', y=-1.2 * ws, frame=f)
         if head:
-            PO.setr(per, 'neck_01', x=1.5 * math.sin(2 * math.pi * t / 5.1 + ph), z=2.5 * math.sin(2 * math.pi * t / 7.3 + ph2), frame=f)
-            PO.setr(per, 'Head', y=1.5 * math.sin(2 * math.pi * t / 6.1 + ph), frame=f)
+            PO.setr(per, 'neck_01', x=1.5 * math.sin(2 * math.pi * t / 5.1 + ph), y=2.5 * math.sin(2 * math.pi * t / 7.3 + ph2), frame=f)
+            PO.setr(per, 'Head', z=1.5 * math.sin(2 * math.pi * t / 6.1 + ph), frame=f)
     blinks(per, f0, f1, seed)
 
 
@@ -147,8 +147,8 @@ def look_at(per, f, target_world, dur=10, hold=None, eyes_lead=4, amount=1.0):
     yaw = math.degrees(math.atan2(d.x, -d.y)); pitch = math.degrees(math.atan2(d.z, Vector((d.x, d.y)).length))
     yaw = max(-75, min(75, yaw)) * amount; pitch = max(-40, min(30, pitch)) * amount
     PO.key(per, ['neck_01', 'Head'], f)
-    PO.setr(per, 'neck_01', x=-pitch * 0.4, z=yaw * 0.45, frame=f + dur)
-    PO.setr(per, 'Head', x=-pitch * 0.6, z=yaw * 0.55, frame=f + dur)
+    PO.setr(per, 'neck_01', x=-pitch * 0.4, y=yaw * 0.45, frame=f + dur)
+    PO.setr(per, 'Head', x=-pitch * 0.6, y=yaw * 0.55, frame=f + dur)
     gaze(per, f, 0, 0); gaze(per, f + eyes_lead, max(-12, min(12, yaw * 0.25)), max(-6, min(6, pitch * 0.2)))
     gaze(per, f + dur + 6, 0, 0)
     if hold:
@@ -216,7 +216,7 @@ def walk(per, f0, f1, path, speed=None, amp=18.0, arms=1.0, step=2, settle=8, fa
             PO.setr(per, 'lowerarm_' + side, x=14 + 10 * (A / amp) * max(0.0, -math.sin(q)), frame=f)
         PO.setr(per, 'pelvis', z=4 * (A / amp) * math.sin(ph), frame=f)
         PO.setr(per, 'spine_02', x=3 * (A / amp), z=-3 * (A / amp) * math.sin(ph), frame=f)
-        PO.setr(per, 'neck_01', z=1.5 * (A / amp) * math.sin(ph), frame=f)
+        PO.setr(per, 'neck_01', y=1.5 * (A / amp) * math.sin(ph), frame=f)
     # settle into the rest pose
     rest(per, f1 + settle, LEG_BONES + ['pelvis', 'spine_02', 'neck_01'])
     blinks(per, f0, f1, 3)
@@ -411,7 +411,7 @@ def hug(a, b, f0, dur=14, hold=30, a_kneels=False):
                 tgt = back - ofwd * -0.12 + oside * (sx * 0.06) + Vector((0, 0, (-0.12 if s == 'l' else 0.02) if hi else -0.25))
                 PO.hand_to(p, s, tgt, frame=f)
                 PO.curl(p, s, 0.35, frame=f)
-            PO.setr(p, 'spine_02', x=6, frame=f); PO.setr(p, 'Head', y=12, x=8, frame=f)
+            PO.setr(p, 'spine_02', x=6, frame=f); PO.setr(p, 'Head', z=12, x=8, frame=f)
     expr(a, f0 + dur, 'eyes_closed'); expr(b, f0 + dur, 'joy')
 
 
@@ -475,55 +475,97 @@ def point(per, f0, target_world, side='r', dur=10, hold=24):
     look_at(per, f0, target_world, dur=8)
 
 
-def jump(per, f0, height=0.25):
-    """crouch, jump up with arms swinging up, land and absorb (~30 frames)"""
-    p0 = per.arm.location.copy()
-    rest(per, f0, LEG_BONES + SPINE + ARM_BONES); _root_key(per, f0, loc=p0)
-    c = f0 + 8
-    _root_key(per, c, loc=p0 - Vector((0, 0, 0.1)))
+def _leg_bits(per):
+    B = per.arm.data.bones
+    return (B['calf_l'].head_local - B['thigh_l'].head_local).length, (B['foot_l'].head_local - B['calf_l'].head_local).length
+
+
+def _crouch(per, f, base, thigh, calf, foot=None, lift=0.0):
+    """bend both legs (thigh forward, knee back) and drop the root so the feet stay on the floor (+lift = airborne)"""
+    L1, L2 = _leg_bits(per)
+    h = L1 * math.cos(math.radians(thigh)) + L2 * math.cos(math.radians(calf - thigh))
+    _root_key(per, f, loc=base - Vector((0, 0, (L1 + L2) - h - lift)))
     for s in ('l', 'r'):
-        PO.setr(per, 'thigh_' + s, x=40, frame=c); PO.setr(per, 'calf_' + s, x=70, frame=c); PO.setr(per, 'foot_' + s, x=-20, frame=c)
-        PO.setr(per, 'upperarm_' + s, x=-30, frame=c)
-    PO.setr(per, 'spine_01', x=18, frame=c)
-    top = c + 7
-    _root_key(per, top, loc=p0 + Vector((0, 0, height)))
+        PO.setr(per, 'thigh_' + s, x=thigh, frame=f); PO.setr(per, 'calf_' + s, x=calf, frame=f)
+        PO.setr(per, 'foot_' + s, x=(thigh - calf) if foot is None else foot, frame=f)
+
+
+def _arms_to(per, f, fn, curl=None):
+    """both wrists to fn(shoulder, up, fwd, side, armlen) with elbows pointing down/out"""
+    bpy.context.scene.frame_set(f); PO.upd()
+    M = per.arm.matrix_world.to_3x3(); up = M @ Vector((0, 0, 1)); fwd = M @ Vector((0, -1, 0))
+    B = per.arm.data.bones
     for s, sx in (('l', 1), ('r', -1)):
-        PO.setr(per, 'thigh_' + s, x=10, frame=top); PO.setr(per, 'calf_' + s, x=25, frame=top); PO.setr(per, 'foot_' + s, x=25, frame=top)
-        PO.setr(per, 'upperarm_' + s, x=60, z=sx * 60, frame=top)
-    PO.setr(per, 'spine_01', x=-6, frame=top)
-    land = top + 7
-    _root_key(per, land, loc=p0 - Vector((0, 0, 0.07)))
-    for s in ('l', 'r'):
-        PO.setr(per, 'thigh_' + s, x=32, frame=land); PO.setr(per, 'calf_' + s, x=55, frame=land); PO.setr(per, 'foot_' + s, x=-18, frame=land)
-        PO.setr(per, 'upperarm_' + s, x=20, frame=land)
-    PO.setr(per, 'spine_01', x=14, frame=land)
-    _root_key(per, land + 8, loc=p0)
-    rest(per, land + 8, LEG_BONES + SPINE + ARM_BONES)
-    expr(per, c, 'grin'); expr(per, land + 8, 'smile')
+        side = M @ Vector((sx, 0, 0))
+        sh = per.arm.matrix_world @ PO.pb(per, 'upperarm_' + s).head
+        al = (B['lowerarm_' + s].head_local - B['upperarm_' + s].head_local).length + (B['hand_' + s].head_local - B['lowerarm_' + s].head_local).length
+        tgt, pole = fn(sh, up, fwd, side, al)
+        PO.hand_to(per, s, tgt, pole_world=pole, frame=f)
+        if curl is not None:
+            PO.curl(per, s, curl, frame=f)
+
+
+def jump(per, f0, height=0.22):
+    """happy kid jump (photo-moment style): dip with arms swung back, spring up with arms thrown up in a V,
+    knees tuck at the top, land soft into a bend, bounce back to standing (~34 frames)"""
+    base = per.arm.location.copy()
+    bones = LEG_BONES + SPINE + ARM_BONES
+    rest(per, f0, bones); _root_key(per, f0, loc=base)
+    c = f0 + 7                                                         # anticipation dip
+    _crouch(per, c, base, 50, 92)
+    PO.setr(per, 'spine_01', x=22, frame=c); PO.setr(per, 'spine_02', x=8, frame=c); PO.setr(per, 'Head', x=-10, frame=c)
+    _arms_to(per, c, lambda sh, up, fw, sd, al: (sh - up * al * 0.72 - fw * al * 0.55 + sd * 0.06, sh + sd * 0.25 - fw * 0.1), 0.4)
+    t = c + 4                                                          # take-off: legs straight, toes pointed
+    _crouch(per, t, base, 4, 6, foot=30, lift=0.06)
+    PO.setr(per, 'spine_01', x=2, frame=t); PO.setr(per, 'spine_02', x=-4, frame=t)
+    _arms_to(per, t, lambda sh, up, fw, sd, al: (sh + up * al * 0.55 + fw * al * 0.55 + sd * al * 0.15, sh + sd * 0.4 - up * 0.1), 0.1)
+    top = t + 5                                                        # apex: knees tucked, arms up in a V
+    _crouch(per, top, base, 48, 85, foot=15, lift=height)
+    PO.setr(per, 'spine_01', x=-4, frame=top); PO.setr(per, 'spine_02', x=-6, frame=top); PO.setr(per, 'Head', x=-8, frame=top)
+    _arms_to(per, top, lambda sh, up, fw, sd, al: (sh + up * al * 0.82 + sd * al * 0.45 + fw * al * 0.12, sh + sd * 0.5 - fw * 0.05), 0.0)
+    dn = top + 4                                                       # coming down: legs reach for the floor
+    _crouch(per, dn, base, 12, 20, foot=10, lift=0.05)
+    _arms_to(per, dn, lambda sh, up, fw, sd, al: (sh + up * al * 0.3 + sd * al * 0.6 + fw * al * 0.2, sh + sd * 0.5 - up * 0.2), 0.1)
+    ld = dn + 3                                                        # land soft
+    _crouch(per, ld, base, 46, 84)
+    PO.setr(per, 'spine_01', x=18, frame=ld); PO.setr(per, 'spine_02', x=6, frame=ld); PO.setr(per, 'Head', x=-6, frame=ld)
+    _arms_to(per, ld, lambda sh, up, fw, sd, al: (sh - up * al * 0.4 + fw * al * 0.55 + sd * al * 0.3, sh + sd * 0.4 - up * 0.3), 0.3)
+    _crouch(per, ld + 5, base, 8, 12)                                   # little bounce up
+    PO.setr(per, 'spine_01', x=2, frame=ld + 5)
+    rest(per, ld + 11, bones); _root_key(per, ld + 11, loc=base)
+    expr(per, f0, 'smile'); expr(per, c, 'grin'); expr(per, top, 'laugh'); expr(per, ld + 11, 'grin')
+
+
+def cry_shake(per, f0, f1, hands_to_face=True):
+    """crying: shoulders drop, head bows, fists come up to rub the eyes (elbows down), small sobbing shakes"""
+    expr(per, f0, 'teary'); expr(per, f0 + 10, 'cry')
+    PO.key(per, ['neck_01', 'Head', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r'] + ARM_BONES, f0)
+    PO.setr(per, 'spine_02', x=8, frame=f0 + 12); PO.setr(per, 'neck_01', x=10, frame=f0 + 12); PO.setr(per, 'Head', x=12, frame=f0 + 12)
+    if hands_to_face:
+        bpy.context.scene.frame_set(f0 + 12); PO.upd()
+        hb = PO.pb(per, 'Head'); mw = per.arm.matrix_world
+        hc = mw @ ((hb.head + hb.tail) * 0.5)
+        hfw = (mw.to_3x3() @ (hb.matrix.to_3x3() @ Vector((0, 0, -1)))).normalized()   # Head bone -Z = face forward
+        if hfw.dot(mw.to_3x3() @ Vector((0, -1, 0))) < 0:
+            hfw = -hfw
+        r = per.head_r
+        def eyes(dz):
+            def fn(sh, up, fw, sd, al):
+                return (hc + hfw * r * 1.12 + sd * r * 0.42 - up * r * (0.12 + dz), sh - up * 0.35 + fw * 0.12 + sd * 0.12)
+            return fn
+        _arms_to(per, f0 + 16, eyes(0.0), 0.65)
+        for k, f in enumerate(range(f0 + 22, f1 - 2, 8)):                # rub the eyes a little
+            _arms_to(per, f, eyes(0.08 if k % 2 else -0.04), 0.65)
+    for k, f in enumerate(range(f0 + 16, f1, 4)):                        # sobs: quick shoulder lift + chest jerk
+        a = 4.0 if k % 2 else -1.0
+        for s in ('l', 'r'):
+            PO.setr(per, 'clavicle_' + s, x=a, frame=f)
+        PO.setr(per, 'spine_03', x=a * 0.7, frame=f)
 
 
 def turn_around(per, f0, dur=18):
     yaw = math.degrees(per.arm.rotation_euler.z)
     turn_to(per, f0, yaw + 180, dur)
-
-
-def cry_shake(per, f0, f1, hands_to_face=True):
-    """crying: head down, shoulders shake in small sobs, hands come up to the face"""
-    expr(per, f0, 'teary'); expr(per, f0 + 10, 'cry')
-    PO.key(per, ['neck_01', 'Head', 'spine_02'] + ARM_BONES, f0)
-    PO.setr(per, 'neck_01', x=14, frame=f0 + 10); PO.setr(per, 'Head', x=10, frame=f0 + 10); PO.setr(per, 'spine_02', x=8, frame=f0 + 10)
-    if hands_to_face:
-        bpy.context.scene.frame_set(f0 + 10); PO.upd()
-        hw = per.arm.matrix_world @ PO.pb(per, 'Head').head
-        fwd = per.arm.matrix_world.to_3x3() @ Vector((0, -1, 0)); side = per.arm.matrix_world.to_3x3() @ Vector((1, 0, 0))
-        for s, sx in (('l', 1), ('r', -1)):
-            PO.hand_to(per, s, hw + fwd * (per.head_r * 1.15) + side * sx * per.head_r * 0.45 + Vector((0, 0, per.head_r * 0.35)), frame=f0 + 14)
-            PO.curl(per, s, 0.3, frame=f0 + 14)
-    for k, f in enumerate(range(f0 + 14, f1, 3)):
-        a = 3.5 if k % 2 else -1.0
-        for s in ('l', 'r'):
-            PO.setr(per, 'clavicle_' + s, x=a, frame=f)
-        PO.setr(per, 'spine_03', x=a * 0.6, frame=f)
 
 
 def laugh_bounce(per, f0, f1):
@@ -732,7 +774,7 @@ def rock_baby(adult, baby, f0, f1, cradle=True):
     for f in range(f0, f1 + 1, 4):
         a = math.sin(2 * math.pi * (f - f0) / (FPS * 2.4))
         PO.setr(adult, 'spine_01', z=5 * a, frame=f); PO.setr(adult, 'pelvis', y=3 * a, frame=f)
-        PO.setr(adult, 'Head', x=18, y=-6 + 4 * a, frame=f)
+        PO.setr(adult, 'Head', x=18, z=-6 + 4 * a, frame=f)
     blinks(adult, f0, f1, 8, every=(60, 110)); expr(adult, f0, 'soft')
 
 
@@ -767,7 +809,7 @@ def shrug(per, f0, dur=8, hold=14):
     PO.key(per, ['clavicle_l', 'clavicle_r', 'lowerarm_l', 'lowerarm_r', 'Head'], f0)
     for s, sx in (('l', 1), ('r', -1)):
         PO.setr(per, 'clavicle_' + s, x=12, frame=f0 + dur); PO.setr(per, 'lowerarm_' + s, x=70, y=sx * 30, frame=f0 + dur); PO.curl(per, s, 0.0, frame=f0 + dur)
-    PO.setr(per, 'Head', y=10, frame=f0 + dur)
+    PO.setr(per, 'Head', z=10, frame=f0 + dur)
     rest(per, f0 + dur + hold + dur, ['clavicle_l', 'clavicle_r', 'lowerarm_l', 'lowerarm_r', 'Head'])
     expr(per, f0, eyes='worried', mouth='flat')
 
@@ -780,8 +822,8 @@ def nod(per, f0, times=2, deg=12):
 
 def shake_head(per, f0, times=3, deg=16):
     for k in range(times):
-        PO.setr(per, 'Head', z=deg, frame=f0 + k * 6 + 3); PO.setr(per, 'Head', z=-deg, frame=f0 + k * 6 + 6)
-    PO.setr(per, 'Head', z=0, frame=f0 + times * 6 + 4)
+        PO.setr(per, 'Head', y=deg, frame=f0 + k * 6 + 3); PO.setr(per, 'Head', y=-deg, frame=f0 + k * 6 + 6)
+    PO.setr(per, 'Head', y=0, frame=f0 + times * 6 + 4)
 
 
 def clap(per, f0, claps=4):
@@ -811,7 +853,7 @@ def peek(per, f0, side='l', dur=12, hold=20):
     """lean the upper body sideways to peek around a door / corner"""
     sx = 1 if side == 'l' else -1
     PO.key(per, SPINE, f0)
-    PO.setr(per, 'spine_01', y=-sx * 12, frame=f0 + dur); PO.setr(per, 'spine_02', y=-sx * 12, frame=f0 + dur); PO.setr(per, 'neck_01', y=-sx * 8, frame=f0 + dur)
+    PO.setr(per, 'spine_01', z=-sx * 12, frame=f0 + dur); PO.setr(per, 'spine_02', z=-sx * 12, frame=f0 + dur); PO.setr(per, 'neck_01', z=-sx * 8, frame=f0 + dur)
     PO.key(per, SPINE, f0 + dur + hold); rest(per, f0 + dur * 2 + hold, SPINE)
     expr(per, f0 + dur, 'surprised'); gaze(per, f0 + dur, sx * 8, 0)
 
@@ -860,7 +902,7 @@ def hug_from_behind(a, b, f0, dur=14, hold=30):
     PO.key(a, ARM_BONES + ['spine_02', 'Head'], f0)
     for f in (f0 + dur, f0 + dur + hold):
         PO.hand_to(a, 'l', chest + bfwd * 0.13 + bside * 0.05, frame=f); PO.hand_to(a, 'r', chest + bfwd * 0.13 - bside * 0.05, frame=f)
-        PO.setr(a, 'spine_02', x=8, frame=f); PO.setr(a, 'Head', x=10, y=10, frame=f)
+        PO.setr(a, 'spine_02', x=8, frame=f); PO.setr(a, 'Head', x=10, z=10, frame=f)
         PO.hand_to(b, 'l', chest + bfwd * 0.16 + bside * 0.07, frame=f); PO.hand_to(b, 'r', chest + bfwd * 0.16 - bside * 0.07, frame=f)
     expr(a, f0 + dur, 'eyes_closed'); expr(b, f0 + dur, 'joy')
 
@@ -896,8 +938,8 @@ def lean_on_shoulder(leaner, other, f0, dur=16, hold=40):
     s = 1 if loc.x > 0 else -1
     PO.key(leaner, ['spine_02', 'spine_03', 'neck_01', 'Head'], f0)
     for f in (f0 + dur, f0 + dur + hold):
-        PO.setr(leaner, 'spine_02', y=-s * 8, frame=f); PO.setr(leaner, 'spine_03', y=-s * 6, frame=f)
-        PO.setr(leaner, 'neck_01', y=-s * 14, frame=f); PO.setr(leaner, 'Head', y=-s * 18, x=6, frame=f)
+        PO.setr(leaner, 'spine_02', z=-s * 8, frame=f); PO.setr(leaner, 'spine_03', z=-s * 6, frame=f)
+        PO.setr(leaner, 'neck_01', z=-s * 14, frame=f); PO.setr(leaner, 'Head', z=-s * 18, x=6, frame=f)
     expr(leaner, f0 + dur, 'eyes_closed'); expr(other, f0 + dur + 4, 'soft')
 
 

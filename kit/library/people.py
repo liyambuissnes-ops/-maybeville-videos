@@ -29,14 +29,14 @@ KINDS = {
     'grandpa':  (0.90, 0.52, 0.185, 0.28, 0.25, 0.094, 0.08, (.170, .125), (.165, .130), (.155, .115), (.047, .040, .034), (.070, .053, .041),      .090, 1.0, 1.0),
     'grandma':  (0.84, 0.47, 0.160, 0.26, 0.23, 0.088, 0.075, (.150, .115), (.140, .110), (.158, .115), (.042, .036, .031), (.068, .050, .039),     .088, .90, .90),
 }
-KINDS = {k: v[:13] + (v[13] * 1.22,) + v[14:] for k, v in KINDS.items()}   # HAND_K: bigger hands (reel body study)
+KINDS = {k: v[:13] + (v[13] * 0.86,) + v[14:] for k, v in KINDS.items()}   # HAND_K: small compact hands (Dec 4 limb check vs controller reel)
 # egg head semi-axes as multiples of head_a (width/2): depth, height
 HEAD_SHAPE = {'man': (1.0, 1.16), 'woman': (1.0, 1.16), 'teen': (1.0, 1.15), 'kid': (1.0, 1.13), 'toddler': (1.0, 1.08),
               'baby': (1.0, 0.96), 'grandpa': (1.0, 1.04), 'grandma': (1.0, 1.04)}
 HEAD_GROW = 1.3     # round 2: rounder, slightly bigger heads (reel width/height ~0.8)
 ARM_GROW = 0.9       # (unused since Dec 4 body study)
-ARM_K = 1.1          # reel body study: even tube arms (sister's bare arms are slim)
-HAND_K = 1.22        # reel hands are big with thick fingers
+ARM_K = 0.86         # Dec 4 limb check: thin even tube arms like the controller reel
+HAND_K = 0.86        # small compact hands, short fingers
 LEG_GROW = 0.92      # slim legs
 SH_GROW = -0.012     # narrower shoulders
 ADULTS = ('man', 'woman', 'teen', 'grandpa', 'grandma')
@@ -150,7 +150,7 @@ def _body_mesh(name, kind, J):
         V.append(tuple(p)); R.append((r[0] / K_SKIN, r[1] / K_SKIN)); return len(V) - 1
     nr = head_r * 0.33                 # thin necks like the reels
     # reel body study (Dec 4): thick even tube arms for EVERY kind, boxy straight torso (waist ~ chest)
-    ar = (ar[0] * ARM_K, ar[0] * ARM_K * 0.93, ar[0] * ARM_K * 0.8)
+    ar = (ar[0] * ARM_K, ar[0] * ARM_K * 0.95, ar[0] * ARM_K * 0.88)
     if kind in ADULTS:
         lr = tuple(x * LEG_GROW for x in lr)
         chest = (chest[0] * 0.92, chest[1] * 0.9)
@@ -160,10 +160,10 @@ def _body_mesh(name, kind, J):
     iN = add(J['N'], (nr, nr)); iNT = add(J['NT'], (nr, nr))
     E += [(iP, iW), (iW, iC), (iC, iT), (iT, iN), (iN, iNT)]
     for s in ('l', 'r'):
-        iS = add(J['S' + s] + Vector((0, 0, ar[0] * 0.3)), (ar[0] * 1.32, ar[0] * 1.25))   # rounded shoulder cap on a boxy torso (reels)
+        iS = add(J['S' + s] + Vector((0, 0, ar[0] * 0.12)), (ar[0] * 1.12, ar[0] * 1.06))   # rounded shoulder cap on a boxy torso (reels)
         mid = (J['S' + s] + J['E' + s]) * 0.5
-        iU = add(mid, (ar[0] * 0.98, ar[0] * 0.98))
-        iE = add(J['E' + s], (ar[1], ar[1]))
+        iU = add(mid, (ar[0] * 0.97, ar[0] * 0.97))
+        iE = add(J['E' + s], (ar[1] * 0.96, ar[1] * 0.96))
         iWr = add(J['Wr' + s] + (J['E' + s] - J['Wr' + s]).normalized() * ar[2] * 0.4, (ar[2], ar[2]))
         E += [(iT, iS), (iS, iU), (iU, iE), (iE, iWr)]
         iH = add(J['H' + s] + Vector((0, 0, 0.01)), (lr[0], lr[0] * 0.98))
@@ -193,7 +193,8 @@ def _body_mesh(name, kind, J):
 
 
 # ------------------------------------------------------------------ armature
-FINGERS = (('index', 0.027, (0.03, 0.025)), ('middle', 0.009, (0.033, 0.027)), ('ring', -0.009, (0.031, 0.025)), ('pinky', -0.026, (0.025, 0.02)))   # separate short fingers, slight gaps
+FING_K = 0.71       # Dec 4: fingers 50% smaller than the old 1.22 hands (0.86 * 0.71 = 0.61)
+FINGERS = tuple((f, off * 0.85, (a * FING_K, b * FING_K)) for f, off, (a, b) in (('index', 0.027, (0.03, 0.025)), ('middle', 0.009, (0.033, 0.027)), ('ring', -0.009, (0.031, 0.025)), ('pinky', -0.026, (0.025, 0.02))))
 
 
 def _hand_frame(J, s):
@@ -243,8 +244,8 @@ def _armature(name, kind, J):
             B(f'{f}_02_{s}', k + d * l1 * hs, k + d * (l1 + l2) * hs, f'{f}_01_{s}', roll=p, connect=True)
         tb = J['Wr' + s] + d * pl * 0.25 + t * 0.03 * hs + p * 0.012 * hs
         td = (d * 0.55 + t * 0.75 + p * 0.25).normalized()
-        B('thumb_01_' + s, tb, tb + td * 0.03 * hs, 'hand_' + s, roll=p)
-        B('thumb_02_' + s, tb + td * 0.03 * hs, tb + td * 0.056 * hs, 'thumb_01_' + s, roll=p, connect=True)
+        B('thumb_01_' + s, tb, tb + td * 0.03 * FING_K * hs, 'hand_' + s, roll=p)
+        B('thumb_02_' + s, tb + td * 0.03 * FING_K * hs, tb + td * 0.056 * FING_K * hs, 'thumb_01_' + s, roll=p, connect=True)
         B('thigh_' + s, J['H' + s], J['K' + s], 'pelvis')
         B('calf_' + s, J['K' + s], J['A' + s], 'thigh_' + s, roll=BACK, connect=True)
         B('foot_' + s, J['A' + s], J['B' + s], 'calf_' + s, roll=UP, connect=True)
@@ -575,13 +576,13 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
         for f, off, (l1, l2) in FINGERS:
             for j, (L, bn) in enumerate(((l1, f'{f}_01_{s}'), (l2, f'{f}_02_{s}'))):
                 b = arm.data.bones[bn]
-                r = 0.0128 * hs * (0.9 if f == 'pinky' else 1.0)       # thick separate fingers (reel hands)
+                r = 0.0128 * FING_K * hs * (0.9 if f == 'pinky' else 1.0)       # thick separate fingers (reel hands)
                 fm = capsule_mesh(name + '_fing', r, L * hs + r * 0.9); fm.materials.append(mskin)
                 part(bpy.data.objects.new(f'{name}_{bn}', fm), bn, basis(t, d, p, b.head_local - d * r * 0.45) @ Matrix.Diagonal((1.08, 1.0, 0.8, 1.0)))
-        for bn, L in (('thumb_01_' + s, 0.03), ('thumb_02_' + s, 0.026)):
+        for bn, L in (('thumb_01_' + s, 0.03 * FING_K), ('thumb_02_' + s, 0.026 * FING_K)):
             b = arm.data.bones[bn]; td = (b.tail_local - b.head_local).normalized()
             tx = td.cross(p).normalized(); tz = tx.cross(td).normalized()
-            r = 0.015 * hs
+            r = 0.015 * FING_K * hs
             fm = capsule_mesh(name + '_thumb', r, L * hs + r * 0.9); fm.materials.append(mskin)
             part(bpy.data.objects.new(f'{name}_{bn}', fm), bn, basis(tx, td, tz, b.head_local - td * r * 0.45))
         # cuff (sleeve end) hides the wrist seam on long sleeves

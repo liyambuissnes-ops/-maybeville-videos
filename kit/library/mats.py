@@ -243,3 +243,165 @@ def noisy(c1, c2, scale=3.0, rough=0.85, name='noisy'):
     nt.links.new(nz.outputs['Fac'], ramp.inputs[0]); nt.links.new(ramp.outputs[0], b.inputs['Base Color'])
     _cache[key] = m
     return m
+
+
+# ================================================================== MATTE MASTER (Dec 4: no clay, real surface texture)
+def _var(nt, b, base_rgb, var=0.05, rough=0.85, rvar=0.08, scale=6.0, vec=None):
+    """tiny colour + roughness variation on a principled BSDF (no flat single values)"""
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = scale; nz.inputs['Detail'].default_value = 4.0
+    if vec is not None:
+        nt.links.new(vec, nz.inputs['Vector'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    lo = tuple(max(0, c * (1 - var)) for c in base_rgb); hi = tuple(min(1, c * (1 + var)) for c in base_rgb)
+    ramp.color_ramp.elements[0].color = (*lo, 1); ramp.color_ramp.elements[1].color = (*hi, 1)
+    nt.links.new(nz.outputs['Fac'], ramp.inputs[0])
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = rough - rvar; mr.inputs['To Max'].default_value = min(1.0, rough + rvar)
+    nt.links.new(nz.outputs['Fac'], mr.inputs['Value']); nt.links.new(mr.outputs['Result'], b.inputs['Roughness'])
+    try:
+        b.inputs['Specular IOR Level'].default_value = 0.2
+    except Exception:
+        pass
+    return ramp.outputs[0]
+
+
+def matte(h, rough=0.85, var=0.05, name=None):
+    key = ('matte', h, rough, var)
+    if key in _cache:
+        return _cache[key]
+    m, nt, b = _new(name or 'matte_' + h.lstrip('#'), rough)
+    nt.links.new(_var(nt, b, lin(h), var, rough), b.inputs['Base Color'])
+    _cache[key] = m
+    return m
+
+
+def painted_wall(h, name=None, mottle=0.06):
+    """painted plaster: faint mottling + roughness variation + a whisper of bump"""
+    key = ("wall", h, mottle)
+    if key in _cache:
+        return _cache[key]
+    m, nt, b = _new(name or 'wall_' + h.lstrip('#'), 0.9)
+    pos = _posnode(nt)
+    col = _var(nt, b, lin(h), mottle, 0.9, 0.06, scale=1.6, vec=pos)
+    nt.links.new(col, b.inputs['Base Color'])
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 120; nt.links.new(pos, nz.inputs['Vector'])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.04; nt.links.new(nz.outputs['Fac'], bp.inputs['Height'])
+    nt.links.new(bp.outputs[0], b.inputs['Normal'])
+    _cache[key] = m
+    return m
+
+
+def corduroy(h, ribs=90.0, axis='X', name=None):
+    """corduroy / velvet ribs (the controller reel's green couch): dark grooves + bump"""
+    key = ('cord', h, ribs, axis)
+    if key in _cache:
+        return _cache[key]
+    m, nt, b = _new(name or 'cord_' + h.lstrip('#'), 0.9, 0.5)
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    wv = nt.nodes.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.bands_direction = axis; wv.wave_profile = 'SIN'
+    wv.inputs['Scale'].default_value = ribs; wv.inputs['Distortion'].default_value = 0.0
+    nt.links.new(tc.outputs['Object'], wv.inputs['Vector'])
+    base = _var(nt, b, lin(h), 0.04, 0.9, 0.05)
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'
+    nt.links.new(wv.outputs['Fac'], mx.inputs[0]); nt.links.new(base, mx.inputs[6]); mx.inputs[7].default_value = (0.6, 0.6, 0.6, 1)
+    nt.links.new(mx.outputs[2], b.inputs['Base Color'])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.35; bp.inputs['Distance'].default_value = 0.003
+    nt.links.new(wv.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs[0], b.inputs['Normal'])
+    _cache[key] = m
+    return m
+
+
+def weave(h, scale=180.0, name=None, bump=0.25):
+    """fabric / carpet weave: fine checker bump + colour variation"""
+    key = ('weave', h, scale)
+    if key in _cache:
+        return _cache[key]
+    m, nt, b = _new(name or 'weave_' + h.lstrip('#'), 0.92, 0.3)
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    ck = nt.nodes.new('ShaderNodeTexChecker'); ck.inputs['Scale'].default_value = scale; nt.links.new(tc.outputs['Object'], ck.inputs['Vector'])
+    base = _var(nt, b, lin(h), 0.05, 0.92, 0.04, scale=4)
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 0.12
+    nt.links.new(base, mx.inputs[6]); nt.links.new(ck.outputs['Color'], mx.inputs[7])
+    nt.links.new(mx.outputs[2], b.inputs['Base Color'])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump; bp.inputs['Distance'].default_value = 0.001
+    nt.links.new(ck.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs[0], b.inputs['Normal'])
+    _cache[key] = m
+    return m
+
+
+def floor_planks(c1='#a8743f', c2='#c48a50', gap='#4a2e18', plank=0.14, length=1.2, name='floor_planks2'):
+    """wood floor: grain + plank seams (dark gap + bump) + staggered plank ends + per-plank tint"""
+    key = ('planks2', c1, c2, plank)
+    if key in _cache:
+        return _cache[key]
+    m, nt, b = _new(name, 0.6)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sp.inputs[0])
+    row = nt.nodes.new('ShaderNodeMath'); row.operation = 'MULTIPLY'; row.inputs[1].default_value = 1.0 / plank; nt.links.new(sp.outputs['Y'], row.inputs[0])
+    rfl = nt.nodes.new('ShaderNodeMath'); rfl.operation = 'FLOOR'; nt.links.new(row.outputs[0], rfl.inputs[0])
+    rfr = nt.nodes.new('ShaderNodeMath'); rfr.operation = 'FRACT'; nt.links.new(row.outputs[0], rfr.inputs[0])
+    off = nt.nodes.new('ShaderNodeMath'); off.operation = 'MULTIPLY'; off.inputs[1].default_value = 0.37 * length; nt.links.new(rfl.outputs[0], off.inputs[0])
+    xs = nt.nodes.new('ShaderNodeMath'); xs.operation = 'ADD'; nt.links.new(sp.outputs['X'], xs.inputs[0]); nt.links.new(off.outputs[0], xs.inputs[1])
+    xl = nt.nodes.new('ShaderNodeMath'); xl.operation = 'MULTIPLY'; xl.inputs[1].default_value = 1.0 / length; nt.links.new(xs.outputs[0], xl.inputs[0])
+    xfr = nt.nodes.new('ShaderNodeMath'); xfr.operation = 'FRACT'; nt.links.new(xl.outputs[0], xfr.inputs[0])
+    # seams: near 0 in either direction
+    def edge(v, w):
+        a = nt.nodes.new('ShaderNodeMath'); a.operation = 'LESS_THAN'; a.inputs[1].default_value = w; nt.links.new(v, a.inputs[0]); return a.outputs[0]
+    sy = edge(rfr.outputs[0], 0.05); sx = edge(xfr.outputs[0], 0.012)
+    seam = nt.nodes.new('ShaderNodeMath'); seam.operation = 'MAXIMUM'; nt.links.new(sy, seam.inputs[0]); nt.links.new(sx, seam.inputs[1])
+    # grain + per-plank tint
+    wv = nt.nodes.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.bands_direction = 'X'
+    wv.inputs['Scale'].default_value = 4.0; wv.inputs['Distortion'].default_value = 3.0; wv.inputs['Detail'].default_value = 2.0
+    nt.links.new(tc.outputs['Object'], wv.inputs['Vector'])
+    wn = nt.nodes.new('ShaderNodeTexWhiteNoise'); wn.noise_dimensions = '1D'; nt.links.new(rfl.outputs[0], wn.inputs['W'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color = (*lin(c1), 1); ramp.color_ramp.elements[1].color = (*lin(c2), 1)
+    mixf = nt.nodes.new('ShaderNodeMath'); mixf.operation = 'MULTIPLY_ADD'; mixf.inputs[1].default_value = 0.5
+    nt.links.new(wv.outputs['Fac'], mixf.inputs[0]); nt.links.new(wn.outputs['Value'], mixf.inputs[2])
+    nt.links.new(mixf.outputs[0], ramp.inputs[0])
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
+    nt.links.new(seam.outputs[0], mx.inputs[0]); nt.links.new(ramp.outputs[0], mx.inputs[6]); mx.inputs[7].default_value = (*lin(gap), 1)
+    nt.links.new(mx.outputs[2], b.inputs['Base Color'])
+    inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; nt.links.new(seam.outputs[0], inv.inputs[1])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.5; bp.inputs['Distance'].default_value = 0.002
+    nt.links.new(inv.outputs[0], bp.inputs['Height']); nt.links.new(bp.outputs[0], b.inputs['Normal'])
+    rr = nt.nodes.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.45; rr.inputs['To Max'].default_value = 0.7
+    nt.links.new(wn.outputs['Value'], rr.inputs['Value']); nt.links.new(rr.outputs['Result'], b.inputs['Roughness'])
+    _cache[key] = m
+    return m
+
+
+def metal(h='#b9bcc0', rough=0.35, name=None):
+    key = ('metal', h, rough)
+    if key in _cache:
+        return _cache[key]
+    m, nt, b = _new(name or 'metal_' + h.lstrip('#'), rough)
+    b.inputs['Base Color'].default_value = (*lin(h), 1); b.inputs['Metallic'].default_value = 1.0
+    _cache[key] = m
+    return m
+
+
+def glass(name='glass'):
+    if ('glass',) in _cache:
+        return _cache[('glass',)]
+    m, nt, b = _new(name, 0.05)
+    b.inputs['Base Color'].default_value = (0.95, 0.97, 1.0, 1)
+    try:
+        b.inputs['Transmission Weight'].default_value = 1.0
+    except Exception:
+        pass
+    _cache[('glass',)] = m
+    return m
+
+
+def tile_grout(c='#efe9de', grout='#b8ad9c', size=0.15, name=None):
+    """tiles with grout lines + bump (kitchens / bathrooms), world XZ (walls) or XY via the object"""
+    key = ('tileg', c, grout, size)
+    if key in _cache:
+        return _cache[key]
+    m, nt, b = _new(name or 'tile_' + c.lstrip('#'), 0.35)
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    br = nt.nodes.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 1.0 / size; br.offset = 0.0
+    br.inputs['Mortar Size'].default_value = 0.01; br.inputs['Color1'].default_value = (*lin(c), 1); br.inputs['Color2'].default_value = (*lin(c), 1)
+    br.inputs['Mortar'].default_value = (*lin(grout), 1); br.inputs['Brick Width'].default_value = 1.0; br.inputs['Row Height'].default_value = 1.0
+    nt.links.new(tc.outputs['Object'], br.inputs['Vector']); nt.links.new(br.outputs['Color'], b.inputs['Base Color'])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.4; nt.links.new(br.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs[0], b.inputs['Normal'])
+    _cache[key] = m
+    return m
