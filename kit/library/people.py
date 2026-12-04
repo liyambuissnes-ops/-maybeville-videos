@@ -39,6 +39,8 @@ ARM_K = 0.86         # Dec 4 limb check: thin even tube arms like the controller
 HAND_K = 0.86        # small compact hands, short fingers
 LEG_GROW = 0.92      # slim legs
 SH_GROW = -0.012     # narrower shoulders
+SUBSURF_LV = 1       # Dec 4 quality pass: reel bodies are low-poly with smooth shading
+FAB_R, FAB_SHEEN, SKIN_R = 0.58, 0.35, 0.55   # soft satin, not chalk
 ADULTS = ('man', 'woman', 'teen', 'grandpa', 'grandma')
 ROUGH = 1.0   # Dec 4: user likes the rough edges on the reel people (decimate ratio)
 ARM_DOWN = math.radians(65)    # build pose: arms 25 deg from vertical (clean weights); pose.relax() brings them to the sides
@@ -179,7 +181,7 @@ def _body_mesh(name, kind, J):
     for i, r in enumerate(R):
         sv[i].radius = r
     sv[iP].use_root = True
-    ss = ob.modifiers.new('sub', 'SUBSURF'); ss.levels = 2; ss.render_levels = 2   # enough mesh for smooth joint bends
+    ss = ob.modifiers.new('sub', 'SUBSURF'); ss.levels = SUBSURF_LV; ss.render_levels = SUBSURF_LV   # Dec 4: low-poly reel look (2 = clay blobs)
     bpy.context.view_layer.update()
     with bpy.context.temp_override(object=ob, active_object=ob):
         bpy.ops.object.modifier_apply(modifier='skin')
@@ -350,16 +352,16 @@ def _outfit_mats(name, outfit, colors, dims):
     o = OUTFITS[outfit]
     tops = {
         'tartan': lambda: MT.tartan(c.get('tartan_base', '#1f4a2c'), dims, name + '_top'),
-        'solid': lambda: MT.solid(c['top'], 0.85, 0.15),
-        'knit': lambda: MT.solid(c['top'], 0.88, 0.2),    # flat fabric, no shine
+        'solid': lambda: MT.solid(c['top'], FAB_R, FAB_SHEEN),
+        'knit': lambda: MT.solid(c['top'], FAB_R, FAB_SHEEN),    # satin-soft like the reels (0.88 = chalk/clay)
         'pj': lambda: MT.stripes(c.get('pj1', '#f4f0e6'), c.get('pj2', '#8fb3d9'), dims, 14.0, 'Z', 0.45, name + '_pj'),
         'dress': lambda: MT.gingham('#ffffff', c['top'], dims, 12.0, name + '_dress') if c.get('dress_pattern', 'gingham') == 'gingham' else MT.solid(c['top']),
     }
     bottoms = {
         'jeans': lambda: MT.denim(c['bottom'], dims, name + '_jeans'),
         'denim': lambda: MT.denim(c['bottom'], dims, name + '_denim'),
-        'trousers': lambda: MT.solid(c['bottom'], 0.85, 0.2),
-        'solid2': lambda: MT.solid(c['bottom'], 0.85, 0.2),
+        'trousers': lambda: MT.solid(c['bottom'], FAB_R + 0.05, FAB_SHEEN),
+        'solid2': lambda: MT.solid(c['bottom'], FAB_R + 0.05, FAB_SHEEN),
         'pj': lambda: MT.stripes(c.get('pj1', '#f4f0e6'), c.get('pj2', '#8fb3d9'), dims, 14.0, 'Z', 0.45, name + '_pjb'),
         'skin': lambda: None,
     }
@@ -434,7 +436,7 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
     dims = tuple(body.dimensions)
     o = OUTFITS[outfit]
     c, mtop, mbot = _outfit_mats(name, outfit, colors, dims)
-    mskin = MT.solid(skin, 0.75)
+    mskin = MT.solid(skin, SKIN_R)
     maccent = MT.solid(c['accent'], 0.85, 0.2)
     me = body.data
     for m in (mskin, mtop, mbot or mskin, maccent):
@@ -571,19 +573,19 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
         pm = _rbox_mesh(name + '_palm', 0.074 * hs, pl * 1.1, 0.034 * hs)
         bv = None
         palm = bpy.data.objects.new(name + '_palm_' + s, pm); pm.materials.append(mskin)
-        bv = palm.modifiers.new('r', 'BEVEL'); bv.width = 0.014 * hs; bv.segments = 4
+        bv = palm.modifiers.new('r', 'BEVEL'); bv.width = 0.01 * hs; bv.segments = 1
         part(palm, 'hand_' + s, basis(t, d, p, J['Wr' + s] + d * pl * 0.5))
         for f, off, (l1, l2) in FINGERS:
             for j, (L, bn) in enumerate(((l1, f'{f}_01_{s}'), (l2, f'{f}_02_{s}'))):
                 b = arm.data.bones[bn]
                 r = 0.0128 * FING_K * hs * (0.9 if f == 'pinky' else 1.0)       # thick separate fingers (reel hands)
-                fm = capsule_mesh(name + '_fing', r, L * hs + r * 0.9); fm.materials.append(mskin)
+                fm = capsule_mesh(name + '_fing', r, L * hs + r * 0.9, seg=6, rings=4); fm.materials.append(mskin)
                 part(bpy.data.objects.new(f'{name}_{bn}', fm), bn, basis(t, d, p, b.head_local - d * r * 0.45) @ Matrix.Diagonal((1.08, 1.0, 0.8, 1.0)))
         for bn, L in (('thumb_01_' + s, 0.03 * FING_K), ('thumb_02_' + s, 0.026 * FING_K)):
             b = arm.data.bones[bn]; td = (b.tail_local - b.head_local).normalized()
             tx = td.cross(p).normalized(); tz = tx.cross(td).normalized()
             r = 0.015 * FING_K * hs
-            fm = capsule_mesh(name + '_thumb', r, L * hs + r * 0.9); fm.materials.append(mskin)
+            fm = capsule_mesh(name + '_thumb', r, L * hs + r * 0.9, seg=6, rings=4); fm.materials.append(mskin)
             part(bpy.data.objects.new(f'{name}_{bn}', fm), bn, basis(tx, td, tz, b.head_local - td * r * 0.45))
         # cuff (sleeve end) hides the wrist seam on long sleeves
         if False:   # cuffs read as bracelets (Dec 3 check) - disabled
@@ -610,7 +612,7 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
         c['shoe'], c['sole'] = c.get('shoe_dark', '#2b2522'), '#1d1815'
     elif stype == 'slippers':
         c['shoe'], c['sole'] = c.get('slipper', '#9b6f8f'), '#e9dccb'
-    shoe_m = MT.solid(c['shoe'], 0.8); sole_m = MT.solid(c['sole'], 0.85)
+    shoe_m = MT.solid(c['shoe'], FAB_R, FAB_SHEEN * 0.5); sole_m = MT.solid(c['sole'], 0.7)
     for s in ('l', 'r'):
         A = J['A' + s]; Ln = 0.2 * fs
         if stype in ('socks', 'booties') or kind == 'baby':
@@ -618,14 +620,14 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
             so_ = bpy.data.objects.new(name + '_sock_' + s, sm); bb_ = so_.modifiers.new('r', 'BEVEL'); bb_.width = 0.02 * fs; bb_.segments = 3
             part(so_, 'foot_' + s, Matrix.Translation(Vector((A.x, A.y - Ln * 0.3, 0.035 * fs))))
             continue
-        hh = {'slippers': 0.042, 'dark': 0.056}.get(stype, 0.064)
+        hh = {'slippers': 0.05, 'dark': 0.07}.get(stype, 0.08)          # Dec 4: taller, rounder (slabs read as clay)
         sm = _shoe_mesh(name + '_shoe', 0.098 * fs, Ln * 1.12, hh * fs); sm.materials.append(shoe_m)   # low sneaker, not a clay blob
         sh_ob = bpy.data.objects.new(name + '_shoe_' + s, sm)
-        ssd = sh_ob.modifiers.new('r', 'BEVEL'); ssd.width = 0.02 * fs; ssd.segments = 3
+        ssd = sh_ob.modifiers.new('r', 'BEVEL'); ssd.width = 0.034 * fs; ssd.segments = 4; ssd.limit_method = 'NONE'
         part(sh_ob, 'foot_' + s, Matrix.Translation(Vector((A.x, A.y - Ln * 0.33, (0.022 + hh * 0.5) * fs))))
         so = _rbox_mesh(name + '_sole', 0.11 * fs, Ln * 1.08, 0.022 * fs); so.materials.append(sole_m)
         so_ob = bpy.data.objects.new(name + '_sole_' + s, so)
-        bvl = so_ob.modifiers.new('b', 'BEVEL'); bvl.width = 0.003 * fs; bvl.segments = 1
+        bvl = so_ob.modifiers.new('b', 'BEVEL'); bvl.width = 0.008 * fs; bvl.segments = 2
         part(so_ob, 'foot_' + s, Matrix.Translation(Vector((A.x, A.y - Ln * 0.27, 0.012 * fs))))
     # ---- clothing extras
     def ring(R, r, mat_, bone, at, axis=Vector((0, 0, 1)), sy=1.0, h=None):
@@ -673,6 +675,21 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
             bt = bpy.data.objects.new(name + '_button', HR.sphere_uv_mesh(name + '_btn', 0.009 * hs / 0.9, 12, 6))
             bt.data.materials.append(bm_); bt.scale = (1, 0.5, 1)
             part(bt, 'spine_02' if z < J['C'].z else 'spine_03', Matrix.Translation(Vector((chest[0] * 0.16, yy - TOP_OFF - 0.008, z))) @ Matrix.Diagonal((1, 0.5, 1, 1)))
+    if c.get('band') and o['sleeve'] > 0.9:   # Dec 4 reel study: contrast rib bands at hem + cuffs (boy's light-blue sweater)
+        bmat = MT.solid(c['band'], FAB_R, FAB_SHEEN)
+        ring((waist[0] + waist[1]) * 0.5 + TOP_OFF * 1.6, 0.012 * sc_, bmat, 'spine_01', Vector((0, 0, waist_z + 0.012)), sy=waist[1] / waist[0], h=1.6)
+        for s_ in ('l', 'r'):
+            ax_ = (J['Wr' + s_] - J['E' + s_]).normalized()
+            ring(ar[2] * 1.02 + TOP_OFF * 1.4, 0.009 * sc_, bmat, 'lowerarm_' + s_, J['Wr' + s_] - ax_ * 0.022, axis=ax_, h=1.8)
+    if c.get('belt'):   # contrast waistband (mom's red band in the 'text you back' reel)
+        ring((waist[0] + waist[1]) * 0.5 + TOP_OFF * 2.2, 0.016 * sc_, MT.solid(c['belt'], FAB_R, FAB_SHEEN), 'spine_01', Vector((0, 0, waist_z + 0.01)), sy=waist[1] / waist[0], h=1.3)
+    if 'cardigan' in ex:   # button placket: darker strip down the front
+        pm_ = MT.solid(c.get('placket', c['top']), FAB_R - 0.05, FAB_SHEEN)
+        sel = (np.abs(X - chest[0] * 0.16) < 0.015) & (Y < 0) & (Z > waist_z) & (Z < J['T'].z)
+        yy = Y[sel].min() if sel.any() else -chest[1]
+        pk = bpy.data.objects.new(name + '_placket', _rbox_mesh(name + '_placket', 0.028 * sc_, 0.006, J['T'].z - waist_z))
+        pk.data.materials.append(pm_)
+        part(pk, 'spine_02', Matrix.Translation(Vector((chest[0] * 0.16, yy - TOP_OFF - 0.003, (J['T'].z + waist_z) / 2))))
     if 'hood' in ex:
         hood = ring(ar[0] * 1.55, ar[0] * 0.55, mtop, 'spine_03', J['N'] + Vector((0, 0.035, -0.01)), axis=Vector((0, -0.35, 1)), sy=0.85, h=1.0)
         sm_ = MT.solid('#f2efe8', 0.7)

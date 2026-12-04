@@ -2,9 +2,10 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scene_common import *
 import people as PP, pose as PO, mats as MT, geo as G, props2 as P2, motions as MO
+import tex2 as TX
 from palette import CLOTH, HAIR, SKIN
 start('bathroom'); R = G.root('bathroom'); WY = 1.2
-P2.room_shell2(R, MT.painted_wall('#a9cbc6', mottle=0.08), MT.tile_grout('#f1ebe0', '#b9ad9c', 0.2), WY, left_x=-1.4, height=2.7, base=False)
+P2.room_shell2(R, TX.plaster('#a9cbc6', amount=0.08), MT.tile_grout('#f1ebe0', '#b9ad9c', 0.2), WY, left_x=-1.4, height=2.7, base=False)
 tile = MT.tile_grout('#e9f0ec', '#a9b8b2', 0.15)
 G.box(R, 'wall_tile', (7, 0.012, 1.2), tile, (0, WY - 0.006, 0.6))
 G.box(R, 'wall_tile_l', (0.012, 6, 1.2), tile, (-1.394, WY - 3.0, 0.6))

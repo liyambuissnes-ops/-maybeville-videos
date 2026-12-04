@@ -8,13 +8,14 @@ T0 = time.time()
 night = '--' in sys.argv and 'night' in sys.argv[sys.argv.index('--'):]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import render_util as RU, people as PP, pose as PO, mats as MT, geo as G, props2 as P2, motions as MO, props as P
+import tex2 as TX
 from palette import CLOTH, HAIR, SKIN
 
 RU.setup(samples=int(os.environ.get('SAMPLES', '48')), w=540, h=1170)
 RU.world('#2a1a10' if not night else '#0c1222', 0.15)
 R = G.root('living_room')
 WALL_Y = 1.05
-wall = MT.painted_wall('#a85c3a', mottle=0.14)
+wall = TX.plaster('#a85c3a', amount=0.14)
 # back wall with a door opening at x=-0.1 (w 0.9, h 2.05)
 dx, dw, dh = -0.15, 0.9, 2.05
 G.box(R, 'wall_l', (2.5, 0.1, 3.4), wall, (dx - dw / 2 - 1.25, WALL_Y + 0.05, 1.7))

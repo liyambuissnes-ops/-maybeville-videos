@@ -8,6 +8,7 @@ T0 = time.time()
 night = '--' in sys.argv and 'night' in sys.argv[sys.argv.index('--'):]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import render_util as RU, people as PP, pose as PO, mats as MT, geo as G, props2 as P2, motions as MO, props as P
+import tex2 as TX
 from palette import CLOTH, HAIR, SKIN
 
 RU.setup(samples=int(os.environ.get('SAMPLES', '48')), w=540, h=1170)
@@ -20,7 +21,7 @@ for (y0, y1, z0, z1) in ((-1.5, 0.775, 0, 3.0), (1.625, 5.5, 0, 3.0), (0.775, 1.
     G.box(R, 'wall_r', (0.1, y1 - y0, z1 - z0), wp, (HW / 2 + 0.05, (y0 + y1) / 2, (z0 + z1) / 2))
 G.box(R, 'wall_end', (HW + 0.2, 0.1, 3.0), wp, (0, 5.0, 1.5))
 G.box(R, 'ceiling', (HW + 0.2, 7, 0.05), MT.matte('#efe6d2', 0.9), (0, 2.0, 3.0))
-G.box(R, 'floor', (HW + 0.2, 7, 0.02), MT.floor_planks('#8a5a34', '#a8723f'), (0, 2.0, -0.01))
+G.box(R, 'floor', (HW + 0.2, 7, 0.02), TX.floor_boards('#8a5a34', '#a8723f'), (0, 2.0, -0.01))
 for sx in (-1, 1):
     for (y0, y1) in (((-1.5, 5.5),) if sx < 0 else ((-1.5, 0.73), (1.67, 5.5))):
         G.box(R, 'wainscot', (0.02, y1 - y0, 0.9), MT.matte('#3f6b4e', 0.75), (sx * (HW / 2 - 0.01), (y0 + y1) / 2, 0.45))

@@ -7,6 +7,7 @@ T0 = time.time()
 night = '--' in sys.argv and 'night' in sys.argv[sys.argv.index('--'):]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import render_util as RU, people as PP, pose as PO, mats as MT, geo as G, props2 as P2, motions as MO, props as P
+import tex2 as TX
 from palette import CLOTH, HAIR, SKIN
 
 RU.setup(samples=int(os.environ.get('SAMPLES', '48')), w=540, h=1170)
@@ -19,7 +20,7 @@ G.box(R, 'wall_left', (0.1, 5, 3.2), wp, (-1.9, -1.0, 1.6))
 G.box(R, 'wainscot', (6, 0.02, 0.9), MT.matte('#3f6b4e', 0.75), (0, WY - 0.01, 0.45))
 G.box(R, 'chair_rail', (6, 0.035, 0.04), MT.matte('#efe6d2', 0.6), (0, WY - 0.02, 0.91), bevel=0.004)
 G.box(R, 'ceiling', (8, 7, 0.05), MT.matte('#efe6d2', 0.9), (0, 0, 2.95))
-G.box(R, 'floor', (8, 7, 0.02), MT.floor_planks('#8a5a34', '#a8723f'), (0, 0, -0.01))
+G.box(R, 'floor', (8, 7, 0.02), TX.floor_boards('#8a5a34', '#a8723f'), (0, 0, -0.01))
 P2.baseboard2(R, -3, 3, WY - 0.02)
 P2.window2(R, 0.75, 1.55, WY, w=0.9, h=1.0, night=night, curtain='#3f6b9a')
 P2.frame2('frame_bed', (-0.95, WY, 1.65), 0, None, w_=0.36, h_=0.28, picture='landscape', seed=7)
@@ -45,6 +46,6 @@ if night:
     G.point_light(R, 'nightlight', (1.45, WY - 0.05, 0.3), 6, (1.0, 0.65, 0.35), 0.03)
 else:
     RU.area('fill', (1.5, -2.6, 1.6), (0, 0.5, 0.8), 45, 3.0, (1.0, 0.86, 0.7))
-RU.camera((0.9, -2.6, 2.1) if night else (0.9, -2.9, 1.45), (-0.6, 0.6, 0.6) if night else (-0.2, 0.2, 0.7), lens=26, fstop=5.6, focus=(-0.9, 0.9, 0.65) if night else (-0.3, -0.2, 0.6))
+RU.camera((0.55, 0.0, 1.55) if night else (0.9, -2.9, 1.45), (-1.0, 1.0, 0.62) if night else (-0.2, 0.2, 0.7), lens=26, fstop=5.6, focus=(-0.95, 1.15, 0.65) if night else (-0.3, -0.2, 0.6))
 RU.render(os.path.join(LIB, 'out', 'bedroom_%s.png' % ('night' if night else 'day')))
 print('DONE %.1fs' % (time.time() - T0))

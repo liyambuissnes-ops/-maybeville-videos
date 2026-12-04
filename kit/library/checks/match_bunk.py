@@ -2,9 +2,10 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scene_common import *
 import people as PP, pose as PO, mats as MT, geo as G, props2 as P2, motions as MO
+import tex2 as TX
 from palette import CLOTH, HAIR, SKIN
 start('bunk'); R = G.root('bunk_room'); WY = 1.4
-P2.room_shell2(R, MT.painted_wall('#7fa6c4', mottle=0.1), MT.floor_planks('#8a5a34', '#a8723f'), WY, wainscot='#efe6d2')
+P2.room_shell2(R, TX.plaster('#7fa6c4', amount=0.1), TX.floor_boards('#8a5a34', '#a8723f'), WY, wainscot='#efe6d2')
 P2.window2(R, 0.6, 1.6, WY, w=0.85, h=0.95, night=night, curtain='#f2c94c')
 P2.bunk_bed2('bunk', (-1.35, WY - 2.05, 0), 0, None)
 P2.desk2('desk', (0.75, WY - 0.6, 0), 0, None, on=night)

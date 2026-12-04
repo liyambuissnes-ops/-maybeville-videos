@@ -55,6 +55,12 @@ def area(name, loc, target, energy, size, col=(1, 0.85, 0.7), sy=None, coll=None
 
 
 def camera(loc, look, lens=35, fstop=None, focus=None, name='cam'):
+    """env ROOM_TIGHT=k (rooms): dolly the camera k of the way towards its focus point, aim half-way to it, shallow DOF"""
+    import os
+    k = float(os.environ.get('ROOM_TIGHT', '0') or 0)
+    if k and focus is not None:
+        f = Vector(focus); loc = tuple(f + (Vector(loc) - f) * (1 - k)); look = tuple(Vector(look).lerp(f, 0.5))
+        fstop = min(fstop or 2.8, 2.8)
     sc = bpy.context.scene
     cd = bpy.data.cameras.new(name); cd.lens = lens
     c = bpy.data.objects.new(name, cd); sc.collection.objects.link(c); sc.camera = c

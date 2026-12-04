@@ -24,6 +24,21 @@ Every module is plain Python; add `kit/library` to `sys.path` and import.
 - **small:** phone (screen chat), controller (+cable, plugged=False), tv, toys (truck, bear, ball, blocks, duck), plate_food, mug, cake (candles lit), shopping_cart, groceries, bike, tools_pegboard
 - helpers: `geo.py` (box/cyl/ball/torus/rod/tube/plane/text/lights), `mats.py` (solid, emission, tartan, gingham, stripes, knit, denim, wood, planks, image_mat)
 
+## Props v2 (NO CLAY, Dec 4) — `props2.py` (hard-surface, 3-8 mm bevels, matte master materials; old `props.py` kept for small items)
+- **living:** couch2 (corduroy, piping), armchair2, side_table2, floor_lamp2, frame2 (moulding + mat), wall_shelf2, door_opening2, switch2, outlet2, baseboard2, room_shell2
+- **kitchen/dining:** counter2 (shaker doors, drawers, sink), upper_cab2, fridge2 (magnets + drawing), stove2, dining_table2, chair2, pendant2, window2 (sky day/night, cafe curtain), pot2, kettle2, fruit_bowl2
+- **bedrooms:** bed2 (quilt gingham/plaid/knit, tucked=True), bunk_bed2, nightstand2 (+lamp), dresser2, wardrobe2, desk2 (+lamp), toy_box2, rug2 (rect/round), mirror2
+- **hallway:** height_marks2 (pencil marks + names), night_light2, coat_hooks2 (coats + backpack), runner2, stairs2
+- **bathroom:** tub2 (bubbles), toilet2, vanity2 (toothbrushes, soap), towel_rail2
+- **porch/outside:** front_door2 (glass, mail slot, open_), porch2 (deck, steps, railing, posts), door_mat2, porch_light2, planter2, mailbox2, siding(), grass(snow), car2, tree2 (snow), fence2, streetlight2, curb_sidewalk2
+- **garage:** garage_door2 (sectional, open_frac), workbench2 (vise, toolbox, paint), pegboard2 (tools, hose), metal_shelf2, concrete()
+- **places:** car_interior2 + car_seat2, booth2, diner_table2, milkshake2, condiments2, jukebox_sign2, _checker floor, aisle_shelf2 (products), checkout2, exam_table2, eye_chart2, doctor_stool2, china_hutch2, crt_tv2, wall_clock2, doily_table2
+- **seasonal:** xmas_tree2 (lights, gifts), stockings2, string_lights2, pumpkin2 (carved, lit), cobweb2
+
+## Rooms v2 — `checks/match_<room>.py [-- night]`, batch: `sh checks/rooms_all.sh living kitchen ...` -> out/<room>_day|night.png + out/rooms_sheet.png
+living, kitchen, bedroom (kid), hallway, porch, bunk, parents, bathroom, grandma, garage, driveway (+sidewalk), backyard, backyard_snow, carseat, diner, supermarket (+checkout), doctor, christmas, halloween
+(shared setup: `checks/scene_common.py`)
+
 ## Sets — `sets.py`  (`sets.build(name, light)` -> dict(cam=(loc, look, lens), anchors={...}, room=...))
 - living_room (green couch, braided rug, lamps, frames, clock, window + curtains, shelves; tv=True adds a TV stand)
 - nursery / kid_bedroom (crib or bed, rocking chair, string lights, dresser + lamp, night window)
@@ -39,7 +54,9 @@ sunny_window, golden_hour, night (warm lamps + blue window), garage_fluorescent,
 ## Motions — `motions.py` (keyframes on the rig; faces via a timeline + `install_face_handler()` before rendering)
 - A: `idle`, `look_at`, `turn_to`, `walk(per, f0, f1, path)`, `walk_hand_in_hand(adult, kid, ...)`, `talk(per, f0, f1)`
 - B: `reach_grab`, `sit_chair`, `sit_floor`, `stand_up`, `lean_over`, `carry(adult, baby)`, `hug(a, b)`, `lie_asleep`
-- C: `kneel`, `wave`, `point`, `jump`, `turn_around`, `cry_shake`, `laugh_bounce`
+- C: `kneel`, `wave`, `point`, `jump` (dip, V arms, tuck), `turn_around`, `cry_shake` (fists to eyes)
+- D-F: `pick_up`, `eat_drink`, `hold_controller`, `take_photo`, `pat_head`, `kiss_forehead`, `tuck_blanket`, `crouch`, `crawl`, `run`, `sit_cross_legged`, `rock_baby`, `give_object`, `high_five`, `shrug`, `nod`, `shake_head`, `clap`, `stretch_yawn`, `peek`, `hold_hands`, `kneel_hug`, `hand_on_shoulder`, `hug_from_behind`, `group_hug`, `sit_side_by_side`, `lean_on_shoulder`
+- axes: neck/Head Y = turn, Z = tilt, X = nod
 - faces over time: `expr(per, f, 'smile')`, `expr(per, f, eyes=..., mouth=...)`, `gaze(per, f, dx, dy)`, `blinks(per, f0, f1)`
 
 ## Checks — `checks/`
@@ -47,4 +64,4 @@ sunny_window, golden_hour, night (warm lamps + blue window), garage_fluorescent,
 - `lineup.py` -> out/lineup.png, `face_sheet.py` -> out/face_sheet.png, `props_sheet.py -- lights|furniture|decor|small`
 
 ## Status / next
-See `plans/HANDOFF-2026-12-03-library.md`.
+See `plans/HANDOFF-library.md` and `plans/LIBRARY-CHECKLIST.md`. Old `sets.py` rooms are the clay versions; use the Rooms v2 scripts.

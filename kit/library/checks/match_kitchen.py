@@ -7,18 +7,19 @@ T0 = time.time()
 night = '--' in sys.argv and 'night' in sys.argv[sys.argv.index('--'):]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import render_util as RU, people as PP, pose as PO, mats as MT, geo as G, props2 as P2, motions as MO, props as P
+import tex2 as TX
 from palette import CLOTH, HAIR, SKIN
 
 RU.setup(samples=int(os.environ.get('SAMPLES', '48')), w=540, h=1170)
 RU.world('#2a1a10' if not night else '#0c1222', 0.15)
 R = G.root('kitchen')
 WY = 1.6                                                   # back wall face
-wall = MT.painted_wall('#d29a4a', mottle=0.12)             # warm mustard plaster
+wall = TX.plaster('#d29a4a', amount=0.12)             # warm mustard plaster
 G.box(R, 'wall_back', (6, 0.1, 2.9), wall, (0, WY + 0.05, 1.45))
 G.box(R, 'ceiling', (8, 7, 0.05), MT.matte('#efe6d2', 0.9), (0, 0, 2.7))
 G.box(R, 'wall_left', (0.1, 5, 2.7), wall, (-2.2, -0.9, 1.35))
 G.box(R, 'backsplash', (3.0, 0.012, 0.55), MT.tile_grout('#efe6d4', '#b9a98f', 0.1), (0.2, WY - 0.006, 1.215))
-G.box(R, 'floor', (8, 7, 0.02), MT.floor_planks('#8a5a34', '#a8723f'), (0, 0, -0.01))
+G.box(R, 'floor', (8, 7, 0.02), TX.floor_boards('#8a5a34', '#a8723f'), (0, 0, -0.01))
 P2.baseboard2(R, -3, 3, WY)
 # counter run along the back wall: counter | stove | counter+sink, uppers, fridge on the left
 P2.fridge2('fridge', (-1.65, WY - 0.36, 0), 0, None)

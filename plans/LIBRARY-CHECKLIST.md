@@ -7,6 +7,7 @@ Legend: [x] done + checked vs reels, [~] built, needs a fix/review, [ ] not buil
 - [x] joints: bone-heat skinning + volume-preserving bends (no stiff folds)
 - [x] kid proportions matched to the reel sister / controller boy
 - [~] adult + teen + grandparent proportions vs the hallway / cart frames (next check)
+- [x] limbs (Dec 4): thinner even arms, smaller hands, fingers 50% smaller, sloped shoulders, slimmer elbows
 - [~] hands: fists + pointing work; finger poses for holding cups / phones still to test
 
 ## 2. Hair
@@ -24,12 +25,14 @@ Legend: [x] done + checked vs reels, [~] built, needs a fix/review, [ ] not buil
 ## 4. Movements (functions in motions.py; each needs a test clip + contact sheet)
 - [~] A: idle, look/turn, walk, walk holding hands, talk
 - [~] B: reach + grab, sit chair/bed, sit floor, stand up, lean over, carry baby/kid, hug, lie asleep
-- [~] C: kneel + stand, wave, point, jump, turn around, cry shake, laugh bounce
+- [x] C: kneel + stand, wave, point, jump (rebuilt), turn around, cry shake (rebuilt), laugh bounce - head axis bug fixed for all moves
+- [ ] re-render A, B, D, E, F on the new arms + code checks (feet on floor, hand-to-target < 1 cm)
 - [~] D: tuck blanket, pat head, kiss forehead, take photo, pick up / put down, hold controller, eat/drink
-- [ ] E (new): crouch, crawl (baby/toddler), run, climb onto couch, sit cross-legged, lie on floor, rock baby, push cart/stroller, open door, hand an object to someone, high five, shrug, nod/shake head, clap, stretch/yawn, sleep-toss in bed, peek around a corner, piggyback, swing a kid round
+- [~] E (coded: crouch, crawl, run, sit cross-legged, rock baby, give, high five, shrug, nod, shake head, clap, stretch, peek; F: hold hands, kneel hug, hand on shoulder, hug from behind, group hug, sit side by side, lean on shoulder). Still to add: crouch, crawl (baby/toddler), run, climb onto couch, sit cross-legged, lie on floor, rock baby, push cart/stroller, open door, hand an object to someone, high five, shrug, nod/shake head, clap, stretch/yawn, sleep-toss in bed, peek around a corner, piggyback, swing a kid round
 - [ ] secondary motion: head lag, hair bounce, weight shift, ease in/out everywhere
 
-## 5. Props (built before the new look -> need a no-clay pass)
+## 5. Props - NO-CLAY v2 in props2.py (Dec 4), see INDEX.md
+- [x] v2 no clay: couch, armchair, tables, chairs, beds, bunk, desk, wardrobe, dresser, kitchen run, fridge, stove, bathroom set, hutch, CRT TV, car, car seat, booth, shelves + products, checkout, exam table, garage door, workbench, pegboard, porch, door, windows, trees, fence, streetlight, xmas tree, stockings, pumpkins
 - [~] lights: floor/table/wall/ceiling lamp, string lights, fluorescent tube, window light
 - [~] furniture: couch, armchair, bed, kid bed, crib, rocking chair, table + chairs, shelves, TV stand, workbench
 - [~] decor: frames, clock, plants, rugs, curtains, books, door, window
@@ -37,7 +40,8 @@ Legend: [x] done + checked vs reels, [~] built, needs a fix/review, [ ] not buil
 - [ ] wearable props: beanie with pom-pom, scarf, puffer jacket, glasses, apron, cap, mittens, rain boots
 
 ## 6. Sets + light
-- [~] living room, nursery/kid bedroom, kitchen (+ hallway, garage, supermarket, car, porch, fair) - need the no-clay pass + day/night presets
+- [x] Rooms v2, day + night (checks/match_*.py): living, kitchen+dining, kid bedroom, hallway, porch, bunk, parents, bathroom, grandma, garage, driveway+sidewalk, backyard, backyard snow, car back seat, diner, supermarket+checkout, doctor, christmas, halloween
+- [ ] rooms round 2 polish: car body shape, hallway stairs readability, nursery/crib, fair; side-by-side vs reel frames for each
 - [~] light presets: window sun, golden hour, night, garage fluorescent, store
 
 ## 7. Video pipeline

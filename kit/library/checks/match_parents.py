@@ -2,9 +2,10 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scene_common import *
 import people as PP, pose as PO, mats as MT, geo as G, props2 as P2, motions as MO
+import tex2 as TX
 from palette import CLOTH, HAIR, SKIN
 start('parents'); R = G.root('parents_room'); WY = 1.4
-P2.room_shell2(R, MT.wallpaper('#c9d6c0', '#b9c9ae', kind='stripes', freq=7.0, name='sage_wallpaper'), MT.floor_planks('#7a4a2a', '#94592f'), WY)
+P2.room_shell2(R, MT.wallpaper('#c9d6c0', '#b9c9ae', kind='stripes', freq=7.0, name='sage_wallpaper'), TX.floor_boards('#7a4a2a', '#94592f'), WY)
 P2.window2(R, 1.25, 1.6, WY, w=0.8, h=1.0, night=night, curtain='#c4532f')
 P2.bed2('bed', (-0.45, WY - 2.1, 0), 0, None, w=1.55, L=2.05, quilt='#3f6b4e', quilt2='#efe6d2', pattern='plaid', kid=False, tucked=False)
 for x in (-1.55, 0.65):

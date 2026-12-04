@@ -7,10 +7,11 @@ T0 = time.time()
 night = '--' in sys.argv and 'night' in sys.argv[sys.argv.index('--'):]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import render_util as RU, people as PP, pose as PO, mats as MT, geo as G, props2 as P2, motions as MO, props as P
+import tex2 as TX
 from palette import CLOTH, HAIR, SKIN
 
 RU.setup(samples=int(os.environ.get('SAMPLES', '48')), w=540, h=1170)
-RU.world('#9cc3e0' if not night else '#101a36', 1.0 if not night else 0.35)
+RU.world('#9cc3e0' if not night else '#1a2850', 0.6 if not night else 0.6)
 R = G.root('porch_scene')
 DH = 0.45; WY = 1.6                                         # deck height, house wall face (y)
 sd = P2.siding('#e9dcc0')
@@ -27,7 +28,7 @@ P2.door_mat2(E, 0, WY - 0.35, 0.0)
 P2.planter2('pl_l', (-1.2, WY - 0.3, DH), 0, None, flower='#f2c94c')
 P2.planter2('pl_r', (-0.55, WY - 1.2, DH), 0, None, pot='#3f6b9a', flower='#e8475f')
 P2.mailbox2('mail', (1.9, -1.0, 0), 0, None)
-G.box(R, 'lawn', (12, 10, 0.02), MT.weave('#6f9a4a', 60.0, bump=0.6), (0, -3.0, -0.01))
+G.box(R, 'lawn', (12, 10, 0.02), P2.grass(), (0, -3.0, -0.01))
 G.box(R, 'path', (1.1, 4.0, 0.03), MT.tile_grout('#cfc2a8', '#9c8f78', 0.4), (0, -2.0, 0.0))
 for i, (x, y, s) in enumerate(((-2.4, 0.6, 1.0), (2.6, 0.4, 0.8), (-3.2, -2.5, 1.3))):
     G.ball(R, 'bush', 0.45 * s, MT.matte('#3f7a46', 0.85, 0.08), (x, y, 0.3 * s), scale=(1.2, 1, 0.8), seg=16, rings=10)
@@ -37,7 +38,7 @@ kid.arm.rotation_euler.z = math.radians(160)
 PO.relax(kid); MO.wave(kid, 1, 30, side='r')
 bpy.context.scene.frame_set(10)
 if night:
-    RU.area('fill', (1.5, -4.0, 2.0), (0, 1.0, 1.0), 15, 3.0, (0.55, 0.65, 1.0))
+    RU.area('fill', (1.5, -4.0, 2.0), (0, 1.0, 1.0), 80, 3.0, (0.55, 0.65, 1.0))
 else:
     RU.area('sun', (-3.0, -4.0, 5.0), (0, 1.0, 0.5), 900, 3.0, (1.0, 0.9, 0.72))
 RU.camera((-0.9, -4.6, 1.35), (0.1, 0.4, 1.4), lens=26, fstop=5.6, focus=(0.15, -0.9, 1.0))
