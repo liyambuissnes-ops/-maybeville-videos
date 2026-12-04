@@ -1,0 +1,108 @@
+"""Render setup shared by library checks and videos: Cycles on the AMD GPU (HIP), OIDN denoise, AgX."""
+import os, math
+import bpy
+from mathutils import Vector
+
+
+def setup(samples=48, w=540, h=960, engine='CYCLES'):
+    sc = bpy.context.scene
+    sc.render.engine = engine
+    dev = 'CPU'
+    if engine == 'CYCLES':
+        pr = bpy.context.preferences.addons['cycles'].preferences
+        for t in ('HIP', 'OPTIX', 'CUDA', 'ONEAPI'):
+            try:
+                pr.compute_device_type = t; pr.get_devices()
+                if [d for d in pr.devices if d.type == t]:
+                    for d in pr.devices:
+                        d.use = d.type == t
+                    sc.cycles.device = 'GPU'; dev = t; break
+            except Exception:
+                pass
+        sc.cycles.samples = samples; sc.cycles.use_denoising = True
+        try:
+            sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
+        except Exception:
+            pass
+        sc.cycles.max_bounces = 6; sc.cycles.diffuse_bounces = 3; sc.cycles.glossy_bounces = 2; sc.cycles.transparent_max_bounces = 6
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = w, h, 100
+    sc.render.image_settings.file_format = 'PNG'
+    sc.render.fps = 24
+    sc.view_settings.view_transform = 'AgX'
+    sc.view_settings.look = 'None'          # washed, filmic colours (user: Punchy looked like Play-Doh)
+    print('DEVICE', dev)
+    return dev
+
+
+def world(h='#6b5544', strength=0.35):
+    from mats import lin
+    sc = bpy.context.scene
+    w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
+    w.node_tree.nodes['Background'].inputs['Color'].default_value = (*lin(h), 1)
+    w.node_tree.nodes['Background'].inputs['Strength'].default_value = strength
+    return w
+
+
+def area(name, loc, target, energy, size, col=(1, 0.85, 0.7), sy=None, coll=None):
+    d = bpy.data.lights.new(name, 'AREA'); d.energy = energy; d.color = col
+    if sy:
+        d.shape = 'RECTANGLE'; d.size = size; d.size_y = sy
+    else:
+        d.size = size
+    o = bpy.data.objects.new(name, d); (coll or bpy.context.scene.collection).objects.link(o); o.location = loc
+    o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    return o
+
+
+def camera(loc, look, lens=35, fstop=None, focus=None, name='cam'):
+    sc = bpy.context.scene
+    cd = bpy.data.cameras.new(name); cd.lens = lens
+    c = bpy.data.objects.new(name, cd); sc.collection.objects.link(c); sc.camera = c
+    c.location = loc; c.rotation_euler = (Vector(look) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    if fstop:
+        cd.dof.use_dof = True; cd.dof.aperture_fstop = fstop
+        cd.dof.focus_distance = (Vector(focus or look) - Vector(loc)).length
+    return c
+
+
+def render(path):
+    sc = bpy.context.scene
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if not getattr(sc, '_reel_look_done', False):
+        reel_look()
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+# ------------------------------------------------------------------ the reel look, applied to EVERYTHING before a render
+def reel_look(angle_deg=24, min_rough=0.0, spec=0.5):   # Dec 4: forced matte read as Play-Doh
+    """tinyplanetlab texture (Dec 4): faceted low-poly shading on every mesh + matte materials everywhere.
+    Called automatically by render()."""
+    import math as _m
+    done = set()
+    for ob in bpy.context.scene.objects:
+        if ob.type == 'MESH' and ob.data.name not in done:
+            done.add(ob.data.name)
+            me = ob.data
+            if not any(p.use_smooth for p in me.polygons):
+                continue                                      # already flat
+            if ob.get('smooth_cloth') or ob.name.endswith('_body') or ob.name.endswith('_head') or '_hair' in ob.name:
+                continue                                      # bodies + clothes stay smooth like the reels
+            try:
+                me.set_sharp_from_angle(angle=_m.radians(angle_deg))
+            except Exception:
+                pass
+    for m in bpy.data.materials:
+        if not m.use_nodes:
+            continue
+        for n in m.node_tree.nodes:
+            if n.type == 'BSDF_PRINCIPLED':
+                r = n.inputs['Roughness']
+                if not r.is_linked:
+                    r.default_value = max(r.default_value, min_rough)
+                try:
+                    n.inputs['Specular IOR Level'].default_value = min(n.inputs['Specular IOR Level'].default_value, spec)
+                    n.inputs['Coat Weight'].default_value = 0.0
+                    n.inputs['Sheen Weight'].default_value = min(n.inputs['Sheen Weight'].default_value, 0.1)
+                except Exception:
+                    pass

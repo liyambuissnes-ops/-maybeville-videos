@@ -1,0 +1,131 @@
+"""Render one motion test clip into a shared batch folder.
+blender -b --factory-startup -P checks/motion_clip.py -- CLIP OFFSET [STEP]
+Frames land in out/motions/f_{OFFSET+i}.png (so all clips of a batch make one MP4 with tools/make_preview.py).
+CLIP: idle, look_turn, walk, hand_in_hand, talk  (batch A) | reach, sit, lean, carry, hug, asleep (B) |
+      kneel, wave, point, jump, turn, cry, laugh (C)"""
+import sys, os, math, time
+LIB = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, LIB)
+import bpy
+from mathutils import Vector
+T0 = time.time()
+a = sys.argv[sys.argv.index('--') + 1:]
+CLIP, OFF = a[0], int(a[1]); STEP = int(a[2]) if len(a) > 2 else 1
+bpy.ops.wm.read_factory_settings(use_empty=True)
+import render_util as RU, sets as ST, people as PP, pose as PO, motions as MO, faces as F, props as PR
+
+RU.setup(samples=int(os.environ.get('SAMPLES', '16')), w=540, h=960)
+sc = bpy.context.scene
+NF = 60
+
+
+def dad(loc=(0, 0, 0), yaw=0, name='dad'):
+    p = PP.build_person(name, 'man', 'short', 'tartan_shirt', colors=dict(bottom='#3d5578'), beard='#5a3a26', loc=loc, yaw_deg=yaw)
+    PO.relax(p); return p
+
+
+def mom(loc=(0, 0, 0), yaw=0):
+    p = PP.build_person('mom', 'woman', 'bob', 'turtleneck', colors=dict(top='#e3c16f', bottom='#4d5d73'), hair_col='#6b3f26', loc=loc, yaw_deg=yaw)
+    PO.relax(p); return p
+
+
+def kid(loc=(0, 0, 0), yaw=0):
+    p = PP.build_person('sister', 'kid', 'pigtails', 'tshirt', colors=dict(top='#d9453a', print='star', print_col='#fbf6ea', bottom='#4d6fa8'),
+                        hair_col='#5a3220', freckles=True, loc=loc, yaw_deg=yaw)
+    PO.relax(p); return p
+
+
+def baby(loc=(0, 0, 0)):
+    p = PP.build_person('baby', 'baby', 'baby', 'swaddle', colors=dict(pj1='#fbf3e6', pj2='#f2b8b0'), hair_col='#b07a4a', loc=loc, expr='asleep')
+    return p
+
+
+cam = None
+if CLIP == 'carry':
+    st = ST.build('hallway', 'night')
+elif CLIP in ('idle', 'look_turn', 'talk', 'walk', 'hand_in_hand', 'wave', 'point', 'jump', 'turn', 'cry', 'laugh', 'kneel', 'hug', 'reach'):
+    st = ST.build('living_room', 'golden_hour')
+else:
+    st = ST.build('nursery', 'night')
+CAM = st['cam']
+
+if CLIP == 'idle':
+    m = mom((0, 0.3, 0)); MO.idle(m, 1, NF); MO.expr(m, 1, 'soft')
+    cam = ((0.25, -1.6, 1.2), (0, 0.3, 1.0), 35)
+elif CLIP == 'look_turn':
+    d = dad((0, 0.3, 0)); MO.idle(d, 1, NF, head=False)
+    MO.look_at(d, 4, (-2.0, 0.6, 1.2), dur=10, hold=10)
+    MO.look_at(d, 26, (2.0, 0.0, 1.4), dur=10)
+    MO.expr(d, 26, 'surprised'); MO.expr(d, 34, 'smile')
+    MO.turn_to(d, 40, 40, dur=16)
+    cam = ((0.25, -1.9, 1.25), (0, 0.3, 1.05), 35)
+elif CLIP == 'walk':
+    NF = 72
+    d = dad((-1.6, 0.2, 0), yaw=-90); MO.walk(d, 1, NF - 8, [(-1.6, 0.2), (1.4, 0.2)]); MO.expr(d, 1, 'soft')
+    MO.install_face_handler()
+    cam = ((0.0, -2.7, 0.95), (0, 0.3, 0.9), 30)
+elif CLIP == 'hand_in_hand':
+    NF = 72
+    d = dad((-0.5, 1.2, 0)); k = kid((0.0, 1.2, 0))
+    MO.walk_hand_in_hand(d, k, 1, NF - 8, [(-0.25, 1.3), (-0.25, -0.6)], side='r')
+    MO.expr(d, 1, 'soft'); MO.expr(k, 1, 'smile'); MO.look_at(k, 30, (-0.7, 0, 1.5), dur=10)
+    cam = ((0.6, -2.9, 1.0), (-0.1, 0.3, 0.75), 32)
+elif CLIP == 'talk':
+    m = mom((0, 0.3, 0)); MO.idle(m, 1, NF, head=False); MO.talk(m, 4, NF - 8, seed=2, end='smile')
+    cam = ((0.15, -1.3, 1.3), (0, 0.3, 1.2), 40)
+elif CLIP == 'reach':
+    d = dad((0.1, 0.2, 0)); MO.idle(d, 1, NF, head=False)
+    PR.mug('mug_t', (0.45, -0.3, 0.75), 0)
+    from props import G as _G  # noqa
+    MO.reach_grab(d, 'l', 12, (0.45, -0.3, 0.8), dur=14, hold=20)
+    cam = ((0.6, -2.0, 1.2), (0.1, 0.0, 0.9), 35)
+elif CLIP == 'kneel':
+    d = dad((0, 0.2, 0)); MO.kneel(d, 6, 18, down=True); MO.kneel(d, 40, 16, down=False); MO.expr(d, 1, 'soft')
+    cam = ((0.6, -2.4, 1.0), (0, 0.2, 0.75), 32)
+elif CLIP == 'wave':
+    k = kid((0, 0.3, 0)); MO.idle(k, 1, NF, head=False); MO.wave(k, 6, 46, side='r')
+    cam = ((0.2, -1.8, 0.9), (0, 0.3, 0.7), 35)
+elif CLIP == 'point':
+    k = kid((0, 0.3, 0)); MO.idle(k, 1, NF, head=False); MO.point(k, 8, (-1.5, 1.8, 1.8)); MO.expr(k, 8, 'surprised')
+    cam = ((0.2, -1.8, 0.9), (0, 0.3, 0.7), 35)
+elif CLIP == 'jump':
+    k = kid((0, 0.3, 0)); MO.jump(k, 10)
+    cam = ((0.2, -2.0, 0.9), (0, 0.3, 0.75), 35)
+elif CLIP == 'turn':
+    d = dad((0, 0.3, 0)); MO.idle(d, 1, NF, head=False); MO.turn_around(d, 10, 20); MO.turn_around(d, 38, 18)
+    cam = ((0.25, -2.2, 1.2), (0, 0.3, 1.0), 33)
+elif CLIP == 'cry':
+    k = kid((0, 0.3, 0)); MO.cry_shake(k, 4, NF)
+    cam = ((0.15, -1.3, 0.95), (0, 0.3, 0.85), 40)
+elif CLIP == 'laugh':
+    m = mom((0, 0.3, 0)); MO.idle(m, 1, NF, head=False); MO.laugh_bounce(m, 6, NF - 6)
+    cam = ((0.15, -1.4, 1.3), (0, 0.3, 1.2), 40)
+elif CLIP == 'sit':
+    d = dad((1.35, 0.2, 0), yaw=180 - 25); MO.sit_chair(d, 6, (1.35, 0.95, 0.52), yaw=155, dur=20); MO.expr(d, 1, 'soft')
+    cam = ((0.4, -2.0, 1.1), (0.9, 0.7, 0.8), 32)
+elif CLIP == 'lean':
+    d = dad((-1.0, 0.62, 0), yaw=180); MO.lean_over(d, 6, amount=1.2, dur=16, hold=26); MO.expr(d, 12, 'soft')
+    cam = ((0.5, -1.6, 1.4), (-0.9, 0.9, 0.9), 30)
+elif CLIP == 'carry':   # matches tinyplanetlab 'The last time your dad carried you' (hallway, night, walking to camera)
+    d = dad((0.0, 2.3, 0), yaw=0); k = kid((0.0, 1.8, 0))
+    MO.walk(d, 1, NF, [(0.0, 2.3), (0.0, 0.2)], arms=0.0)
+    MO.carry(d, k, 1, NF)
+    MO.blinks(d, 1, NF, 4, every=(40, 70))
+    cam = ((0.12, -1.6, 1.3), (0.0, 1.0, 1.15), 32)
+elif CLIP == 'hug':
+    m = mom((-0.18, 0.3, 0), yaw=-90); k = kid((0.2, 0.3, 0), yaw=90)
+    MO.kneel(m, 1, 12); MO.hug(m, k, 16, dur=14, hold=26)
+    cam = ((0.3, -1.9, 1.0), (0, 0.3, 0.7), 35)
+elif CLIP == 'asleep':
+    k = kid((0, 0, 0)); MO.lie_asleep(k, 1, NF, (-1.0, 1.15, 0.47), yaw=0)
+    cam = ((0.0, -0.4, 1.6), (-1.0, 1.15, 0.5), 32)
+
+MO.install_face_handler()
+loc, look, lens = cam or CAM
+RU.camera(loc, look, lens=lens, fstop=4.0, focus=look)
+OUT = os.environ.get('MOUT') or os.path.join(LIB, 'out', 'motions'); os.makedirs(OUT, exist_ok=True)
+t1 = time.time()
+for i in range(1, NF + 1, STEP):
+    sc.frame_set(i)
+    sc.render.filepath = os.path.join(OUT, 'f_%04d.png' % (OFF + i))
+    bpy.ops.render.render(write_still=True)
+print('CLIP %s frames %d BUILD %.1fs RENDER %.1fs (%.2f s/frame)' % (CLIP, NF, t1 - T0, time.time() - t1, (time.time() - t1) / max(1, NF // STEP)))
