@@ -43,7 +43,10 @@ def baby(loc=(0, 0, 0)):
 cam = None
 if CLIP == 'carry':
     st = ST.build('hallway', 'night')
-elif CLIP in ('idle', 'look_turn', 'talk', 'walk', 'hand_in_hand', 'wave', 'point', 'jump', 'turn', 'cry', 'laugh', 'kneel', 'hug', 'reach'):
+elif CLIP in ('tuck', 'kiss'):
+    st = ST.build('kid_bedroom', 'night')
+elif CLIP in ('idle', 'look_turn', 'talk', 'walk', 'hand_in_hand', 'wave', 'point', 'jump', 'turn', 'cry', 'laugh', 'kneel', 'hug', 'reach',
+              'pat', 'photo', 'pickup', 'controller', 'drink', 'crouch', 'crawl', 'run', 'crossleg', 'rock', 'give', 'highfive', 'shrug', 'clap', 'stretch', 'peek'):
     st = ST.build('living_room', 'golden_hour')
 else:
     st = ST.build('nursery', 'night')
@@ -119,6 +122,66 @@ elif CLIP == 'hug':
 elif CLIP == 'asleep':
     k = kid((0, 0, 0)); MO.lie_asleep(k, 1, NF, (-1.0, 1.15, 0.47), yaw=0)
     cam = ((0.0, -0.4, 1.6), (-1.0, 1.15, 0.5), 32)
+
+elif CLIP == 'tuck':
+    k = kid((-1.1, 0.75, 0)); MO.lie_asleep(k, 1, NF, (-1.1, 0.55, 0.47), yaw=0)
+    m = mom((-0.32, 0.25, 0), yaw=-90); MO.tuck_blanket(m, 6, None, (-0.78, 0.15, 0.52), dur=44)
+    cam = ((0.6, -1.6, 1.5), (-0.8, 0.6, 0.6), 30)
+elif CLIP == 'kiss':
+    k = kid((-0.9, 0.3, 0), yaw=-90); m = mom((-0.55, 0.3, 0), yaw=90); MO.idle(k, 1, NF, head=False); MO.kiss_forehead(m, k, 8)
+    cam = ((-0.3, -1.6, 1.2), (-0.72, 0.3, 1.0), 35)
+elif CLIP == 'pat':
+    d = dad((-0.2, 0.3, 0), yaw=-20); k = kid((0.2, 0.05, 0), yaw=20); MO.idle(k, 1, NF, head=False); MO.pat_head(d, k, 8)
+    cam = ((0.2, -2.0, 1.2), (0.0, 0.2, 1.0), 35)
+elif CLIP == 'photo':
+    m = mom((0, 0.3, 0)); ph = PR.phone('ph', (0.2, 0.0, 1.0), 0); MO.idle(m, 1, NF, head=False); MO.take_photo(m, 6, ph)
+    cam = ((0.6, -1.8, 1.3), (0, 0.3, 1.15), 35)
+elif CLIP == 'pickup':
+    k = kid((0, 0.3, 0)); toy = PR.toys('toy', (0.12, 0.05, 0), 0, which=('bear',)); MO.crouch(k, 4, dur=10, hold=8, up=False)
+    MO.pick_up(k, 'r', toy, 14, (0.25, -0.1, 0.55), dur=10, carry=14, release=False)
+    cam = ((0.5, -1.8, 0.8), (0, 0.2, 0.55), 35)
+elif CLIP == 'controller':
+    k = kid((0, 0.95, 0), yaw=0); ct = PR.controller('ct', (0, 0.8, 0.6), 0, col='#ececec'); MO.sit_chair(k, 1, (0, 1.12, 0.45), yaw=0, dur=2)
+    MO.hold_controller(k, 4, NF, ct)
+    cam = ((0.4, -0.6, 1.0), (0, 1.3, 0.75), 35)
+elif CLIP == 'drink':
+    d = dad((0, 0.3, 0)); cup = PR.mug('cup', (0.18, -0.02, 0.95), 0); MO.idle(d, 1, NF, head=False); MO.eat_drink(d, 'r', cup, 4)
+    cam = ((0.5, -1.7, 1.45), (0.05, 0.3, 1.3), 35)
+elif CLIP == 'crouch':
+    k = kid((0, 0.3, 0)); MO.crouch(k, 6, dur=14, hold=20)
+    cam = ((0.4, -2.0, 0.8), (0, 0.3, 0.55), 35)
+elif CLIP == 'crawl':
+    NF = 72; t = PP.build_person('tod', 'toddler', 'bowl', 'overalls', colors=dict(top='#f2d16b', bottom='#6d8fc4'), loc=(-0.8, 0.0, 0)); PO.relax(t)
+    MO.crawl(t, 1, NF, [(-0.8, 0.0), (0.8, 0.0)], speed=0.3); MO.expr(t, 1, 'smile')
+    cam = ((0.0, -2.2, 0.7), (0, 0.0, 0.3), 35)
+elif CLIP == 'run':
+    NF = 60; k = kid((-1.6, 0.2, 0), yaw=-90); MO.run(k, 1, NF - 6, [(-1.6, 0.2), (1.6, 0.2)]); MO.expr(k, 1, 'grin')
+    cam = ((0.0, -3.0, 0.9), (0, 0.3, 0.7), 30)
+elif CLIP == 'crossleg':
+    k = kid((0, 0.5, 0)); MO.sit_cross_legged(k, 4, (0, 0.3, 0))
+    cam = ((0.3, -1.8, 0.8), (0, 0.3, 0.45), 35)
+elif CLIP == 'rock':
+    m = mom((0, 0.3, 0)); b = baby((0, 0.0, 0.5)); MO.rock_baby(m, b, 1, NF)
+    cam = ((0.35, -1.6, 1.3), (0, 0.3, 1.15), 35)
+elif CLIP == 'give':
+    b_ = PP.build_person('brother', 'kid', 'short', 'tshirt', colors=dict(top='#3f7fc8', print='none', bottom='#2a3550'), hair_col='#1c1410', loc=(-0.2, 0.3, 0), yaw_deg=-75); PO.relax(b_)
+    s_ = kid((0.2, 0.3, 0), yaw=75); ct = PR.controller('ct', (0, 0, 0.7), 0); MO.give_object(b_, s_, ct, 6)
+    cam = ((0.0, -1.9, 1.0), (0, 0.3, 0.85), 35)
+elif CLIP == 'highfive':
+    d = dad((-0.35, 0.3, 0), yaw=-75); k = kid((0.3, 0.3, 0), yaw=75); MO.high_five(d, k, 10)
+    cam = ((0.0, -2.2, 1.1), (0, 0.3, 1.0), 35)
+elif CLIP == 'shrug':
+    d = dad((0, 0.3, 0)); MO.idle(d, 1, NF, head=False); MO.shrug(d, 8); MO.nod(d, 34); MO.shake_head(d, 46)
+    cam = ((0.3, -1.7, 1.35), (0, 0.3, 1.25), 35)
+elif CLIP == 'clap':
+    k = kid((0, 0.3, 0)); MO.clap(k, 6, claps=5)
+    cam = ((0.3, -1.6, 0.9), (0, 0.3, 0.75), 35)
+elif CLIP == 'stretch':
+    d = dad((0, 0.3, 0)); MO.stretch_yawn(d, 6)
+    cam = ((0.3, -2.2, 1.2), (0, 0.3, 1.05), 32)
+elif CLIP == 'peek':
+    k = kid((0, 0.3, 0)); MO.idle(k, 1, NF, head=False); MO.peek(k, 8)
+    cam = ((0.3, -1.8, 0.9), (0, 0.3, 0.75), 35)
 
 MO.install_face_handler()
 loc, look, lens = cam or CAM
