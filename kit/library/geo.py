@@ -7,6 +7,9 @@ from mathutils import Vector, Matrix, Euler
 _mesh_cache = {}
 
 
+LOWPOLY = True   # Dec 4: everything is low-poly in the reels (caps segments + chamfer bevels)
+
+
 def coll_link(ob, coll=None):
     (coll or bpy.context.scene.collection).objects.link(ob); return ob
 
@@ -37,6 +40,8 @@ def _unit_cube():
 
 def box(parent, name, size, m, loc, rot=(0, 0, 0), bevel=0.0, seg=2):
     """box with optional bevel (rounded edges). size = full dimensions"""
+    if LOWPOLY:
+        seg = min(seg, 1 if bevel < 0.02 else 2)
     if bevel <= 0:
         return _obj(parent, name, _unit_cube(), m, loc, rot, size)
     me = bpy.data.meshes.new(name); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
@@ -50,6 +55,8 @@ def box(parent, name, size, m, loc, rot=(0, 0, 0), bevel=0.0, seg=2):
 
 def cyl(parent, name, r, h, m, loc, rot=(0, 0, 0), seg=12, r2=None, smooth=True, cap=True):
     """cylinder/cone standing on loc (z from 0 to h in its local frame)"""
+    if LOWPOLY:
+        seg = max(6, min(seg, 10))
     key = ('cyl', round(r, 4), round(h, 4), seg, None if r2 is None else round(r2, 4), cap)
     me = _mesh_cache.get(key)
     if me is None:
@@ -64,6 +71,8 @@ def cyl(parent, name, r, h, m, loc, rot=(0, 0, 0), seg=12, r2=None, smooth=True,
 
 
 def ball(parent, name, r, m, loc, scale=(1, 1, 1), seg=12, rings=8, rot=(0, 0, 0)):
+    if LOWPOLY:
+        seg, rings = min(seg, 10), min(rings, 6)
     key = ('ball', round(r, 4), seg, rings)
     me = _mesh_cache.get(key)
     if me is None:
@@ -76,6 +85,8 @@ def ball(parent, name, r, m, loc, scale=(1, 1, 1), seg=12, rings=8, rot=(0, 0, 0
 
 
 def torus(parent, name, R, r, m, loc, rot=(0, 0, 0), seg=20, rseg=6, scale=(1, 1, 1), arc=2 * math.pi):
+    if LOWPOLY:
+        seg, rseg = min(seg, 16), min(rseg, 4)
     key = ('tor', round(R, 4), round(r, 4), seg, rseg, round(arc, 3))
     me = _mesh_cache.get(key)
     if me is None:

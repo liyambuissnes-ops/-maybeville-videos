@@ -81,7 +81,10 @@ def render(path):
 
 
 # ------------------------------------------------------------------ the reel look, applied to EVERYTHING before a render
-def reel_look(angle_deg=24, min_rough=0.0, spec=0.5):   # Dec 4: forced matte read as Play-Doh
+BODY_FACET_DEG = 14   # lower = more visible facets on people (reel 'edges')
+
+
+def reel_look(angle_deg=16, min_rough=0.0, spec=0.5):   # Dec 4: forced matte read as Play-Doh
     """tinyplanetlab texture (Dec 4): faceted low-poly shading on every mesh + matte materials everywhere.
     Called automatically by render()."""
     import math as _m
@@ -92,8 +95,14 @@ def reel_look(angle_deg=24, min_rough=0.0, spec=0.5):   # Dec 4: forced matte re
             me = ob.data
             if not any(p.use_smooth for p in me.polygons):
                 continue                                      # already flat
-            if ob.get('smooth_cloth') or ob.name.endswith('_body') or ob.name.endswith('_head') or '_hair' in ob.name:
-                continue                                      # bodies + clothes stay smooth like the reels
+            if ob.name.endswith('_head') or '_hair' in ob.name:
+                continue                                      # faces + hair stay smooth (approved)
+            if ob.get('smooth_cloth') or ob.name.endswith('_body'):
+                try:
+                    me.set_sharp_from_angle(angle=_m.radians(BODY_FACET_DEG))   # Dec 4: visible polygon edges on bodies + clothes
+                except Exception:
+                    pass
+                continue
             try:
                 me.set_sharp_from_angle(angle=_m.radians(angle_deg))
             except Exception:

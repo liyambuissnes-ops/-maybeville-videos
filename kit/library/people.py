@@ -515,7 +515,7 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
             p.use_smooth = True
         g['smooth_cloth'] = True                                        # reel clothes are smooth (Dec 4 edge study)
         try:
-            g.data.set_sharp_from_angle(angle=math.radians(48))         # crisp hems / cuffs / collar edge, no soft clay rims
+            g.data.set_sharp_from_angle(angle=math.radians(14))         # Dec 4 low-poly facets; crisp hems / cuffs / collar edge, no soft clay rims
         except Exception:
             pass
         so = g.modifiers.new('cloth', 'SOLIDIFY'); so.thickness = 0.004 * sc_; so.offset = -1.0; so.use_rim = True; so.use_even_offset = True; so.use_quality_normals = True
