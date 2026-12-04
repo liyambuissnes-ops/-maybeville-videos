@@ -13,7 +13,8 @@ CLIP, OFF = a[0], int(a[1]); STEP = int(a[2]) if len(a) > 2 else 1
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import render_util as RU, sets as ST, people as PP, pose as PO, motions as MO, faces as F, props as PR
 
-RU.setup(samples=int(os.environ.get('SAMPLES', '16')), w=540, h=960)
+RU.setup(samples=int(os.environ.get('SAMPLES', '12')), w=540, h=960)
+bpy.context.scene.render.resolution_percentage = int(os.environ.get('MRES', '50'))
 sc = bpy.context.scene
 NF = 60
 

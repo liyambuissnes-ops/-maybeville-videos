@@ -7,7 +7,7 @@ Batch C: kneel, wave, point, jump, turn_around, cry_shake, laugh_bounce
 All frame numbers are scene frames (24 fps)."""
 import math, random
 import bpy
-from mathutils import Vector, Euler
+from mathutils import Vector, Euler, Matrix
 import pose as PO
 import faces as F
 
@@ -541,3 +541,131 @@ def laugh_bounce(per, f0, f1):
 MOTIONS = dict(A=['idle', 'look_at', 'turn_to', 'walk', 'walk_hand_in_hand', 'talk'],
                B=['reach_grab', 'sit_chair', 'sit_floor', 'stand_up', 'lean_over', 'carry', 'hug', 'lie_asleep'],
                C=['kneel', 'wave', 'point', 'jump', 'turn_around', 'cry_shake', 'laugh_bounce'])
+
+
+# ============================================================ BATCH D (Dec 4)
+def _hold(obj, per, bone, f_on, f_off=None):
+    """attach a prop to a hand bone from f_on (keyed Child Of influence) and let go at f_off"""
+    PO.upd()
+    con = obj.constraints.new('CHILD_OF'); con.target = per.arm; con.subtarget = bone
+    bpy.context.scene.frame_set(f_on); PO.upd()
+    pbm = per.arm.matrix_world @ PO.pb(per, bone).matrix
+    con.inverse_matrix = pbm.inverted()
+    con.influence = 0.0; con.keyframe_insert('influence', frame=f_on - 1)
+    con.influence = 1.0; con.keyframe_insert('influence', frame=f_on)
+    if f_off:
+        con.influence = 1.0; con.keyframe_insert('influence', frame=f_off - 1)
+        con.influence = 0.0; con.keyframe_insert('influence', frame=f_off)
+    return con
+
+
+def pick_up(per, side, obj, f0, to_world, dur=14, carry=16, release=True):
+    """reach the object, grab it, move it to to_world, (release). obj = Empty/root of a prop"""
+    target = obj.matrix_world.translation.copy() + Vector((0, 0, 0.05))
+    reach_grab(per, side, f0, target, dur=dur, hold=0)
+    _hold(obj, per, 'hand_' + side, f0 + dur + 2, (f0 + dur + carry + 10) if release else None)
+    bpy.context.scene.frame_set(f0 + dur + 2)
+    PO.hand_to(per, side, target + Vector((0, 0, 0.12)), frame=f0 + dur + 8)
+    PO.hand_to(per, side, Vector(to_world) + Vector((0, 0, 0.05)), frame=f0 + dur + carry)
+    if release:
+        PO.curl(per, side, 0.1, frame=f0 + dur + carry + 10)
+        rest(per, f0 + dur + carry + 24, ['upperarm_' + side, 'lowerarm_' + side, 'hand_' + side])
+
+
+def eat_drink(per, side, cup, f0, sips=1):
+    """pick up a cup / food, bring it to the mouth, tip it, lower it again"""
+    target = cup.matrix_world.translation.copy() + Vector((0, 0, 0.04))
+    reach_grab(per, side, f0, target, dur=12, hold=0)
+    _hold(cup, per, 'hand_' + side, f0 + 14)
+    bpy.context.scene.frame_set(f0 + 14); PO.upd()
+    hw = per.arm.matrix_world @ PO.pb(per, 'Head').head
+    fwd = per.arm.matrix_world.to_3x3() @ Vector((0, -1, 0))
+    mouth = hw + fwd * per.head_r * 1.5 + Vector((0, 0, per.head_r * 0.25))
+    f = f0 + 26
+    for k in range(sips):
+        PO.hand_to(per, side, mouth, frame=f); PO.setr(per, 'hand_' + side, x=-25, frame=f)
+        PO.setr(per, 'Head', x=-10, frame=f + 6); expr(per, f, eyes='blink')
+        PO.setr(per, 'Head', x=0, frame=f + 18); expr(per, f + 18, 'soft'); f += 22
+    PO.hand_to(per, side, target + Vector((0, 0, 0.08)), frame=f + 10)
+
+
+def hold_controller(per, f0, f1, ctrl, lap=True):
+    """both hands on a game controller in front of the lap/chest, thumbs pressing, small body leans with the game"""
+    bpy.context.scene.frame_set(f0); PO.upd()
+    A3 = per.arm.matrix_world.to_3x3()
+    base = per.arm.matrix_world @ PO.pb(per, 'spine_01').head
+    fwd, side = A3 @ Vector((0, -1, 0)), A3 @ Vector((1, 0, 0))
+    centre = base + fwd * 0.26 + Vector((0, 0, 0.12 if lap else 0.3))
+    ctrl.matrix_world = Matrix.Translation(centre)
+    for f in range(f0, f1 + 1, 6):
+        lean = 3 * math.sin(f * 0.21)
+        PO.hand_to(per, 'l', centre + side * 0.07 + fwd * 0.01, frame=f); PO.hand_to(per, 'r', centre - side * 0.07 + fwd * 0.01, frame=f)
+        PO.curl(per, 'l', 0.55, thumb=0.2 + 0.25 * (f // 6 % 2), frame=f); PO.curl(per, 'r', 0.55, thumb=0.45 - 0.25 * (f // 6 % 2), frame=f)
+        PO.setr(per, 'spine_02', x=8, z=lean, frame=f); PO.setr(per, 'Head', x=12, frame=f)
+    _hold(ctrl, per, 'hand_r', f0)
+    blinks(per, f0, f1, 5)
+
+
+def take_photo(per, f0, phone, dur=16, hold=30, shots=3):
+    """raise a phone to chest/face height with both hands, screen to the face, tap a few times"""
+    bpy.context.scene.frame_set(f0); PO.upd()
+    A3 = per.arm.matrix_world.to_3x3()
+    hw = per.arm.matrix_world @ PO.pb(per, 'Head').head
+    fwd, side = A3 @ Vector((0, -1, 0)), A3 @ Vector((1, 0, 0))
+    p = hw + fwd * 0.32 - Vector((0, 0, 0.08))
+    PO.key(per, ARM_BONES, f0)
+    PO.hand_to(per, 'r', p - side * 0.05, frame=f0 + dur); PO.hand_to(per, 'l', p + side * 0.05, frame=f0 + dur)
+    phone.matrix_world = Matrix.Translation(p) @ (A3 @ Matrix.Rotation(math.pi, 3, 'Z')).to_4x4()
+    _hold(phone, per, 'hand_r', f0 + dur)
+    for k in range(shots):
+        fk = f0 + dur + 8 + k * 9
+        PO.setr(per, 'thumb_02_r', x=50, frame=fk); PO.setr(per, 'thumb_02_r', x=15, frame=fk + 4)
+    PO.key(per, ARM_BONES, f0 + dur + hold)
+    expr(per, f0, 'smile')
+
+
+def pat_head(adult, kid, f0, side='r', pats=3):
+    """adult's hand comes down onto the kid's head and pats it"""
+    bpy.context.scene.frame_set(f0); PO.upd()
+    top = kid.arm.matrix_world @ PO.pb(kid, 'Head').head + Vector((0, 0, kid.head_r * 2.3))
+    PO.key(adult, ['upperarm_' + side, 'lowerarm_' + side, 'hand_' + side], f0)
+    PO.hand_to(adult, side, top + Vector((0, 0, 0.06)), frame=f0 + 12); PO.setr(adult, 'hand_' + side, x=35, frame=f0 + 12)
+    f = f0 + 14
+    for k in range(pats):
+        PO.hand_to(adult, side, top, frame=f + 3); PO.hand_to(adult, side, top + Vector((0, 0, 0.05)), frame=f + 7)
+        PO.setr(kid, 'neck_01', x=4, frame=f + 3); PO.setr(kid, 'neck_01', x=0, frame=f + 7); f += 8
+    rest(adult, f + 12, ['upperarm_' + side, 'lowerarm_' + side, 'hand_' + side])
+    look_at(adult, f0 - 4, top, dur=8); expr(kid, f0 + 14, 'joy'); expr(adult, f0 + 10, 'soft')
+
+
+def kiss_forehead(adult, kid, f0, dur=16, hold=20):
+    """adult leans down and kisses the kid's forehead (both close their eyes)"""
+    bpy.context.scene.frame_set(f0); PO.upd()
+    kh = kid.arm.matrix_world @ PO.pb(kid, 'Head').head + Vector((0, 0, kid.head_r * 1.6))
+    ah = adult.arm.matrix_world @ PO.pb(adult, 'Head').head
+    drop = max(0.0, ah.z - kh.z)
+    lean_over(adult, f0, amount=min(1.6, 0.4 + drop * 1.6), dur=dur, hold=hold)
+    look_at(adult, f0, kh, dur=dur)
+    expr(adult, f0 + dur - 2, 'eyes_closed'); expr(kid, f0 + dur, 'eyes_closed')
+    expr(adult, f0 + dur + hold, 'soft'); expr(kid, f0 + dur + hold, 'joy')
+
+
+def tuck_blanket(per, f0, blanket, bed_top_world, dur=40):
+    """lean over the bed, both hands pull the blanket up towards the pillow and smooth it"""
+    lean_over(per, f0, amount=1.0, dur=12, hold=dur - 10, back=True)
+    bpy.context.scene.frame_set(f0 + 12); PO.upd()
+    A3 = per.arm.matrix_world.to_3x3()
+    fwd, side = A3 @ Vector((0, -1, 0)), A3 @ Vector((1, 0, 0))
+    b = Vector(bed_top_world)
+    for k, f in enumerate(range(f0 + 12, f0 + dur, 8)):
+        u = k / max(1, (dur - 12) // 8)
+        p = b + fwd * (0.05 + 0.25 * u) + Vector((0, 0, 0.05))
+        PO.hand_to(per, 'l', p + side * 0.12, frame=f); PO.hand_to(per, 'r', p - side * 0.12, frame=f)
+        PO.curl(per, 'l', 0.5 if k % 2 == 0 else 0.15, frame=f); PO.curl(per, 'r', 0.5 if k % 2 == 0 else 0.15, frame=f)
+    if blanket is not None:
+        blanket.location = blanket.location.copy(); blanket.keyframe_insert('location', frame=f0 + 12)
+        blanket.location = blanket.location + Vector((0, 0.18, 0)); blanket.keyframe_insert('location', frame=f0 + dur)
+    expr(per, f0 + 12, 'soft')
+
+
+MOTIONS['D'] = ['tuck_blanket', 'pat_head', 'kiss_forehead', 'take_photo', 'pick_up', 'hold_controller', 'eat_drink']

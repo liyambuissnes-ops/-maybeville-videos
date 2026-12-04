@@ -23,21 +23,24 @@ KINDS = {
     'man':      (0.93, 0.52, 0.190, 0.29, 0.26, 0.095, 0.09, (.168, .118), (.150, .110), (.155, .110), (.050, .042, .035), (.075, .055, .042),     .090, 1.05, 1.05),
     'woman':    (0.88, 0.48, 0.165, 0.27, 0.24, 0.090, 0.085, (.150, .108), (.125, .095), (.155, .110), (.042, .036, .030), (.070, .050, .038),     .088, .92, .92),
     'teen':     (0.84, 0.45, 0.160, 0.26, 0.23, 0.090, 0.08, (.140, .100), (.125, .092), (.140, .100), (.040, .034, .029), (.065, .048, .037),      .085, .90, .90),
-    'kid':      (0.64, 0.37, 0.140, 0.20, 0.17, 0.088, 0.055, (.128, .090), (.115, .088), (.118, .086), (.038, .033, .028), (.058, .047, .037),     .072, .80, .78),
+    'kid':      (0.64, 0.36, 0.122, 0.215, 0.19, 0.088, 0.078, (.100, .080), (.096, .078), (.100, .078), (.038, .033, .028), (.054, .044, .035),     .066, .80, .78),
     'toddler':  (0.34, 0.24, 0.090, 0.11, 0.10, 0.080, 0.03, (.095, .080), (.100, .082), (.095, .078), (.028, .025, .022), (.040, .034, .028),      .055, .58, .55),
     'baby':     (0.20, 0.17, 0.070, 0.075, 0.065, 0.072, 0.015, (.075, .068), (.080, .070), (.075, .066), (.024, .022, .019), (.030, .027, .023),   .042, .45, .42),
     'grandpa':  (0.90, 0.52, 0.185, 0.28, 0.25, 0.094, 0.08, (.170, .125), (.165, .130), (.155, .115), (.047, .040, .034), (.070, .053, .041),      .090, 1.0, 1.0),
     'grandma':  (0.84, 0.47, 0.160, 0.26, 0.23, 0.088, 0.075, (.150, .115), (.140, .110), (.158, .115), (.042, .036, .031), (.068, .050, .039),     .088, .90, .90),
 }
+KINDS = {k: v[:13] + (v[13] * 1.22,) + v[14:] for k, v in KINDS.items()}   # HAND_K: bigger hands (reel body study)
 # egg head semi-axes as multiples of head_a (width/2): depth, height
 HEAD_SHAPE = {'man': (1.0, 1.16), 'woman': (1.0, 1.16), 'teen': (1.0, 1.15), 'kid': (1.0, 1.13), 'toddler': (1.0, 1.08),
               'baby': (1.0, 0.96), 'grandpa': (1.0, 1.04), 'grandma': (1.0, 1.04)}
 HEAD_GROW = 1.3     # round 2: rounder, slightly bigger heads (reel width/height ~0.8)
-ARM_GROW = 0.9       # reel cart frames: slim arms
+ARM_GROW = 0.9       # (unused since Dec 4 body study)
+ARM_K = 1.1          # reel body study: even tube arms (sister's bare arms are slim)
+HAND_K = 1.22        # reel hands are big with thick fingers
 LEG_GROW = 0.92      # slim legs
 SH_GROW = -0.012     # narrower shoulders
 ADULTS = ('man', 'woman', 'teen', 'grandpa', 'grandma')
-ROUGH = 0.5   # Dec 4: user likes the rough edges on the reel people (decimate ratio)
+ROUGH = 1.0   # Dec 4: user likes the rough edges on the reel people (decimate ratio)
 ARM_DOWN = math.radians(65)    # build pose: arms 25 deg from vertical (clean weights); pose.relax() brings them to the sides
 
 
@@ -146,15 +149,18 @@ def _body_mesh(name, kind, J):
     def add(p, r):
         V.append(tuple(p)); R.append((r[0] / K_SKIN, r[1] / K_SKIN)); return len(V) - 1
     nr = head_r * 0.33                 # thin necks like the reels
+    # reel body study (Dec 4): thick even tube arms for EVERY kind, boxy straight torso (waist ~ chest)
+    ar = (ar[0] * ARM_K, ar[0] * ARM_K * 0.93, ar[0] * ARM_K * 0.8)
     if kind in ADULTS:
-        ar = tuple(x * ARM_GROW for x in ar); lr = tuple(x * LEG_GROW for x in lr)
-        chest = (chest[0] * 0.9, chest[1] * 0.92); waist = (waist[0] * 0.9, waist[1] * 0.92); pelvis = (pelvis[0] * 0.92, pelvis[1])
+        lr = tuple(x * LEG_GROW for x in lr)
+        chest = (chest[0] * 0.92, chest[1] * 0.9)
+    waist = (chest[0] * 0.96, max(waist[1], chest[1] * 0.95)); pelvis = (max(pelvis[0], chest[0] * 0.95), pelvis[1])
     iP = add(J['P'], pelvis); iW = add(J['W'], waist); iC = add(J['C'], chest)
-    iT = add(J['T'], (chest[0] * 0.93, chest[1] * 0.92))
+    iT = add(J['T'], (chest[0] * 0.9, chest[1] * 0.9))
     iN = add(J['N'], (nr, nr)); iNT = add(J['NT'], (nr, nr))
     E += [(iP, iW), (iW, iC), (iC, iT), (iT, iN), (iN, iNT)]
     for s in ('l', 'r'):
-        iS = add(J['S' + s] + Vector((0, 0, ar[0] * 0.25)), (ar[0] * 1.45, ar[0] * 1.35))   # puffy rounded shoulder cap (reel sweaters)
+        iS = add(J['S' + s] + Vector((0, 0, ar[0] * 0.3)), (ar[0] * 1.32, ar[0] * 1.25))   # rounded shoulder cap on a boxy torso (reels)
         mid = (J['S' + s] + J['E' + s]) * 0.5
         iU = add(mid, (ar[0] * 0.98, ar[0] * 0.98))
         iE = add(J['E' + s], (ar[1], ar[1]))
@@ -173,7 +179,7 @@ def _body_mesh(name, kind, J):
     for i, r in enumerate(R):
         sv[i].radius = r
     sv[iP].use_root = True
-    ss = ob.modifiers.new('sub', 'SUBSURF'); ss.levels = 1; ss.render_levels = 1   # rougher low-poly outline
+    ss = ob.modifiers.new('sub', 'SUBSURF'); ss.levels = 2; ss.render_levels = 2   # enough mesh for smooth joint bends
     bpy.context.view_layer.update()
     with bpy.context.temp_override(object=ob, active_object=ob):
         bpy.ops.object.modifier_apply(modifier='skin')
@@ -259,7 +265,7 @@ def _seg_dist(P, a, b):
     return np.linalg.norm(P - (a + t[:, None] * ab), axis=1), t
 
 
-def _weights(body, arm, blend=0.022):
+def _weights(body, arm, blend=0.034, write=True):
     P = np.array([v.co[:] for v in body.data.vertices])
     D = []; T = {}
     for bn in BODY_BONES:
@@ -276,12 +282,43 @@ def _weights(body, arm, blend=0.022):
     mask = np.zeros_like(Wt, bool)
     np.put_along_axis(mask, top3, True, axis=0)
     Wt = Wt * mask; Wt /= Wt.sum(axis=0, keepdims=True)
-    for i, bn in enumerate(BODY_BONES):
-        g = body.vertex_groups.new(name=bn)
-        idx = np.nonzero(Wt[i] > 0)[0]
-        for j in idx:
-            g.add([int(j)], float(Wt[i, j]), 'REPLACE')
+    if write:
+        for i, bn in enumerate(BODY_BONES):
+            g = body.vertex_groups.new(name=bn)
+            idx = np.nonzero(Wt[i] > 0)[0]
+            for j in idx:
+                g.add([int(j)], float(Wt[i, j]), 'REPLACE')
     return np.array(BODY_BONES)[np.argmax(Wt, axis=0)], T, P
+
+
+def _heat_weights(body, arm):
+    """Blender bone-heat skinning (smooth, free joints) + a weight smooth pass. Returns True if it worked."""
+    try:
+        vl = bpy.context.view_layer
+        for o in vl.objects:
+            o.select_set(False)
+        body.select_set(True); arm.select_set(True); vl.objects.active = arm
+        bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+        g = body.vertex_groups.get('upperarm_l')
+        ok = g is not None and any(gg.group == g.index and gg.weight > 0.5 for v in body.data.vertices for gg in v.groups)
+        if not ok:
+            return False
+        vl.objects.active = body
+        try:
+            with bpy.context.temp_override(object=body, active_object=body, selected_objects=[body]):
+                bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+                bpy.ops.object.vertex_group_smooth(group_select_mode='ALL', factor=0.5, repeat=4, expand=0.0)
+                bpy.ops.object.mode_set(mode='OBJECT')
+        except Exception as e:
+            print('weight smooth skipped', e)
+            try:
+                bpy.ops.object.mode_set(mode='OBJECT')
+            except Exception:
+                pass
+        return True
+    except Exception as e:
+        print('heat weights failed, using distance weights', e)
+        return False
 
 
 # ------------------------------------------------------------------ outfits
@@ -384,9 +421,15 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
     arm = _armature(name, kind, J)
     body = _body_mesh(name + '_body', kind, J)
     _cuts(body, kind, J, OUTFITS[outfit])
-    dom, T, Pv = _weights(body, arm)
-    am = body.modifiers.new('rig', 'ARMATURE'); am.object = arm
-    body.parent = arm
+    heat = _heat_weights(body, arm)                       # free, smooth joints (user Dec 4: joints looked stiff)
+    dom, T, Pv = _weights(body, arm, write=not heat)
+    if heat:
+        am = next(m for m in body.modifiers if m.type == 'ARMATURE')
+    else:
+        am = body.modifiers.new('rig', 'ARMATURE'); am.object = arm
+        body.parent = arm
+    am.use_deform_preserve_volume = True                  # joints keep their thickness when they bend
+    print('SKIN', 'heat' if heat else 'distance')
     dims = tuple(body.dimensions)
     o = OUTFITS[outfit]
     c, mtop, mbot = _outfit_mats(name, outfit, colors, dims)
@@ -532,13 +575,13 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
         for f, off, (l1, l2) in FINGERS:
             for j, (L, bn) in enumerate(((l1, f'{f}_01_{s}'), (l2, f'{f}_02_{s}'))):
                 b = arm.data.bones[bn]
-                r = 0.0112 * hs * (0.92 if f == 'pinky' else 1.0)      # packed together: reads as a mitten
+                r = 0.0128 * hs * (0.9 if f == 'pinky' else 1.0)       # thick separate fingers (reel hands)
                 fm = capsule_mesh(name + '_fing', r, L * hs + r * 0.9); fm.materials.append(mskin)
                 part(bpy.data.objects.new(f'{name}_{bn}', fm), bn, basis(t, d, p, b.head_local - d * r * 0.45) @ Matrix.Diagonal((1.08, 1.0, 0.8, 1.0)))
         for bn, L in (('thumb_01_' + s, 0.03), ('thumb_02_' + s, 0.026)):
             b = arm.data.bones[bn]; td = (b.tail_local - b.head_local).normalized()
             tx = td.cross(p).normalized(); tz = tx.cross(td).normalized()
-            r = 0.0135 * hs
+            r = 0.015 * hs
             fm = capsule_mesh(name + '_thumb', r, L * hs + r * 0.9); fm.materials.append(mskin)
             part(bpy.data.objects.new(f'{name}_{bn}', fm), bn, basis(tx, td, tz, b.head_local - td * r * 0.45))
         # cuff (sleeve end) hides the wrist seam on long sleeves
