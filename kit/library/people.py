@@ -165,7 +165,7 @@ def _body_mesh(name, kind, J):
         V.append(tuple(p)); R.append((r[0] / K_SKIN, r[1] / K_SKIN)); return len(V) - 1
     nr = head_r * 0.33                 # thin necks like the reels
     # reel body study (Dec 4): thick even tube arms for EVERY kind, boxy straight torso (waist ~ chest)
-    ar = (ar[0] * ARM_K, ar[0] * ARM_K * 0.9, ar[0] * ARM_K * 0.7)     # Dec 4 thick arms: wrist tapers into the hand (no gap)
+    ar = (ar[0] * ARM_K, ar[0] * ARM_K * 0.9, ar[0] * ARM_K * 0.8)     # Dec 4 thick arms: wrist tapers into the hand (no gap)
     if kind in ADULTS:
         lr = tuple(x * LEG_GROW for x in lr)
         chest = (chest[0] * 0.92, chest[1] * 0.9)

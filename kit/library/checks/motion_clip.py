@@ -43,9 +43,9 @@ def baby(loc=(0, 0, 0)):
 cam = None
 if CLIP == 'carry':
     st = ST.build('hallway', 'night')
-elif CLIP in ('tuck', 'kiss'):
+elif CLIP in ('tuck', 'kiss', 'asleep'):
     st = ST.build('kid_bedroom', 'night')
-elif CLIP in ('idle', 'look_turn', 'talk', 'walk', 'hand_in_hand', 'wave', 'point', 'jump', 'turn', 'cry', 'laugh', 'kneel', 'hug', 'reach',
+elif CLIP in ('idle', 'look_turn', 'talk', 'walk', 'walkside', 'walkfront', 'hand_in_hand', 'wave', 'point', 'jump', 'turn', 'cry', 'laugh', 'kneel', 'hug', 'reach',
               'pat', 'photo', 'pickup', 'controller', 'drink', 'crouch', 'crawl', 'run', 'crossleg', 'rock', 'give', 'highfive', 'shrug', 'clap', 'stretch', 'peek', 'cart', 'door', 'climb', 'liefloor', 'toss', 'piggy', 'swing'):
     st = ST.build('living_room', 'golden_hour')
 else:
@@ -67,6 +67,14 @@ elif CLIP == 'walk':
     d = dad((-1.6, 0.2, 0), yaw=-90); MO.walk(d, 1, NF - 8, [(-1.6, 0.2), (1.4, 0.2)]); MO.expr(d, 1, 'soft')
     MO.install_face_handler()
     cam = ((0.0, -2.7, 0.95), (0, 0.3, 0.9), 30)
+elif CLIP == 'walkside':      # close side check of the gait
+    NF = 72
+    d = dad((-1.3, 0.2, 0), yaw=-90); MO.walk(d, 1, NF - 4, [(-1.3, 0.2), (1.5, 0.2)]); MO.expr(d, 1, 'soft')
+    cam = ((0.1, -3.4, 0.95), (0.1, 0.2, 0.85), 32)
+elif CLIP == 'walkfront':
+    NF = 72
+    d = dad((0.0, 0.9, 0), yaw=0); MO.walk(d, 1, NF - 4, [(0.0, 0.9), (0.0, -0.7)]); MO.expr(d, 1, 'soft')
+    cam = ((0.25, -3.2, 1.2), (0.0, 0.0, 0.95), 32)
 elif CLIP == 'hand_in_hand':
     NF = 72
     d = dad((-0.5, 1.2, 0)); k = kid((0.0, 1.2, 0))
@@ -104,7 +112,8 @@ elif CLIP == 'laugh':
     m = mom((0, 0.3, 0)); MO.idle(m, 1, NF, head=False); MO.laugh_bounce(m, 6, NF - 6)
     cam = ((0.15, -1.4, 1.3), (0, 0.3, 1.2), 40)
 elif CLIP == 'sit':
-    d = dad((1.35, 0.2, 0), yaw=180 - 25); MO.sit_chair(d, 6, (1.35, 0.95, 0.52), yaw=155, dur=20); MO.expr(d, 1, 'soft')
+    fw_ = MO._fwd(-25); d = dad((1.35 + fw_.x * 0.5, 0.9 + fw_.y * 0.5, 0), yaw=-25)   # rocker faces yaw -25: stand in front, back to the seat
+    MO.sit_chair(d, 6, (1.35 + fw_.x * 0.03, 0.9 + fw_.y * 0.03, 0.53), yaw=-25, dur=20); MO.expr(d, 1, 'soft')
     cam = ((0.4, -2.0, 1.1), (0.9, 0.7, 0.8), 32)
 elif CLIP == 'lean':
     d = dad((-1.0, 0.62, 0), yaw=180); MO.lean_over(d, 6, amount=1.2, dur=16, hold=26); MO.expr(d, 12, 'soft')
@@ -116,12 +125,12 @@ elif CLIP == 'carry':   # matches tinyplanetlab 'The last time your dad carried 
     MO.blinks(d, 1, NF, 4, every=(40, 70))
     cam = ((0.12, -1.6, 1.3), (0.0, 1.0, 1.15), 32)
 elif CLIP == 'hug':
-    m = mom((-0.18, 0.3, 0), yaw=-90); k = kid((0.2, 0.3, 0), yaw=90)
+    m = mom((-0.36, 0.3, 0), yaw=90); k = kid((0.24, 0.3, 0), yaw=-90)   # room for the kneeling knee
     MO.kneel(m, 1, 12); MO.hug(m, k, 16, dur=14, hold=26)
-    cam = ((0.3, -1.9, 1.0), (0, 0.3, 0.7), 35)
+    cam = ((1.3, -1.6, 1.05), (-0.05, 0.3, 0.75), 35)   # over the kid's shoulder onto mom's face
 elif CLIP == 'asleep':
-    k = kid((0, 0, 0)); MO.lie_asleep(k, 1, NF, (-1.0, 1.15, 0.47), yaw=0)
-    cam = ((0.0, -0.4, 1.6), (-1.0, 1.15, 0.5), 32)
+    k = kid((-1.1, 0.75, 0)); MO.lie_asleep(k, 1, NF, (-1.1, 0.55, 0.47), yaw=0)   # kid bed, not the baby crib
+    cam = ((-0.15, -0.95, 1.45), (-1.1, 0.6, 0.55), 32)
 
 elif CLIP == 'tuck':
     k = kid((-1.1, 0.75, 0)); MO.lie_asleep(k, 1, NF, (-1.1, 0.55, 0.47), yaw=0)
@@ -131,21 +140,22 @@ elif CLIP == 'kiss':
     k = kid((-0.9, 0.3, 0), yaw=90); m = mom((-0.52, 0.3, 0), yaw=-90); MO.idle(k, 1, NF, head=False); MO.kiss_forehead(m, k, 8)
     cam = ((-0.3, -1.6, 1.2), (-0.72, 0.3, 1.0), 35)
 elif CLIP == 'pat':
-    d = dad((-0.2, 0.3, 0), yaw=-20); k = kid((0.2, 0.05, 0), yaw=20); MO.idle(k, 1, NF, head=False); MO.pat_head(d, k, 8)
+    d = dad((-0.1, 0.3, 0), yaw=20); k = kid((0.2, 0.08, 0), yaw=-20); MO.idle(k, 1, NF, head=False); MO.pat_head(d, k, 8)
     cam = ((0.2, -2.0, 1.2), (0.0, 0.2, 1.0), 35)
 elif CLIP == 'photo':
     m = mom((0, 0.3, 0)); ph = PR.phone('ph', (0.2, 0.0, 1.0), 0); MO.idle(m, 1, NF, head=False); MO.take_photo(m, 6, ph)
     cam = ((0.6, -1.8, 1.3), (0, 0.3, 1.15), 35)
 elif CLIP == 'pickup':
-    k = kid((0, 0.3, 0)); toy = PR.toys('toy', (0.12, 0.05, 0), 0, which=('bear',)); MO.crouch(k, 4, dur=10, hold=8, up=False)
-    MO.pick_up(k, 'r', toy, 14, (0.25, -0.1, 0.55), dur=10, carry=14, release=False)
+    k = kid((0, 0.3, 0)); toy = PR.toys('toy', (0.12, 0.05, 0), 0, which=('bear',)); MO.crouch(k, 4, dur=10, hold=14, up=True)
+    MO.pick_up(k, 'r', toy, 14, (0.05, 0.08, 0.6), dur=10, carry=16, release=False)
     cam = ((0.5, -1.8, 0.8), (0, 0.2, 0.55), 35)
 elif CLIP == 'controller':
     k = kid((0, 0.95, 0), yaw=0); ct = PR.controller('ct', (0, 0.8, 0.6), 0, col='#ececec'); MO.sit_chair(k, 1, (0, 1.12, 0.45), yaw=0, dur=2)
     MO.hold_controller(k, 4, NF, ct)
     cam = ((0.4, -0.6, 1.0), (0, 1.3, 0.75), 35)
 elif CLIP == 'drink':
-    d = dad((0, 0.3, 0)); cup = PR.mug('cup', (-0.2, 0.0, 0.95), 0); MO.idle(d, 1, NF, head=False); MO.eat_drink(d, 'r', cup, 4)
+    import geo as _G, mats as _M; _G.box(_G.root('stand'), 'side_table', (0.4, 0.4, 0.72), _M.wood('#8a5a34', '#a8743f'), (-0.3, -0.1, 0.36), bevel=0.01)
+    d = dad((0, 0.3, 0)); cup = PR.mug('cup', (-0.3, -0.1, 0.72), 0); MO.idle(d, 1, NF, head=False); MO.eat_drink(d, 'r', cup, 4)
     cam = ((0.5, -1.7, 1.45), (0.05, 0.3, 1.3), 35)
 elif CLIP == 'crouch':
     k = kid((0, 0.3, 0)); MO.crouch(k, 6, dur=14, hold=20)
@@ -164,11 +174,11 @@ elif CLIP == 'rock':
     m = mom((0, 0.3, 0)); b = baby((0, 0.0, 0.5)); MO.rock_baby(m, b, 1, NF)
     cam = ((0.35, -1.6, 1.3), (0, 0.3, 1.15), 35)
 elif CLIP == 'give':
-    b_ = PP.build_person('brother', 'kid', 'short', 'tshirt', colors=dict(top='#3f7fc8', print='none', bottom='#2a3550'), hair_col='#1c1410', loc=(-0.2, 0.3, 0), yaw_deg=-75); PO.relax(b_)
-    s_ = kid((0.2, 0.3, 0), yaw=75); ct = PR.controller('ct', (0, 0, 0.7), 0); MO.give_object(b_, s_, ct, 6)
+    b_ = PP.build_person('brother', 'kid', 'short', 'tshirt', colors=dict(top='#3f7fc8', print='none', bottom='#2a3550'), hair_col='#1c1410', loc=(-0.2, 0.3, 0), yaw_deg=75); PO.relax(b_)
+    s_ = kid((0.2, 0.3, 0), yaw=-75); ct = PR.controller('ct', (0, 0, 0.7), 0); MO.give_object(b_, s_, ct, 6)
     cam = ((0.0, -1.9, 1.0), (0, 0.3, 0.85), 35)
 elif CLIP == 'highfive':
-    d = dad((-0.35, 0.3, 0), yaw=-75); k = kid((0.3, 0.3, 0), yaw=75); MO.high_five(d, k, 10)
+    d = dad((-0.35, 0.3, 0), yaw=75); k = kid((0.3, 0.3, 0), yaw=-75); MO.high_five(d, k, 10)
     cam = ((0.0, -2.2, 1.1), (0, 0.3, 1.0), 35)
 elif CLIP == 'shrug':
     d = dad((0, 0.3, 0)); MO.idle(d, 1, NF, head=False); MO.shrug(d, 8); MO.nod(d, 34); MO.shake_head(d, 46)
@@ -188,9 +198,10 @@ elif CLIP == 'cart':
     MO.push_cart(m, 1, NF - 6, [(-1.3, -0.3), (0.7, -0.3)], ct)
     cam = ((0.2, -3.0, 1.35), (-0.1, -0.3, 0.8), 30)
 elif CLIP == 'door':
-    dr = PR.door('door', (0.3, 0.9, 0), 0); hg = bpy.data.objects['door_hinge']
-    d = dad((0.5, 0.42, 0), yaw=180); MO.idle(d, 1, NF, head=False); MO.open_door(d, 4, hg)
-    cam = ((1.7, -0.9, 1.45), (0.3, 0.8, 1.0), 30)
+    dr = PR.door('door', (0.3, 0.2, 0), 0); hg = bpy.data.objects['door_hinge']   # he comes THROUGH the door towards camera
+    d = dad((0.38, 0.72, 0), yaw=0); MO.idle(d, 1, NF, head=False)
+    MO.open_door(d, 4, hg, knob_local=(0.8, 0.06, 1.0), side='l', swing=-70, dur=24, through=0.35)
+    cam = ((1.1, -2.3, 1.35), (0.3, 0.25, 1.05), 30)
 elif CLIP == 'climb':
     k = kid((0.3, 0.84, 0), yaw=180); MO.climb_couch(k, 4, (0.3, 1.0, 0), yaw_couch=0)
     cam = ((1.1, -1.0, 1.0), (0.3, 1.0, 0.55), 32)

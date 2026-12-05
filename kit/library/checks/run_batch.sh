@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.." || exit 1
 B="/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 case "$1" in
-  A) CLIPS="idle:60 look_turn:60 walk:72 hand_in_hand:72 talk:60" ;;
+  A) CLIPS="idle:60 look_turn:60 walk:72 walkside:72 walkfront:72 hand_in_hand:72 talk:60" ;;
   B) CLIPS="reach:60 sit:60 lean:60 carry:60 hug:60 asleep:60" ;;
   C) CLIPS="kneel:60 wave:60 point:60 jump:60 turn:60 cry:60 laugh:60" ;;
   D) CLIPS="tuck:60 kiss:60 pat:60 photo:60 pickup:60 controller:60 drink:60" ;;

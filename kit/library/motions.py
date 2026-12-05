@@ -185,48 +185,78 @@ def _path_at(pts, s):
     return pts[-1], (pts[-1] - pts[-2]).normalized()
 
 
-def walk(per, f0, f1, path, speed=None, amp=18.0, arms=1.0, step=2, settle=8, face_dir=True, plant=True):
+def _curve(keys, u):
+    """piecewise smooth curve through (u, value) keys, u in [0,1) wraps"""
+    u %= 1.0
+    for (ua, va), (ub, vb) in zip(keys, keys[1:]):
+        if ua <= u <= ub:
+            return va + (vb - va) * ss(0, 1, (u - ua) / max(ub - ua, 1e-6))
+    return keys[-1][1]
+
+
+# one gait cycle per leg, u=0 heel strike (leg forward) ... 0.6 toe off ... 1.0 next heel strike
+_KNEE = [(0.0, 4), (0.1, 16), (0.25, 8), (0.45, 6), (0.6, 32), (0.7, 54), (0.84, 28), (0.95, 6), (1.0, 4)]
+_FOOT = [(0.0, 14), (0.09, 0), (0.42, 0), (0.56, -16), (0.64, -14), (0.78, 2), (0.92, 8), (1.0, 14)]
+
+
+def _thigh(u, A):
+    """forward +A at heel strike, glides back to -0.8A at toe off (stance, linear = no foot skate), swings forward"""
+    u %= 1.0
+    if u < 0.6:
+        return A - 1.8 * A * (u / 0.6)
+    return -0.8 * A + 1.8 * A * ss(0, 1, (u - 0.6) / 0.4)
+
+
+def walk(per, f0, f1, path, speed=None, amp=18.0, arms=1.0, step=1, settle=8, face_dir=True, plant=True):
     """walk along path [(x,y), ...] from f0 to f1 (stops at the end of the path).
-    Legs swing with knee bend in the swing phase, arms counter-swing, pelvis bobs and twists."""
+    Real gait cycle: heel strike -> loading (knee gives) -> flat stance -> heel-off toe push -> knee folds in swing.
+    Pelvis drops at each contact and rises at passing, hips twist with the legs and the chest counter-twists,
+    slight forward lean, arms swing opposite the legs with a soft elbow that bends more on the forward swing."""
     pts = [Vector((p[0], p[1], 0)) for p in path]
     total = sum((b - a).length for a, b in zip(pts, pts[1:]))
     Lg = leg_len(per)
-    stride = 2 * Lg * math.sin(math.radians(amp)) * 0.92          # one step
-    speed = speed or stride * 2 / (0.62 * (Lg / 0.65) ** 0.5 * 2)  # calm reel pace (tinyplanetlab hallway walk ~0.6 m/s)
-    T = 2 * stride / speed                                          # seconds per cycle (2 steps)
+    reach = Lg * (math.sin(math.radians(amp)) + math.sin(math.radians(0.8 * amp)))   # foot travel during one stance
+    speed = speed or 0.62 * (Lg / 0.85) ** 0.5 * (amp / 18.0) ** 0.6                 # calm reel pace
+    T = reach / (0.6 * speed)                                                         # s per cycle (2 steps)
+    T = max(0.75, min(T, 1.5))
     z0 = per.arm.location.z
     dur = (f1 - f0) / FPS
+    k_bob = 0.022 * (Lg / 0.85)
     for f in range(f0, f1 + 1, step):
         t = (f - f0) / FPS
-        ramp = ss(0, 0.35, t) * (1 - ss(dur - 0.35, dur, t))
-        s = min(speed * max(t - 0.12, 0) * (0.5 + 0.5 * ss(0, 0.5, t)), total)
+        ramp = ss(0, 0.4, t) * (1 - ss(dur - 0.4, dur, t))
+        s = min(speed * max(t - 0.1, 0) * (0.5 + 0.5 * ss(0, 0.5, t)), total)
         moving = s < total - 1e-3
-        A = amp * ramp * (1.0 if moving or t < dur - 0.4 else 0.0)
+        g = ramp * (1.0 if moving or t < dur - 0.45 else 0.0)        # gait weight 0..1
+        A = amp * g
         p, d = _path_at(pts, s)
         yaw = math.degrees(math.atan2(d.x, -d.y))
-        ph = 2 * math.pi * t / T
-        bob = -0.018 * (Lg / 0.65) * (0.5 - 0.5 * math.cos(2 * ph)) * (A / amp)
+        u_l = t / T; u_r = u_l + 0.5
+        # pelvis: lowest just after each heel strike (u=0.08 / 0.58), highest at passing (0.33 / 0.83)
+        bob = -k_bob * g * (0.5 + 0.5 * math.cos(4 * math.pi * (u_l - 0.08)))
         _root_key(per, f, loc=(p.x, p.y, z0 + bob), yaw=yaw if face_dir else None)
-        for side, off in (('l', 0.0), ('r', math.pi)):
-            q = ph + off
-            th = A * math.sin(q)
-            kn = (A / amp) * (8 + 50 * max(0.0, math.cos(q)) ** 1.6)
-            ft = -(A / amp) * 12 * max(0.0, -math.cos(q))
-            PO.setr(per, 'thigh_' + side, x=th, frame=f)
-            PO.setr(per, 'calf_' + side, x=kn, frame=f)
-            PO.setr(per, 'foot_' + side, x=ft + 6 * (A / amp) * max(0.0, math.cos(q)), frame=f)
-            sw = -A * 0.75 * arms * math.sin(q)
-            PO.setr(per, 'upperarm_' + side, x=sw + 4, z=-14 if side == 'l' else 14, frame=f)
-            PO.setr(per, 'lowerarm_' + side, x=14 + 10 * (A / amp) * max(0.0, -math.sin(q)), frame=f)
-        PO.setr(per, 'pelvis', z=4 * (A / amp) * math.sin(ph), frame=f)
-        PO.setr(per, 'spine_02', x=3 * (A / amp), z=-3 * (A / amp) * math.sin(ph), frame=f)
-        PO.setr(per, 'neck_01', y=1.5 * (A / amp) * math.sin(ph), frame=f)
-    if plant:   # Dec 4: stance foot stays pinned where it touched down (no foot skating)
+        th_l = _thigh(u_l, A); th_r = _thigh(u_r, A)
+        for side, u, th in (('l', u_l, th_l), ('r', u_r, th_r)):
+            PO.setr(per, 'thigh_' + side, x=th, z=(2.5 if side == 'l' else -2.5) * g, frame=f)   # feet on two tracks, not one line
+            PO.setr(per, 'calf_' + side, x=g * _curve(_KNEE, u) * (amp / 18.0) ** 0.5, frame=f)
+            PO.setr(per, 'foot_' + side, x=g * _curve(_FOOT, u), frame=f)
+            # arm swings opposite its own leg (left arm back when left leg forward), elbow bends on the forward swing
+            sw = -th * 1.1 * arms
+            PO.setr(per, 'upperarm_' + side, x=sw + 3, z=-12 if side == 'l' else 12, frame=f)
+            PO.setr(per, 'lowerarm_' + side, x=12 + g * arms * (6 + 16 * max(0.0, sw / max(amp, 1e-6))), frame=f)
+        tw = math.cos(2 * math.pi * u_l)                                  # +1 when left leg is forward
+        PO.setr(per, 'pelvis', z=-5 * g * tw, y=2.5 * g * math.sin(2 * math.pi * u_l), frame=f)
+        PO.setr(per, 'spine_01', x=3.5 * g, frame=f)
+        PO.setr(per, 'spine_02', x=1.5 * g, z=2.5 * g * tw, frame=f)
+        PO.setr(per, 'spine_03', z=3.5 * g * tw, frame=f)
+        PO.setr(per, 'neck_01', x=-2.5 * g, y=-1.2 * g * math.sin(2 * math.pi * u_l), frame=f)
+    if plant:   # stance foot stays pinned where it touched down (no foot skating)
         Bn = per.arm.data.bones; planted = {'l': None, 'r': None}
         for f in range(f0, f1 + 1, step):
-            ph = 2 * math.pi * ((f - f0) / FPS) / T
-            for side, off in (('l', 0.0), ('r', math.pi)):
-                if math.cos(ph + off) < -0.05:
+            t = (f - f0) / FPS
+            for side, off in (('l', 0.0), ('r', 0.5)):
+                u = (t / T + off) % 1.0
+                if 0.08 <= u <= 0.5:
                     bpy.context.scene.frame_set(f); PO.upd()
                     if planted[side] is None:
                         w = per.arm.matrix_world @ PO.pb(per, 'foot_' + side).head
@@ -234,8 +264,7 @@ def walk(per, f0, f1, path, speed=None, amp=18.0, arms=1.0, step=2, settle=8, fa
                     PO.foot_to(per, side, planted[side], frame=f)
                 else:
                     planted[side] = None
-    # settle into the rest pose
-    rest(per, f1 + settle, LEG_BONES + ['pelvis', 'spine_02', 'neck_01'])
+    rest(per, f1 + settle, LEG_BONES + ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01'])
     blinks(per, f0, f1, 3)
     return speed
 
@@ -424,6 +453,9 @@ def hug(a, b, f0, dur=14, hold=30, a_kneels=False):
         for p, o in ((a, b), (b, a)):
             back = o.arm.matrix_world @ PO.pb(o, 'spine_03').head
             ofwd = o.arm.matrix_world.to_3x3() @ Vector((0, -1, 0)); oside = o.arm.matrix_world.to_3x3() @ Vector((1, 0, 0))
+            gap = (p.arm.location.xy - o.arm.location.xy).length
+            if gap > 0.45:                                       # further apart: lean in so arms reach round, not through
+                PO.setr(p, 'spine_01', x=min(18, (gap - 0.45) * 90), frame=f); PO.upd()
             hi = (p.arm.matrix_world @ PO.pb(p, 'upperarm_l').head).z < back.z + 0.05
             for s, sx in (('l', 1), ('r', -1)):
                 tgt = back - ofwd * 0.1 + oside * (sx * 0.06) + Vector((0, 0, (-0.12 if s == 'l' else 0.02) if hi else -0.25))
@@ -639,9 +671,10 @@ def pick_up(per, side, obj, f0, to_world, dur=14, carry=16, release=True):
     target = obj.matrix_world.translation.copy() + Vector((0, 0, 0.05))
     reach_grab(per, side, f0, target, dur=dur, hold=0)
     _hold(obj, per, 'hand_' + side, f0 + dur + 2, (f0 + dur + carry + 10) if release else None)
-    bpy.context.scene.frame_set(f0 + dur + 2)
+    bpy.context.scene.frame_set(f0 + dur + 8)              # aim from the pose AT that frame (body may be standing up)
     PO.hand_to(per, side, target + Vector((0, 0, 0.12)), frame=f0 + dur + 8)
-    PO.hand_to(per, side, Vector(to_world) + Vector((0, 0, 0.05)), frame=f0 + dur + carry)
+    for f in (f0 + dur + carry, f0 + dur + carry + 6):
+        bpy.context.scene.frame_set(f); PO.hand_to(per, side, Vector(to_world) + Vector((0, 0, 0.05)), frame=f)
     if release:
         PO.curl(per, side, 0.1, frame=f0 + dur + carry + 10)
         rest(per, f0 + dur + carry + 24, ['upperarm_' + side, 'lowerarm_' + side, 'hand_' + side])
@@ -856,7 +889,7 @@ def give_object(giver, taker, obj, f0, gside='r', tside='l'):
 def high_five(a, b, f0, aside='r', bside='l'):
     bpy.context.scene.frame_set(f0); PO.upd()
     pa = a.arm.matrix_world @ PO.pb(a, 'Head').head; pb_ = b.arm.matrix_world @ PO.pb(b, 'Head').head
-    meet = pa.lerp(pb_, 0.5); meet.z = max(pa.z, pb_.z) + 0.05
+    meet = pa.lerp(pb_, 0.5); meet.z = min(pa.z, pb_.z) + 0.2      # just above the shorter one's head so both reach
     for p, s, sgn in ((a, aside, 1), (b, bside, -1)):
         PO.key(p, ['upperarm_' + s, 'lowerarm_' + s], f0)
         PO.hand_to(p, s, meet + (pa - pb_).normalized() * 0.05 * sgn, frame=f0 + 9); PO.curl(p, s, 0.0, frame=f0 + 9)
@@ -1030,24 +1063,43 @@ def push_cart(per, f0, f1, path, cart, handle_back=0.475, handle_z=1.03, gap=0.3
     expr(per, f0, 'soft')
 
 
-def open_door(per, f0, hinge, knob_local=(0.8, -0.06, 1.0), side='r', swing=-80, dur=26, let_go=True):
-    """reach for the knob, push the door open (hinge = the door's hinge Empty, props.door), hand rides the knob,
-    body leans in, then lets go. Door rotation is keyed on the hinge."""
+def open_door(per, f0, hinge, knob_local=(0.8, -0.06, 1.0), side='r', swing=-80, dur=26, let_go=True, reach_len=0.5, through=0.0):
+    """reach for the knob and PUSH the door open (it swings away from the person), hand rides the knob and the person
+    walks forward with it (never reaches backwards), then lets go and optionally walks on `through` metres.
+    hinge = the door's hinge Empty (props.door). swing sign must move the knob AWAY from the person."""
+    sc = bpy.context.scene
     reach = f0 + 10
-    PO.key(per, ARM_BONES + SPINE, f0)
-    hinge.rotation_euler.z = hinge.rotation_euler.z; hinge.keyframe_insert('rotation_euler', frame=reach)
+    a = per.arm; p0 = a.location.copy(); yaw = math.degrees(a.rotation_euler.z); fw = _fwd(yaw)
     z0 = hinge.rotation_euler.z
+    hinge.keyframe_insert('rotation_euler', frame=reach)
     hinge.rotation_euler.z = z0 + math.radians(swing); hinge.keyframe_insert('rotation_euler', frame=reach + dur)
-    for f in [reach] + list(range(reach + 3, reach + dur + 1, 3)):
-        bpy.context.scene.frame_set(f); PO.upd()
-        k = (f - reach) / dur
-        PO.setr(per, 'spine_01', x=4 + 6 * k, frame=f); PO.setr(per, 'spine_02', z=(-6 if side == 'r' else 6) * k, frame=f)
+    sc.frame_set(reach); PO.upd()
+    # sanity: the knob must travel away from the person, else flip the swing
+    k0 = hinge.matrix_world @ Vector(knob_local)
+    sc.frame_set(reach + dur); PO.upd()
+    k1 = hinge.matrix_world @ Vector(knob_local)
+    if (k1 - k0).dot(fw) < 0:
+        hinge.keyframe_delete('rotation_euler', frame=reach + dur)
+        hinge.rotation_euler.z = z0 - math.radians(swing); hinge.keyframe_insert('rotation_euler', frame=reach + dur)
+    # how far the body must follow the knob so the arm never stretches behind the shoulder
+    sc.frame_set(reach + dur); PO.upd()
+    kend = hinge.matrix_world @ Vector(knob_local)
+    move = max(0.0, (kend - p0).dot(fw) - reach_len)
+    end = p0 + fw * (move + through)
+    walk(per, reach + 2, reach + dur + (14 if through else 4), [(p0.x, p0.y), (end.x, end.y)], arms=0.0, settle=6)
+    PO.key(per, ARM_BONES + SPINE, f0)
+    last = reach + dur
+    for f in [reach] + list(range(reach + 2, last + 5, 2)):
+        sc.frame_set(f); PO.upd()
+        k = min(1.0, (f - reach) / dur)
+        PO.setr(per, 'spine_01', x=4 + 5 * k, frame=f); PO.setr(per, 'spine_02', z=(-6 if side == 'r' else 6) * k, frame=f)
         PO.hand_to(per, side, hinge.matrix_world @ Vector(knob_local) + Vector((0, 0, -0.02)), frame=f)
         PO.curl(per, side, 0.75, frame=f)
     look_at(per, f0, hinge.matrix_world @ Vector(knob_local), dur=8, hold=reach + dur - f0)
     if let_go:
-        rest(per, reach + dur + 12, ARM_BONES + ['spine_01', 'spine_02'])
-    expr(per, reach + dur, 'smile')
+        rest(per, last + 8, ARM_BONES + ['spine_01', 'spine_02'])
+        look_at(per, last + 4, a.matrix_world.translation + fw * 3 + Vector((0, 0, 1.5)), dur=8)
+    expr(per, last, 'smile')
 
 
 def climb_couch(per, f0, seat_front_world, yaw_couch=0.0, seat_h=0.44, dur=34):
