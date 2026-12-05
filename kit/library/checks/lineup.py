@@ -31,7 +31,7 @@ xs = []
 for i, c in enumerate(CAST):
     w = {'grandpa': .62, 'grandma': .6, 'man': .64, 'woman': .58, 'teen': .55, 'kid': .45, 'toddler': .38, 'baby': .3}[c['kind']]
     x += w / 2
-    p = PP.build_person(loc=(x, 0, 0), **c)
+    p = PP.build_person(loc=(x, 0, 0), yaw_deg=float(os.environ.get("YAW", "0")), **c)
     PO.relax(p)
     if c['kind'] == 'grandpa':
         PO.addr(p, 'spine_02', x=6); PO.addr(p, 'spine_03', x=6); PO.addr(p, 'neck_01', x=-8)
@@ -42,5 +42,5 @@ RU.area('fill', (mid + 3.5, -3.5, 2.0), (mid, 0, 0.8), 150, 4.0, (0.95, 0.9, 0.8
 RU.area('rim', (mid, 1.3, 3.0), (mid, 0, 0.8), 120, 3.0, (1.0, 0.8, 0.6))
 RU.camera((mid, -8.2, 1.0), (mid, 0, 0.9), lens=50)
 t1 = time.time()
-RU.render(os.path.join(LIB, 'out', 'lineup.png'))
+RU.render(os.path.join(LIB, 'out', os.environ.get('OUT', 'lineup.png')))
 print('BUILD %.1fs RENDER %.1fs' % (t1 - T0, time.time() - t1))

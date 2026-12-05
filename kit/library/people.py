@@ -30,6 +30,19 @@ KINDS = {
     'grandma':  (0.84, 0.47, 0.160, 0.26, 0.23, 0.088, 0.075, (.150, .115), (.140, .110), (.158, .115), (.042, .036, .031), (.068, .050, .039),     .088, .90, .90),
 }
 KINDS = {k: v[:13] + (v[13] * 0.86,) + v[14:] for k, v in KINDS.items()}   # HAND_K: small compact hands (Dec 4 limb check vs controller reel)
+# Dec 4 user: "bodies need more thickness" (reels: barrel torsos, thick arms, legs nearly touching). Heads unchanged.
+THICK_W, THICK_D, THICK_ARM, THICK_LEG, THICK_HAND = 1.1, 1.48, 1.36, 1.34, 1.12
+
+
+def _thicken(v):
+    (hip, torso, sh, up, fore, ha, neck, ch, wa, pe, ar, lr, hx) = v[:13]
+    sh = sh + ch[0] * (THICK_W - 1) + ar[0] * 0.86 * (THICK_ARM - 1)     # arms move out with the wider torso
+    t = lambda p: (p[0] * THICK_W, p[1] * THICK_D)
+    return (hip, torso, sh, up, fore, ha, neck, t(ch), t(wa), t(pe), tuple(x * THICK_ARM for x in ar),
+            tuple(x * THICK_LEG for x in lr), hx * THICK_W, v[13] * THICK_HAND) + v[14:]
+
+
+KINDS = {k: _thicken(v) for k, v in KINDS.items()}
 # egg head semi-axes as multiples of head_a (width/2): depth, height
 HEAD_SHAPE = {'man': (1.0, 1.16), 'woman': (1.0, 1.16), 'teen': (1.0, 1.15), 'kid': (1.0, 1.13), 'toddler': (1.0, 1.08),
               'baby': (1.0, 0.96), 'grandpa': (1.0, 1.04), 'grandma': (1.0, 1.04)}
@@ -524,6 +537,12 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
         per_garments.append(g)
     Pv = np.array([v.co[:] for v in me.vertices])
     X, Y, Z = Pv[:, 0], Pv[:, 1], Pv[:, 2]          # vertex coords again (used for button / print placement)
+    from mathutils.bvhtree import BVHTree
+    _bvh = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p_.vertices) for p_ in me.polygons])
+
+    def _front_y(x0, z0):          # front surface y of the (low-poly) body at (x0, z0): ray cast, not vertex search
+        hit = _bvh.ray_cast(Vector((x0, -2.0, z0)), Vector((0, 1, 0)))
+        return hit[0].y if hit[0] is not None else -chest[1]
 
     per = Person(); per.name = name; per.kind = kind; per.arm = arm; per.body = body; per.J = J
     per.head_r = head_r; per.parts = []
@@ -671,7 +690,7 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
         for k in range(4):
             z = waist_z + 0.03 + k * (J['T'].z - waist_z - 0.06) / 3
             sel = (np.abs(Z - z) < 0.012) & (np.abs(X - chest[0] * 0.16) < 0.012) & (Y < 0)
-            yy = Y[sel].min() if sel.any() else -chest[1]
+            yy = _front_y(chest[0] * 0.16, z)
             bt = bpy.data.objects.new(name + '_button', HR.sphere_uv_mesh(name + '_btn', 0.009 * hs / 0.9, 12, 6))
             bt.data.materials.append(bm_); bt.scale = (1, 0.5, 1)
             part(bt, 'spine_02' if z < J['C'].z else 'spine_03', Matrix.Translation(Vector((chest[0] * 0.16, yy - TOP_OFF - 0.008, z))) @ Matrix.Diagonal((1, 0.5, 1, 1)))
@@ -685,23 +704,26 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
         ring((waist[0] + waist[1]) * 0.5 + TOP_OFF * 2.2, 0.016 * sc_, MT.solid(c['belt'], FAB_R, FAB_SHEEN), 'spine_01', Vector((0, 0, waist_z + 0.01)), sy=waist[1] / waist[0], h=1.3)
     if 'cardigan' in ex:   # button placket: darker strip down the front
         pm_ = MT.solid(c.get('placket', c['top']), FAB_R - 0.05, FAB_SHEEN)
-        sel = (np.abs(X - chest[0] * 0.16) < 0.015) & (Y < 0) & (Z > waist_z) & (Z < J['T'].z)
-        yy = Y[sel].min() if sel.any() else -chest[1]
-        pk = bpy.data.objects.new(name + '_placket', _rbox_mesh(name + '_placket', 0.028 * sc_, 0.006, J['T'].z - waist_z))
-        pk.data.materials.append(pm_)
-        part(pk, 'spine_02', Matrix.Translation(Vector((chest[0] * 0.16, yy - TOP_OFF - 0.003, (J['T'].z + waist_z) / 2))))
+        nseg = 7; hseg = (J['T'].z - waist_z) / nseg          # thick bodies (Dec 4): short pieces that follow the curved front
+        for k_ in range(nseg):
+            zc = waist_z + hseg * (k_ + 0.5)
+            sel = (np.abs(X - chest[0] * 0.16) < 0.015) & (Y < 0) & (np.abs(Z - zc) < hseg * 0.6)
+            yy = _front_y(chest[0] * 0.16, zc)
+            pk = bpy.data.objects.new(name + '_placket', _rbox_mesh(name + '_placket', 0.028 * sc_, 0.006, hseg * 1.04))
+            pk.data.materials.append(pm_)
+            part(pk, 'spine_02', Matrix.Translation(Vector((chest[0] * 0.16, yy - TOP_OFF - 0.003, zc))))
     if 'hood' in ex:
         hood = ring(ar[0] * 1.55, ar[0] * 0.55, mtop, 'spine_03', J['N'] + Vector((0, 0.035, -0.01)), axis=Vector((0, -0.35, 1)), sy=0.85, h=1.0)
         sm_ = MT.solid('#f2efe8', 0.7)
         for sx in (-1, 1):
             st = capsule_mesh(name + '_string', 0.004, 0.09); st.materials.append(sm_)
-            part(bpy.data.objects.new(name + '_string', st), 'spine_03', basis(Vector((1, 0, 0)), Vector((0, 0, -1)), Vector((0, -1, 0)), J['N'] + Vector((sx * 0.03, -chest[1] * 0.95, -0.02))))
+            part(bpy.data.objects.new(name + '_string', st), 'spine_03', basis(Vector((1, 0, 0)), Vector((0, 0, -1)), Vector((0, -1, 0)), Vector((sx * 0.03, _front_y(sx * 0.03, J['N'].z - 0.065) - TOP_OFF - 0.004, J['N'].z - 0.02))))
     if 'print' in ex and c.get('print', 'star' if o['top'] != 'knit' else 'none') != 'none':
         motif = c.get('print', 'star' if o['top'] != 'knit' else 'none')
         dec = _decal(name, motif, c)
         z = J['C'].z + 0.01
         sel = (np.abs(Z - z) < 0.015) & (np.abs(X) < 0.02) & (Y < 0)
-        yy = Y[sel].min() if sel.any() else -chest[1]
+        yy = _front_y(0.0, z)
         part(dec, 'spine_03', basis(Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, -1, 0)), Vector((0, yy - TOP_OFF - 0.008, z))) @ Matrix.Diagonal((chest[0] * 0.38, chest[0] * 0.38, 1, 1)))
     if 'skirt' in ex:
         _skirt(per, name, J, waist_z, hip, pelvis, lr, (MT.solid(c['bottom'], 0.85) if outfit == 'skirt' else mtop), coll)
