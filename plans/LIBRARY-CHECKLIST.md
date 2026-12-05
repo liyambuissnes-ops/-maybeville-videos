@@ -12,14 +12,16 @@ Legend: [x] done + checked vs reels, [~] built, needs a fix/review, [ ] not buil
 
 ## 2. Hair
 - [x] 12 styles: short, bob, bowl, pigtails, grandpa white, long, buzz, curly, ponytail, bald, bun, baby
-- [~] 6 new (Dec 4): braids + afro puffs good; side-swept, spiky, perm, afro in fix round 2 (checks/hair_sheet.py with HAIRSET=new)
+- [x] 6 new (Dec 4): side-swept, spiky, perm, braids, afro, afro puffs (checks/hair_sheet.py with HAIRSET=new)
 - [ ] beards: stubble, short, full
-- [ ] hair bounce after moves (pigtails, ponytail)
+- [x] hair bounce after moves (MO.secondary)
 
 ## 3. Clothes + shoes + palette
 - [x] palette.py (6 skins, 7 hair, 13 clothing colours)
 - [x] tartan shirt, T-shirt + prints, sweater + white collar, turtleneck, cardigan, hoodie, pajamas, dress, overalls, shorts, skirt, jacket, backpack
-- [~] T-shirt sleeve tears when the arm is raised (fix in clothes pass)
+- [x] T-shirt sleeve: no tear with arms raised (checked Dec 4, checks/wear_close.py RAISE=150)
+- [x] thicker bodies like the reels (people.THICK_*), wrist tapers into the hand (no gap)
+- [x] wearables (wear.py): beanie, cap, scarf, apron, snow boots, glasses + puffer outfit (checks/wear_sheet.py)
 - [x] shoes: sneakers, kid shoes, dark shoes, slippers, socks, baby booties
 
 ## 4. Movements (functions in motions.py; each needs a test clip + contact sheet)

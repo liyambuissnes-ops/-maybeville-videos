@@ -165,7 +165,7 @@ def _body_mesh(name, kind, J):
         V.append(tuple(p)); R.append((r[0] / K_SKIN, r[1] / K_SKIN)); return len(V) - 1
     nr = head_r * 0.33                 # thin necks like the reels
     # reel body study (Dec 4): thick even tube arms for EVERY kind, boxy straight torso (waist ~ chest)
-    ar = (ar[0] * ARM_K, ar[0] * ARM_K * 0.95, ar[0] * ARM_K * 0.88)
+    ar = (ar[0] * ARM_K, ar[0] * ARM_K * 0.9, ar[0] * ARM_K * 0.7)     # Dec 4 thick arms: wrist tapers into the hand (no gap)
     if kind in ADULTS:
         lr = tuple(x * LEG_GROW for x in lr)
         chest = (chest[0] * 0.92, chest[1] * 0.9)
@@ -179,7 +179,7 @@ def _body_mesh(name, kind, J):
         mid = (J['S' + s] + J['E' + s]) * 0.5
         iU = add(mid, (ar[0] * 0.97, ar[0] * 0.97))
         iE = add(J['E' + s], (ar[1] * 0.96, ar[1] * 0.96))
-        iWr = add(J['Wr' + s] + (J['E' + s] - J['Wr' + s]).normalized() * ar[2] * 0.4, (ar[2], ar[2]))
+        iWr = add(J['Wr' + s] - (J['E' + s] - J['Wr' + s]).normalized() * ar[2] * 0.35, (ar[2], ar[2] * 0.85))   # ends inside the palm
         E += [(iT, iS), (iS, iU), (iU, iE), (iE, iWr)]
         iH = add(J['H' + s] + Vector((0, 0, 0.01)), (lr[0], lr[0] * 0.98))
         iTh = add((J['H' + s] + J['K' + s]) * 0.5, (lr[0] * 0.88, lr[0] * 0.9))
@@ -356,6 +356,7 @@ OUTFITS = {
     'skirt': dict(top='solid', sleeve=0.5, bottom='skin', leg=0.0, extras=['skirt', 'print']),
     'jacket': dict(top='solid', sleeve=0.99, bottom='jeans', leg=1.0, extras=['zip', 'turtle']),
     'trousers_sweater': dict(top='knit', sleeve=0.97, bottom='trousers', leg=1.0, extras=['white_collar']),
+    'puffer': dict(top='puffer', sleeve=0.99, bottom='jeans', leg=1.0, extras=['zip', 'turtle', 'puffer']),   # Dec 4 winter coat
 }
 
 
@@ -366,7 +367,8 @@ def _outfit_mats(name, outfit, colors, dims):
     tops = {
         'tartan': lambda: MT.tartan(c.get('tartan_base', '#1f4a2c'), dims, name + '_top'),
         'solid': lambda: MT.solid(c['top'], FAB_R, FAB_SHEEN),
-        'knit': lambda: MT.solid(c['top'], FAB_R, FAB_SHEEN),    # satin-soft like the reels (0.88 = chalk/clay)
+        'knit': lambda: MT.solid(c['top'], FAB_R, FAB_SHEEN),
+        'puffer': lambda: MT.solid(c['top'], 0.42, FAB_SHEEN),    # satin-soft like the reels (0.88 = chalk/clay)
         'pj': lambda: MT.stripes(c.get('pj1', '#f4f0e6'), c.get('pj2', '#8fb3d9'), dims, 14.0, 'Z', 0.45, name + '_pj'),
         'dress': lambda: MT.gingham('#ffffff', c['top'], dims, 12.0, name + '_dress') if c.get('dress_pattern', 'gingham') == 'gingham' else MT.solid(c['top']),
     }
@@ -430,7 +432,7 @@ def _cuts(body, kind, J, o):
 # ------------------------------------------------------------------ build
 def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', skin='#d48850', colors=None,
                  hair_col='#3b2a20', beard=None, stubble=False, freckles=False, wrinkles=False, expr='soft',
-                 loc=(0, 0, 0), yaw_deg=0.0, coll=None, glasses=False):
+                 loc=(0, 0, 0), yaw_deg=0.0, coll=None, glasses=False, wear=()):
     sc = bpy.context.scene
     J = joints(kind)
     (hip, torso, sh, up, fore, head_r, neck, chest, waist, pelvis, ar, lr, hx, hs, fs) = KINDS[kind]
@@ -499,7 +501,7 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
     # ---- REAL GARMENTS (Dec 4, user: painted-on clothes looked like body paint): the top and the trousers are
     # separate loose shells cut from the body, pushed out, with thickness -> visible hems, cuffs, collar edge.
     sc_ = torso / 0.52
-    TOP_OFF = (0.011 if o['top'] in ('knit',) else 0.008) * sc_
+    TOP_OFF = {'knit': 0.011, 'puffer': 0.024}.get(o['top'], 0.008) * sc_     # puffer: big puffy shell
     BOT_OFF = 0.009 * sc_
     per_garments = []
     for sid, off, nm in ((1, TOP_OFF, '_top'), (2, BOT_OFF, '_bottom'), (3, TOP_OFF, '_accent')):
@@ -575,7 +577,7 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
     if hair:
         for h in HR.build(hair, name, 1.0, hair_col, c):
             _link(h, coll); h.parent = head; per.parts.append(h)
-    if glasses:
+    if False and glasses:   # moved to wear.py (round frames + bridge + arms)
         gm = MT.solid('#3a2b22', 0.4)
         for sx in (-1, 1):
             bpy.ops.mesh.primitive_torus_add(major_radius=0.085, minor_radius=0.012, major_segments=24, minor_segments=6)
@@ -664,10 +666,11 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
         ring(nr_ := ar[0] * 0.78 * 1.25, ar[0] * 0.3, mtop, 'spine_03', J['N'] + Vector((0, -0.006, -0.005)), sy=0.95, h=1.4)
     if 'zip' in ex:   # outdoor jacket: zip line + pocket flaps
         zm = MT.solid('#d8d2c6', 0.6)
-        sel = (np.abs(X) < 0.012) & (Y < 0) & (Z > waist_z) & (Z < J['N'].z)
-        yy = Y[sel].min() if sel.any() else -chest[1]
-        zb = bpy.data.objects.new(name + '_zip', _rbox_mesh(name + '_zip', 0.008, 0.006, J['N'].z - waist_z - 0.02)); zb.data.materials.append(zm)
-        part(zb, 'spine_02', Matrix.Translation(Vector((0, yy - TOP_OFF - 0.006, (J['N'].z + waist_z) / 2))))
+        nseg = 8; hseg = (J['N'].z - waist_z - 0.02) / nseg      # short pieces that follow the curved front (thick bodies)
+        for k_ in range(nseg):
+            zc = waist_z + hseg * (k_ + 0.5)
+            zb = bpy.data.objects.new(name + '_zip', _rbox_mesh(name + '_zip', 0.008, 0.006, hseg * 1.04)); zb.data.materials.append(zm)
+            part(zb, 'spine_02' if zc < J['C'].z else 'spine_03', Matrix.Translation(Vector((0, _front_y(0.0, zc) - TOP_OFF - 0.004, zc))))
     if c.get('backpack'):   # school bag on the back, straps over the shoulders
         bm_ = MT.solid(c.get('bag', '#2a4fa8'), 0.8)
         bag = bpy.data.objects.new(name + '_backpack', _rbox_mesh(name + '_bag', chest[0] * 2.1, chest[1] * 1.3, torso * 0.62)); bag.data.materials.append(bm_)
@@ -735,6 +738,12 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
         for pp in per.parts:
             if '_palm' in pp.name or '_01_' in pp.name or '_02_' in pp.name or '_sock' in pp.name:
                 pp.hide_render = True
+    if 'puffer' in ex or wear or glasses:
+        import wear as WR
+        ctx = dict(locals()); ctx.update(ARM_K=ARM_K, _link=_link)
+        if 'puffer' in ex:
+            WR.puffer(per, ctx, mtop)
+        WR.add(per, list(wear) + (['glasses'] if glasses else []), c, ctx)
     # ---- place in the world
     arm.location = loc; arm.rotation_euler = (0, 0, math.radians(yaw_deg))
     if coll is not None:
