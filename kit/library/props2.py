@@ -491,13 +491,16 @@ def runner2(name='runner', loc=(0, 0, 0), rot=0, coll=None, w=0.8, L=3.0, colour
     return R
 
 
-def stairs2(name='stairs', loc=(0, 0, 0), rot=0, coll=None, w=0.9, n=8, rise=0.18, run=0.26, wood='#8a5530', riser='#efe6d2'):
+def stairs2(name='stairs', loc=(0, 0, 0), rot=0, coll=None, w=0.9, n=8, rise=0.18, run=0.26, wood='#8a5530', riser='#efe6d2', stringer='#efe6d2'):
     """straight stair going up towards +Y (loc = bottom step front centre) with a banister"""
     R = _r(name, loc, rot, coll); m = _wd(wood); rm = MT.matte(riser, 0.7)
+    sm = _wd(stringer) if stringer else m
     for i in range(n):
         G.box(R, 'riser', (w, 0.02, rise), rm, (0, i * run, rise * (i + 0.5)))
-        G.box(R, 'tread', (w + 0.03, run + 0.03, 0.03), m, (0, i * run + run / 2 - 0.01, rise * (i + 1)), bevel=0.005)
+        G.box(R, 'tread', (w + 0.04, run + 0.04, 0.045), m, (0, i * run + run / 2 - 0.02, rise * (i + 1) - 0.005), bevel=0.012)   # thick overhanging nosing = readable stair lines
         G.box(R, 'block', (w, run, rise * (i + 1)), rm, (0, i * run + run / 2 + 0.01, rise * (i + 1) / 2))
+        for sx in (-1, 1):                                                       # sawtooth side stringers (Dec 5: reads as stairs from the front)
+            G.box(R, 'stringer', (0.05, run, rise * (i + 1) + 0.06), sm, (sx * (w / 2 + 0.045), i * run + run / 2, (rise * (i + 1) + 0.06) / 2 - 0.03))
     top = Vector((w / 2 - 0.04, (n - 1) * run + run / 2, rise * n + 0.9)); bot = Vector((w / 2 - 0.04, run / 2, rise + 0.9))
     G.box(R, 'newel', (0.09, 0.09, 1.1), m, (w / 2 - 0.04, 0.0, 0.55), bevel=0.008)
     G.ball(R, 'newel_cap', 0.06, m, (w / 2 - 0.04, 0.0, 1.13), seg=14, rings=8)
@@ -949,21 +952,50 @@ def metal_shelf2(name='metal_shelf', loc=(0, 0, 0), rot=0, coll=None, w=0.9, h=1
 
 
 # ============================================================ PHASE 3: car + street (Dec 4)
+def _car_body_mesh(name, L=4.0, W=1.75):
+    """hatchback shell: side profile (x, z) extruded across Y, upper half pulled in (tumblehome), chamfered edges.
+    front at +X. Low-poly on purpose (reel look)."""
+    import bmesh
+    s = L / 4.0
+    prof = [(2.0, 0.3), (2.06, 0.5), (2.02, 0.7), (1.55, 0.83), (0.8, 0.95), (0.08, 1.45), (-1.3, 1.47), (-1.74, 1.33),
+            (-2.0, 0.98), (-2.04, 0.62), (-2.0, 0.3)]
+    prof = [(x * s, z) for x, z in prof]
+    me = bpy.data.meshes.new(name); bm = bmesh.new()
+
+    def half(z):
+        t = max(0.0, min(1.0, (z - 0.95) / 0.5))
+        return W / 2 * (1 - 0.13 * t)
+    sides = [[bm.verts.new((x, sy * half(z), z)) for x, z in prof] for sy in (-1, 1)]
+    bm.faces.new(list(reversed(sides[0])))
+    bm.faces.new(sides[1])
+    n = len(prof)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((sides[0][i], sides[0][j], sides[1][j], sides[1][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.05, segments=2, profile=0.5, affect='EDGES', clamp_overlap=True)
+    bm.to_mesh(me); bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    return me
+
+
 def car2(name='car', loc=(0, 0, 0), rot=0, coll=None, colour='#3f6b9a', interior=False, open_door=None):
     """rounded family hatchback (length along X, front at +X; loc = centre on the ground). Crisp panels, door seams,
     chrome handles, glass, lights, 4 wheels with hubcaps; interior = bench seats, front seats with headrests, dash"""
     R = _r(name, loc, rot, coll)
     paint = MT.matte(colour, 0.35, 0.03); trim = MT.matte('#2b2826', 0.6); chrome = MT.metal('#c7cacd', 0.25)
     L, W = 4.0, 1.75
-    G.box(R, 'lower_body', (L, W, 0.6), paint, (0, 0, 0.55), bevel=0.12, seg=4)
-    G.box(R, 'cabin', (2.3, W - 0.12, 0.62), paint, (-0.35, 0, 1.12), bevel=0.14, seg=4)
+    body = G._obj(R, 'body', _car_body_mesh(name + '_body', L, W), paint, (0, 0, 0))   # Dec 5: one hatchback shell (was 2 stacked boxes = van)
     glass = MT.glass()
-    G.box(R, 'windshield', (0.03, W - 0.3, 0.5), glass, (0.82, 0, 1.12), rot=(0, math.radians(-32), 0), bevel=0.01)
-    G.box(R, 'rear_glass', (0.03, W - 0.3, 0.46), glass, (-1.52, 0, 1.12), rot=(0, math.radians(18), 0), bevel=0.01)
+    for (a, b) in (((0.78, 0.96), (0.08, 1.44)), ((-1.76, 1.3), (-2.0, 0.97))):   # windshield, rear hatch glass on the slopes
+        a, b = Vector((a[0], 0, a[1])), Vector((b[0], 0, b[1])); d = b - a; n = Vector((d.z, 0, -d.x)).normalized()
+        if n.z < 0:
+            n = -n
+        G.box(R, 'glass', (0.02, W * 0.74, d.length * 0.86), glass, tuple((a + b) / 2 + n * 0.012), rot=(0, math.atan2(d.x, d.z), 0), bevel=0.01)
     for sy in (-1, 1):
-        y = sy * (W / 2 - 0.055)
-        for x0, x1 in ((0.05, 0.72), (-0.85, -0.05), (-1.45, -0.95)):
-            G.box(R, 'side_glass', (x1 - x0, 0.02, 0.42), glass, ((x0 + x1) / 2, y + sy * 0.006, 1.14), bevel=0.02, seg=2)
+        for x0, x1 in ((0.06, 0.62), (-0.85, -0.04), (-1.4, -0.95)):
+            G.box(R, 'side_glass', (x1 - x0, 0.02, 0.34), glass, ((x0 + x1) / 2, sy * (W / 2 * 0.935 + 0.008), 1.19), rot=(sy * math.radians(-11), 0, 0), bevel=0.02, seg=2)
         for x in (0.0, -0.9):
             G.box(R, 'door_seam', (0.008, 0.01, 0.95), trim, (x, sy * (W / 2 + 0.001), 0.8))
         for x in (0.1, -0.8):
@@ -976,9 +1008,9 @@ def car2(name='car', loc=(0, 0, 0), rot=0, coll=None, colour='#3f6b9a', interior
             G.cyl(R, 'hub_cap', 0.05, 0.02, chrome, (x, sy * (W / 2 + 0.02), 0.33), rot=(math.radians(90), 0, 0), seg=16)
             G.torus(R, 'arch', 0.38, 0.03, trim, (x, sy * (W / 2 - 0.01), 0.33), rot=(math.radians(90), 0, 0), seg=28, rseg=4, arc=math.pi)
     for sy in (-1, 1):
-        G.box(R, 'headlight', (0.04, 0.3, 0.14), MT.emission('#fff3d6', 0.6), (L / 2 - 0.04, sy * 0.58, 0.7), bevel=0.03, seg=2)
-        G.box(R, 'taillight', (0.04, 0.22, 0.18), MT.matte('#c4322a', 0.3), (-L / 2 + 0.04, sy * 0.65, 0.75), bevel=0.02)
-    G.box(R, 'grille', (0.03, 0.7, 0.14), trim, (L / 2 - 0.02, 0, 0.62), bevel=0.02)
+        G.box(R, 'headlight', (0.06, 0.3, 0.12), MT.emission('#fff3d6', 0.6), (L / 2 + 0.02, sy * 0.56, 0.66), rot=(0, math.radians(-25), 0), bevel=0.03, seg=2)
+        G.box(R, 'taillight', (0.05, 0.2, 0.2), MT.matte('#c4322a', 0.3), (-L / 2 - 0.01, sy * 0.66, 0.8), bevel=0.02)
+    G.box(R, 'grille', (0.03, 0.62, 0.12), trim, (L / 2 + 0.03, 0, 0.48), bevel=0.02)
     for sx in (-1, 1):
         G.box(R, 'bumper', (0.12, W - 0.1, 0.16), trim, (sx * (L / 2 - 0.02), 0, 0.38), bevel=0.05, seg=3)
     G.box(R, 'plate', (0.01, 0.4, 0.11), MT.matte('#f4efe4', 0.5), (-L / 2 - 0.045, 0, 0.5), bevel=0.004)
@@ -1381,3 +1413,69 @@ def folder2(R, x, y, z, rot=0.0, col='#e9c46a', label='BECA'):
 def phone2(R, x, y, z, rot=0.0, case='#7a3b52', on=True):
     G.box(R, 'phone', (0.075, 0.155, 0.009), MT.matte(case, 0.5), (x, y, z + 0.0045), rot=(0, 0, rot), bevel=0.008, seg=3)
     G.box(R, 'phone_screen', (0.066, 0.145, 0.001), MT.emission('#2a3a5a', 1.5) if on else MT.matte('#111111', 0.2), (x, y, z + 0.0095), rot=(0, 0, rot), bevel=0.006)
+
+
+# ============================================================ FAIR (Dec 5, no clay)
+def fair_stall2(name='stall', loc=(0, 0, 0), rot=0, coll=None, colour='#c4322a', w=1.8, d=1.1, sign='POPCORN', lit=False):
+    """striped canopy stall facing -Y: counter, posts, pitched striped roof with a scalloped valance, sign board"""
+    R = _r(name, loc, rot, coll)
+    wood = _wd('#a8723f'); white = MT.matte('#f4efe4', 0.6); col = MT.matte(colour, 0.55)
+    stripes = MT.stripes('#f4efe4', colour, None, 7.0, 'X', 0.5, name + '_stripe')
+    G.box(R, 'counter', (w, 0.45, 0.95), col, (0, -d / 2 + 0.22, 0.475), bevel=0.015)
+    G.box(R, 'counter_top', (w + 0.08, 0.55, 0.05), wood, (0, -d / 2 + 0.22, 0.97), bevel=0.01)
+    G.box(R, 'back', (w, 0.05, 2.1), stripes, (0, d / 2, 1.05))
+    for sx in (-1, 1):
+        for y in (-d / 2, d / 2):
+            G.box(R, 'post', (0.07, 0.07, 2.25), white, (sx * w / 2, y, 1.125), bevel=0.01)
+    for sy, ang in ((-1, 22), (1, -22)):     # pitched roof halves
+        G.box(R, 'roof', (w + 0.25, d * 0.6, 0.03), stripes, (0, sy * d * 0.26, 2.38), rot=(math.radians(ang), 0, 0))
+    k = 9
+    for i in range(k):                        # scalloped valance along the front
+        x = -w / 2 - 0.1 + (w + 0.2) * (i + 0.5) / k
+        G.cyl(R, 'scallop', (w + 0.2) / k * 0.52, 0.02, MT.matte(colour if i % 2 else '#f4efe4', 0.55), (x, -d / 2 - 0.08, 2.2), rot=(math.radians(90), 0, 0), seg=8)
+    G.box(R, 'valance', (w + 0.2, 0.02, 0.1), col, (0, -d / 2 - 0.08, 2.24))
+    G.box(R, 'sign', (w * 0.7, 0.05, 0.3), white, (0, -d / 2 - 0.1, 2.52), bevel=0.02)
+    G.text(R, sign, 0.17, MT.matte(colour, 0.5), (0, -d / 2 - 0.13, 2.52))
+    if lit:
+        G.area_light(R, 'stall_glow', (0, -0.05, 2.1), 40, w * 0.8, (1.0, 0.8, 0.55), rot=(0, 0, 0))
+    return R
+
+
+def ferris2(name='ferris', loc=(0, 0, 0), rot=0, coll=None, r=4.0, n=12, lit=False):
+    """low-poly ferris wheel in the XZ plane: two rims, spokes, A-frame legs, coloured gondolas, rim bulbs"""
+    R = _r(name, loc, rot, coll); wm = MT.matte('#f4efe4', 0.5); hub_z = r + 0.8
+    for y in (-0.25, 0.25):
+        G.torus(R, 'rim', r, 0.05, wm, (0, y, hub_z), rot=(math.radians(90), 0, 0), seg=16, rseg=4)
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            G.rod(R, (0, y, hub_z), (r * math.cos(a), y, hub_z + r * math.sin(a)), 0.025, wm, 'spoke', seg=6)
+        for sx in (-1, 1):
+            G.rod(R, (sx * r * 0.55, y * 3, 0), (0, y, hub_z), 0.09, wm, 'leg', seg=6)
+    G.cyl(R, 'hub', 0.25, 0.7, MT.matte('#c4322a', 0.5), (0, -0.35, hub_z), rot=(math.radians(-90), 0, 0), seg=10)
+    cols = ('#c4322a', '#f2c94c', '#3f6b9a', '#5c8f55', '#e8762f', '#8a4fb0')
+    for k in range(n):
+        a = 2 * math.pi * k / n; x, z = r * math.cos(a), hub_z + r * math.sin(a)
+        G.box(R, 'gondola', (0.55, 0.6, 0.45), MT.matte(cols[k % len(cols)], 0.5), (x, 0, z - 0.42), bevel=0.06)
+        G.box(R, 'gondola_roof', (0.62, 0.66, 0.05), wm, (x, 0, z - 0.17), bevel=0.02)
+        for j in range(3):
+            b = a + (j + 0.5) * 2 * math.pi / n / 3
+            G.ball(R, 'rim_bulb', 0.06, MT.emission('#ffd27a', 8.0) if lit else MT.matte('#f4efe4', 0.5), (r * math.cos(b), -0.3, hub_z + r * math.sin(b)), seg=6, rings=4)
+    return R
+
+
+def balloon2(name='balloon', loc=(0, 0, 0), rot=0, coll=None, colour='#c4322a', h=0.9):
+    """balloon on a string; loc = the hand end of the string"""
+    R = _r(name, loc, rot, coll)
+    G.rod(R, (0, 0, 0), (0.02, 0, h), 0.003, MT.matte('#f4efe4', 0.6), 'string', seg=4)
+    G.ball(R, 'balloon', 0.16, MT.matte(colour, 0.35), (0.02, 0, h + 0.18), scale=(1, 1, 1.2), seg=10, rings=8)
+    G.cyl(R, 'knot', 0.02, 0.03, MT.matte(colour, 0.4), (0.02, 0, h - 0.01), seg=6)
+    return R
+
+
+def cotton_candy2(name='cotton_candy', loc=(0, 0, 0), rot=0, coll=None, colour='#f2b6c4'):
+    """paper cone + puffy pink cloud; loc = where the hand holds the cone"""
+    R = _r(name, loc, rot, coll)
+    G.cyl(R, 'cone', 0.012, 0.22, MT.matte('#f4efe4', 0.6), (0, 0, -0.06), r2=0.02, seg=8)
+    for (x, y, z, r) in ((0, 0, 0.24, 0.09), (0.05, 0.02, 0.2, 0.07), (-0.05, -0.02, 0.21, 0.07), (0.0, 0.05, 0.3, 0.06)):
+        G.ball(R, 'fluff', r, MT.matte(colour, 0.9), (x, y, z), seg=8, rings=6)
+    return R

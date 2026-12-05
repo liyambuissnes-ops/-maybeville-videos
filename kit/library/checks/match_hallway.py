@@ -19,7 +19,7 @@ wp = MT.wallpaper('#e7cf9f', '#d9bd86', kind='stripes', freq=9.0, name='hall_wal
 G.box(R, 'wall_l', (0.1, 7, 3.0), wp, (-HW / 2 - 0.05, 2.0, 1.5))
 for (y0, y1, z0, z1) in ((-1.5, 0.775, 0, 3.0), (1.625, 5.5, 0, 3.0), (0.775, 1.625, 2.05, 3.0)):
     G.box(R, 'wall_r', (0.1, y1 - y0, z1 - z0), wp, (HW / 2 + 0.05, (y0 + y1) / 2, (z0 + z1) / 2))
-G.box(R, 'wall_end', (HW + 0.2, 0.1, 3.0), wp, (0, 5.0, 1.5))
+G.box(R, 'wall_end', (HW + 0.2, 0.1, 3.0), wp, (0, 5.5, 1.5))
 G.box(R, 'ceiling', (HW + 0.2, 7, 0.05), MT.matte('#efe6d2', 0.9), (0, 2.0, 3.0))
 G.box(R, 'floor', (HW + 0.2, 7, 0.02), TX.floor_boards('#8a5a34', '#a8723f'), (0, 2.0, -0.01))
 for sx in (-1, 1):
@@ -27,7 +27,7 @@ for sx in (-1, 1):
         G.box(R, 'wainscot', (0.02, y1 - y0, 0.9), MT.matte('#3f6b4e', 0.75), (sx * (HW / 2 - 0.01), (y0 + y1) / 2, 0.45))
         G.box(R, 'chair_rail', (0.035, y1 - y0, 0.04), MT.matte('#efe6d2', 0.6), (sx * (HW / 2 - 0.02), (y0 + y1) / 2, 0.91), bevel=0.004)
 P2.runner2('runner', (0, 1.6, 0), 0, None, w=0.7, L=3.4)
-P2.stairs2('stairs', (0.15, 3.3, 0), 0, None, w=0.85, n=9)
+P2.stairs2('stairs', (0.08, 3.1, 0), 0, None, w=0.8, n=9, wood='#6a4024', stringer='#f2ead8')
 # right wall: a bedroom door with the pencil marks on its frame (door frame faces -X, so build in a rotated root)
 D = G.root('door_r', (HW / 2, 1.2, 0), -90)
 P2.door_opening2(D, 0, 0.0, 0.85, 2.05, light=not night)

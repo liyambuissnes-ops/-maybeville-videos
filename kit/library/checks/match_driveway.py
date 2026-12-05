@@ -20,7 +20,7 @@ G.box(R, 'drive', (3.0, 6.0, 0.03), P2.concrete('#c2bbae'), (0, HY - 3.0, 0.0))
 for i in range(1, 4):
     G.box(R, 'drive_joint', (3.0, 0.015, 0.002), MT.matte('#8e877c', 0.9), (0, HY - 1.5 * i, 0.016))
 P2.curb_sidewalk2(R, -7, 7, -1.6)
-P2.car2('car', (0.1, 2.8, 0), 90, None, colour='#3f6b9a')
+P2.car2('car', (0.1, 2.9, 0), -90, None, colour='#3f6b9a')
 P2.tree2('tree_l', (-3.6, 1.6, 0), 0, None, h=3.6)
 P2.tree2('tree_r', (4.2, -0.4, 0), 0, None, h=3.0)
 P2.fence2('fence', (-6.5, 0.9, 0), 0, None, L=4.6)
@@ -36,4 +36,4 @@ if night:
     RU.area('fill', (2.0, -6.0, 3.0), (0, 2.0, 1.0), 120, 4.0, (0.55, 0.65, 1.0))
 else:
     RU.area('sun', (-5.0, -6.0, 7.0), (0, 2.0, 0.5), 1500, 4.0, (1.0, 0.9, 0.72))
-shoot('driveway', (2.6, -4.6, 1.6), (0.4, 1.6, 1.2), lens=24, focus=(0.6, 0.2, 1.0))
+shoot('driveway', (3.0, -4.2, 1.45), (0.2, 1.8, 1.05), lens=24, focus=(0.6, 0.2, 1.0))

@@ -44,7 +44,7 @@ Legend: [x] done + checked vs reels, [~] built, needs a fix/review, [ ] not buil
 
 ## 6. Sets + light
 - [x] Rooms v2, day + night (checks/match_*.py): living, kitchen+dining, kid bedroom, hallway, porch, bunk, parents, bathroom, grandma, garage, driveway+sidewalk, backyard, backyard snow, car back seat, diner, supermarket+checkout, doctor, christmas, halloween
-- [ ] rooms round 2 polish: car body shape, hallway stairs readability, nursery/crib, fair; side-by-side vs reel frames for each
+- [x] rooms round 2 (Dec 5): car = one hatchback shell (props2._car_body_mesh), hallway stairs readable (nosing + stringers), nursery v2 (checks/match_nursery.py), fair v2 (checks/match_fair.py: fair_stall2, ferris2, balloon2, cotton_candy2)
 - [~] light presets: window sun, golden hour, night, garage fluorescent, store
 
 ## 7. Video pipeline

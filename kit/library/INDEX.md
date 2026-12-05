@@ -37,7 +37,8 @@ Every module is plain Python; add `kit/library` to `sys.path` and import.
 - **seasonal:** xmas_tree2 (lights, gifts), stockings2, string_lights2, pumpkin2 (carved, lit), cobweb2
 
 ## Rooms v2 — `checks/match_<room>.py [-- night]`, batch: `sh checks/rooms_all.sh living kitchen ...` -> out/<room>_day|night.png + out/rooms_sheet.png
-living, kitchen, bedroom (kid), hallway, porch, bunk, parents, bathroom, grandma, garage, driveway (+sidewalk), backyard, backyard_snow, carseat, diner, supermarket (+checkout), doctor, christmas, halloween
+living, kitchen, bedroom (kid), hallway, porch, bunk, parents, bathroom, grandma, garage, driveway (+sidewalk), backyard, backyard_snow, carseat, diner, supermarket (+checkout), doctor, christmas, halloween, nursery (crib + baby; night: dad leans over), fair (stall alley, ferris wheel, string lights, balloon)
+fair props (props2): fair_stall2(colour, sign, lit), ferris2(r, lit), balloon2(colour, h), cotton_candy2. car2 = one hatchback shell.
 (shared setup: `checks/scene_common.py`)
 
 ## Sets — `sets.py`  (`sets.build(name, light)` -> dict(cam=(loc, look, lens), anchors={...}, room=...))
