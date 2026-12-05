@@ -15,6 +15,7 @@ def pb(per, bone):
 
 
 def key(per, bones, frame, loc=False):
+    bones = list(bones) + ['clavicle_' + b[-1] for b in bones if b.startswith('upperarm_') and ('clavicle_' + b[-1]) not in bones]
     for b in bones:
         p = pb(per, b); p.keyframe_insert('rotation_euler', frame=frame)
         if loc:
@@ -50,12 +51,14 @@ def curl(per, side, amount=1.0, thumb=None, frame=None):
 
 
 def relax(per, frame=None):
-    """natural standing rest: arms close to the body, soft elbows, slightly curled fingers"""
-    for s in ('l', 'r'):
-        setr(per, 'upperarm_' + s, 3, 0, (-23 if s == 'l' else 23), frame=frame)
-        setr(per, 'lowerarm_' + s, 12, 0, 0, frame=frame)
-        setr(per, 'hand_' + s, 6, 0, 0, frame=frame)
-        curl(per, s, 0.28, 0.2, frame=frame)
+    """natural standing rest (not an A-pose): arms hang close, slightly forward, soft bent elbows (a touch different
+    left/right so it never looks mirrored), wrists softly flexed, palms towards the thighs, fingers loosely curled"""
+    for s, sx, ux, el, hx in (('l', 1, 9, 27, 10), ('r', -1, 6, 22, 8)):
+        setr(per, 'clavicle_' + s, 0, 0, 0, frame=frame)
+        setr(per, 'upperarm_' + s, ux, 0, -sx * 23, frame=frame)
+        setr(per, 'lowerarm_' + s, el, 0, 0, frame=frame)
+        setr(per, 'hand_' + s, hx, 0, sx * 4, frame=frame)
+        curl(per, s, 0.34, 0.25, frame=frame)
 
 
 # ------------------------------------------------------------------ analytic IK
@@ -74,15 +77,21 @@ def aim_bone(per, bone, target_arm):
     upd()
 
 
-def two_bone(per, upper, lower, end, target_world, pole_world):
-    """place the end joint on target_world, middle joint bends towards pole_world. Returns reach shortfall (m)."""
+def two_bone(per, upper, lower, end, target_world, pole_world, soft=False):
+    """place the end joint on target_world, middle joint bends towards pole_world. Returns reach shortfall (m).
+    soft=True (arms): the joint never snaps fully straight - it eases towards ~96% of full reach like a real elbow."""
     upd()
     arm = per.arm; B = arm.data.bones
     S = pb(per, upper).matrix.translation.copy()
     L1 = (B[lower].head_local - B[upper].head_local).length
     L2 = (B[end].head_local - B[lower].head_local).length
     T = to_arm(per, target_world); P = to_arm(per, pole_world)
-    d = min((T - S).length, (L1 + L2) * 0.999); dr = (T - S).normalized()
+    Lm = L1 + L2; d = (T - S).length
+    if soft:
+        ds, dm = 0.84 * Lm, 0.965 * Lm
+        if d > ds:
+            d = ds + (dm - ds) * (1 - math.exp(-(d - ds) / (dm - ds)))
+    d = min(d, Lm * 0.999); dr = (T - S).normalized()
     a = (L1 * L1 - L2 * L2 + d * d) / (2 * d); h = math.sqrt(max(L1 * L1 - a * a, 0))
     pv = (P - S); pv = (pv - dr * pv.dot(dr)).normalized()
     aim_bone(per, upper, S + dr * a + pv * h)
@@ -90,19 +99,41 @@ def two_bone(per, upper, lower, end, target_world, pole_world):
     return (T - S).length - d
 
 
-def hand_to(per, side, target_world, pole_world=None, frame=None):
-    """put the wrist on target (elbow drops down/back by default)"""
+def shoulder_for(per, side, target_world, frame=None):
+    """real shoulders move: the collarbone lifts when the hand goes above the shoulder and rolls forward when
+    the hand reaches far out in front (arms raised with a dead-still shoulder look robotic)"""
+    sx = 1 if side == 'l' else -1
+    setr(per, 'clavicle_' + side, 0, 0, 0); upd()
+    S = per.arm.matrix_world @ pb(per, 'upperarm_' + side).head
+    T = Vector(target_world)
+    B = per.arm.data.bones
+    Lm = (B['lowerarm_' + side].head_local - B['upperarm_' + side].head_local).length + \
+         (B['hand_' + side].head_local - B['lowerarm_' + side].head_local).length
+    Lm *= per.arm.matrix_world.to_scale().x
+    fwd = per.arm.matrix_world.to_3x3() @ Vector((0, -1, 0))
+    up = max(0.0, min(1.0, (T.z - S.z + 0.05) / (0.45 * Lm)))
+    far = max(0.0, min(1.0, ((T - S).length - 0.75 * Lm) / (0.35 * Lm))) * max(0.0, (T - S).normalized().dot(fwd) + 0.3)
+    setr(per, 'clavicle_' + side, 15 * up ** 1.3, 0, -sx * 11 * min(1.0, far), frame=frame)
     upd()
+
+
+def hand_to(per, side, target_world, pole_world=None, frame=None, shoulder=True):
+    """put the wrist on target (elbow drops down/back by default), shoulder follows, elbow never locks"""
+    upd()
+    if shoulder:
+        shoulder_for(per, side, target_world)
     sh = per.arm.matrix_world @ pb(per, 'upperarm_' + side).head
     sx = 1 if side == 'l' else -1
     side_w = per.arm.matrix_world.to_3x3() @ Vector((sx, 0, 0))
     back_w = per.arm.matrix_world.to_3x3() @ Vector((0, 1, 0))
-    pole = pole_world or (sh + side_w * 0.4 + back_w * 0.3 - Vector((0, 0, 0.4)))
-    miss = two_bone(per, 'upperarm_' + side, 'lowerarm_' + side, 'hand_' + side, target_world, pole)
-    if miss > 0.01:
+    T = Vector(target_world)
+    hi = max(0.0, min(1.0, (T.z - sh.z + 0.1) / 0.4))       # hand up high: elbow goes out to the side, not back
+    pole = pole_world or (sh + side_w * (0.4 + 0.3 * hi) + back_w * 0.3 * (1 - hi) - Vector((0, 0, 0.4 * (1 - hi))))
+    miss = two_bone(per, 'upperarm_' + side, 'lowerarm_' + side, 'hand_' + side, target_world, pole, soft=True)
+    if miss > 0.04:
         print('HANDMISS %s %s %.3f frame %s' % (per.name, side, miss, frame))
     if frame is not None:
-        key(per, ['upperarm_' + side, 'lowerarm_' + side], frame)
+        key(per, ['clavicle_' + side, 'upperarm_' + side, 'lowerarm_' + side], frame)
     return miss
 
 

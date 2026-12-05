@@ -82,14 +82,14 @@ elif CLIP == 'hand_in_hand':
     MO.expr(d, 1, 'soft'); MO.expr(k, 1, 'smile'); MO.look_at(k, 30, (-0.7, 0, 1.5), dur=10)
     cam = ((0.6, -2.9, 1.0), (-0.1, 0.3, 0.75), 32)
 elif CLIP == 'talk':
-    m = mom((0, 0.3, 0)); MO.idle(m, 1, NF, head=False); MO.talk(m, 4, NF - 8, seed=2, end='smile')
+    m = mom((0, 0.3, 0)); MO.idle(m, 1, NF, head=False); MO.talk(m, 4, NF - 8, seed=2, end='smile', hands=True)
     cam = ((0.15, -1.3, 1.3), (0, 0.3, 1.2), 40)
 elif CLIP == 'reach':
     d = dad((0.1, 0.2, 0)); MO.idle(d, 1, NF, head=False)
-    PR.mug('mug_t', (0.45, -0.3, 0.75), 0)
-    from props import G as _G  # noqa
-    MO.reach_grab(d, 'l', 12, (0.45, -0.3, 0.8), dur=14, hold=20)
-    cam = ((0.6, -2.0, 1.2), (0.1, 0.0, 0.9), 35)
+    import geo as _G, mats as _M; _G.box(_G.root('stand'), 'side_table', (0.34, 0.34, 0.72), _M.wood('#8a5a34', '#a8743f'), (0.42, -0.1, 0.36), bevel=0.01)
+    mg = PR.mug('mug_t', (0.31, -0.1, 0.72), 0)
+    MO.pick_up(d, 'l', mg, 12, (0.2, -0.08, 1.05), dur=16, carry=16, release=False)
+    cam = ((-0.5, -2.0, 1.25), (0.15, 0.0, 0.95), 35)
 elif CLIP == 'kneel':
     d = dad((0, 0.2, 0)); MO.kneel(d, 6, 18, down=True); MO.kneel(d, 40, 16, down=False); MO.expr(d, 1, 'soft')
     cam = ((1.9, -1.5, 1.0), (0, 0.2, 0.7), 32)
@@ -150,12 +150,12 @@ elif CLIP == 'pickup':
     MO.pick_up(k, 'r', toy, 14, (0.05, 0.08, 0.6), dur=10, carry=16, release=False)
     cam = ((0.5, -1.8, 0.8), (0, 0.2, 0.55), 35)
 elif CLIP == 'controller':
-    k = kid((0, 0.95, 0), yaw=0); ct = PR.controller('ct', (0, 0.8, 0.6), 0, col='#ececec'); MO.sit_chair(k, 1, (0, 1.12, 0.45), yaw=0, dur=2)
+    k = kid((0, 0.95, 0), yaw=0); ct = PR.controller('ct', (0, 0.8, 0.6), 0, col='#ececec'); MO.sit_chair(k, -3, (0, 1.12, 0.45), yaw=0, dur=2)
     MO.hold_controller(k, 4, NF, ct)
     cam = ((0.4, -0.6, 1.0), (0, 1.3, 0.75), 35)
 elif CLIP == 'drink':
-    import geo as _G, mats as _M; _G.box(_G.root('stand'), 'side_table', (0.4, 0.4, 0.72), _M.wood('#8a5a34', '#a8743f'), (-0.3, -0.1, 0.36), bevel=0.01)
-    d = dad((0, 0.3, 0)); cup = PR.mug('cup', (-0.3, -0.1, 0.72), 0); MO.idle(d, 1, NF, head=False); MO.eat_drink(d, 'r', cup, 4)
+    import geo as _G, mats as _M; _G.box(_G.root('stand'), 'side_table', (0.4, 0.4, 0.72), _M.wood('#8a5a34', '#a8743f'), (-0.24, -0.06, 0.36), bevel=0.01)
+    d = dad((0, 0.3, 0)); cup = PR.mug('cup', (-0.2, -0.04, 0.72), 0); MO.idle(d, 1, NF, head=False); MO.eat_drink(d, 'r', cup, 4)
     cam = ((0.5, -1.7, 1.45), (0.05, 0.3, 1.3), 35)
 elif CLIP == 'crouch':
     k = kid((0, 0.3, 0)); MO.crouch(k, 6, dur=14, hold=20)
