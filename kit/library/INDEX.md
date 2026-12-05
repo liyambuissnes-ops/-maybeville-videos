@@ -8,7 +8,7 @@ Every module is plain Python; add `kit/library` to `sys.path` and import.
 - `people.build_person(name, kind, hair, outfit, skin, colors, hair_col, beard, stubble, freckles, wrinkles, glasses, expr, loc, yaw_deg, wear)` -> Person (`.arm`, `.body`, `.head`, `.face`, `.parts`, `.J`)
 - **kinds:** man, woman, teen, kid, toddler, baby, grandpa, grandma
 - **outfits:** tartan_shirt, tshirt (print star/planet/heart), tshirt_shorts, sweater, turtleneck, cardigan, pajamas, dress, overalls, hoodie, onesie, swaddle, puffer
-- **wear=[...]** (wear.py): beanie, cap, scarf, apron, snow_boots, glasses. colors: hat, hat2, pom, pompom=False, scarf, apron, boot, fur, frame. Check: checks/wear_sheet.py (YAW, OUT), checks/wear_close.py OUTFIT KIND [YAW] [OUT] (env ZOOM, RAISE, WEAR)
+- **wear=[...]** (wear.py): beanie, cap, scarf, apron, snow_boots, rain_boots, mittens, glasses. colors: hat, hat2, pom, pompom=False, scarf, apron, boot, fur, frame, mitten. Check: checks/wear_sheet.py (YAW, OUT), checks/wear_close.py OUTFIT KIND [YAW] [OUT] (env ZOOM, RAISE, WEAR)
 - **colors keys:** top, bottom, accent, shoe, sole, tartan_base, pj1, pj2, print, print_col, tie, sock, dress_pattern
 - **hair:** short, buzz, receding, bowl, bob, bun, pigtails (with ties), ponytail, curly, long, bald_fringe, baby
 - **faces (`faces.EXPR`):** neutral, soft, smile, grin, laugh, laugh_closed, joy, sad, teary, cry, surprised, worried, angry, sleepy, eyes_closed, asleep, whistle, wink, talk_a, talk_e, talk_o

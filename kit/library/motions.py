@@ -649,6 +649,7 @@ def pick_up(per, side, obj, f0, to_world, dur=14, carry=16, release=True):
 
 def eat_drink(per, side, cup, f0, sips=1):
     """pick up a cup / food, bring it to the mouth, tip it, lower it again"""
+    bpy.context.view_layer.update()                       # cup matrix is stale right after it is made
     target = cup.matrix_world.translation.copy() + Vector((0, 0, 0.04))
     reach_grab(per, side, f0, target, dur=12, hold=0)
     _hold(cup, per, 'hand_' + side, f0 + 14)

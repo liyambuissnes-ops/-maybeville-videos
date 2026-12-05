@@ -9,7 +9,7 @@ from mathutils.bvhtree import BVHTree
 import mats as MT
 import hair as HR
 
-ITEMS = ('beanie', 'cap', 'scarf', 'apron', 'snow_boots', 'glasses')
+ITEMS = ('beanie', 'cap', 'scarf', 'apron', 'snow_boots', 'rain_boots', 'mittens', 'glasses')
 
 
 def _new(name, me, m):
@@ -120,6 +120,8 @@ def add(per, items, c, ctx):
         br = on_head(_new(name + '_glass_br', _disc_mesh(name + '_gb', 0.025, 0.025, 0.2, 4), gm))
         br.location = (0, -1.0, 0.08); br.rotation_euler = (0, math.pi / 2, 0)
 
+    if 'mittens' in items:
+        mittens(per, c, ctx)
     nz = J['N'].z
     if 'scarf' in items:               # thick wrap round the neck + one tail hanging down the front
         m = MT.solid(c.get('scarf', '#d9a33a'), 0.85, 0.2)
@@ -171,8 +173,9 @@ def add(per, items, c, ctx):
             d = p1 - p0
             part(st, 'spine_03', Matrix.Translation((p0 + p1) * 0.5) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((1, 1, d.length, 1)))
 
-    if 'snow_boots' in items:          # tall boot shaft over the trouser hem + fur cuff; shoes recoloured
-        bm_ = MT.solid(c.get('boot', '#5a3a28'), 0.75)
+    for boots in [b for b in ('snow_boots', 'rain_boots') if b in items]:   # tall shaft over the trouser hem; snow = fur cuff, rain = glossy + rim
+        rain = boots == 'rain_boots'
+        bm_ = MT.solid(c.get('boot', '#e8b23a' if rain else '#5a3a28'), 0.35 if rain else 0.75)
         fur = MT.solid(c.get('fur', '#efe6d6'), 0.95)
         for p in per.parts:
             if '_shoe_' in p.name:
@@ -180,7 +183,7 @@ def add(per, items, c, ctx):
         fs = ctx['fs']
         for s in ('l', 'r'):
             A = J['A' + s]; Kn = J['K' + s]
-            h = (Kn.z - A.z) * 0.42
+            h = (Kn.z - A.z) * (0.52 if rain else 0.42)
             r0 = ctx['lr'][2] * 1.25 + ctx['BOT_OFF'] + 0.008
             sh = _new(name + '_boot_' + s, bpy.data.meshes.new(name + '_bsh'), bm_)
             bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=10, radius1=r0 * 1.05, radius2=r0 * 1.12, depth=h)
@@ -188,7 +191,7 @@ def add(per, items, c, ctx):
             for pp in sh.data.polygons:
                 pp.use_smooth = True
             part(_solid(sh, 0.008 * fs, 1), 'calf_' + s, Matrix.Translation(Vector((A.x, A.y, A.z + 0.02 * fs))))
-            cu = _new(name + '_boot_fur_' + s, _torus_mesh(name + '_bf', r0 * 1.14, 0.022 * fs, 14, 5), fur)
+            cu = _new(name + '_boot_fur_' + s, _torus_mesh(name + '_bf', r0 * (1.13 if rain else 1.14), (0.009 if rain else 0.022) * fs, 14, 5), bm_ if rain else fur)
             part(cu, 'calf_' + s, Matrix.Translation(Vector((A.x, A.y, A.z + 0.02 * fs + h))))
 
 
@@ -214,3 +217,28 @@ def puffer(per, ctx, mtop):
                 Mb = Matrix((list(xx) + [0], list(yy) + [0], list(zz) + [0], [0, 0, 0, 1])).transposed()
                 Mb.translation = at
                 part(rr, seg + s, Mb @ Matrix.Diagonal((R, R, R * 1.4, 1)))
+
+
+def mittens(per, c, ctx):
+    """knitted mittens: palm + fingers hidden, one rounded mitt on the hand bone, thumbs recoloured"""
+    import people as PP
+    J, part, hs = ctx['J'], ctx['part'], ctx['hs']; name = per.name
+    m = MT.solid(c.get('mitten', c.get('hat', '#c8402e')), 0.85, 0.2)
+    for p in per.parts:
+        if '_palm_' in p.name or ('_01_' in p.name or '_02_' in p.name) and 'thumb' not in p.name:
+            p.hide_render = True; p.hide_viewport = True
+        elif 'thumb' in p.name and p.material_slots:
+            p.material_slots[0].material = m
+    for s in ('l', 'r'):
+        d, t, pv = PP._hand_frame(J, s)
+        pl = 0.075 * hs
+        me = bpy.data.meshes.new(name + '_mitt'); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.scale(bm, vec=(0.088 * hs, pl * 1.75, 0.052 * hs), verts=bm.verts)
+        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.02 * hs, segments=2, profile=0.5, affect='EDGES')
+        bm.to_mesh(me); bm.free()
+        ob = _new(name + '_mitten_' + s, me, m)
+        part(ob, 'hand_' + s, PP.basis(t, d, pv, J['Wr' + s] + d * pl * 0.78))
+        cf = _new(name + '_mitten_cuff_' + s, _torus_mesh(name + '_mc', 1.0, 0.25, 12, 4), m)
+        r = ctx['ar'][0] * ctx['ARM_K'] * 0.75
+        Mb = PP.basis(t, pv, d, J['Wr' + s] - d * 0.004)
+        part(cf, 'hand_' + s, Mb @ Matrix.Diagonal((r, r, r * 1.2, 1)))

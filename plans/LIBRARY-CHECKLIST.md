@@ -40,7 +40,7 @@ Legend: [x] done + checked vs reels, [~] built, needs a fix/review, [ ] not buil
 - [~] furniture: couch, armchair, bed, kid bed, crib, rocking chair, table + chairs, shelves, TV stand, workbench
 - [~] decor: frames, clock, plants, rugs, curtains, books, door, window
 - [~] objects: phone (screen), TV, controller + cable, plates, cups, food, cake, toys, cart, groceries, bike, tools
-- [ ] wearable props: beanie with pom-pom, scarf, puffer jacket, glasses, apron, cap, mittens, rain boots
+- [x] wearable props: beanie with pom-pom, scarf, puffer jacket, glasses, apron, cap, snow boots, mittens, rain boots done
 
 ## 6. Sets + light
 - [x] Rooms v2, day + night (checks/match_*.py): living, kitchen+dining, kid bedroom, hallway, porch, bunk, parents, bathroom, grandma, garage, driveway+sidewalk, backyard, backyard snow, car back seat, diner, supermarket+checkout, doctor, christmas, halloween

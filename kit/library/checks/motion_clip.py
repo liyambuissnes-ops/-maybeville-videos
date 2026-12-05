@@ -145,7 +145,7 @@ elif CLIP == 'controller':
     MO.hold_controller(k, 4, NF, ct)
     cam = ((0.4, -0.6, 1.0), (0, 1.3, 0.75), 35)
 elif CLIP == 'drink':
-    d = dad((0, 0.3, 0)); cup = PR.mug('cup', (0.18, -0.02, 0.95), 0); MO.idle(d, 1, NF, head=False); MO.eat_drink(d, 'r', cup, 4)
+    d = dad((0, 0.3, 0)); cup = PR.mug('cup', (-0.2, 0.0, 0.95), 0); MO.idle(d, 1, NF, head=False); MO.eat_drink(d, 'r', cup, 4)
     cam = ((0.5, -1.7, 1.45), (0.05, 0.3, 1.3), 35)
 elif CLIP == 'crouch':
     k = kid((0, 0.3, 0)); MO.crouch(k, 6, dur=14, hold=20)

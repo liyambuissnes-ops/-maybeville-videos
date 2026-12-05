@@ -11,12 +11,12 @@ RU.world('#6b4a32', 0.3)
 R = G.root('room'); G.box(R, 'floor', (30, 8, 0.02), MT.planks(), (3, 2, -0.01)); G.box(R, 'wall', (30, 0.1, 4), MT.solid('#e8d6bc', 0.9), (3, 1.4, 2))
 yaw = float(os.environ.get('YAW', '-15'))
 L = [
-    ('kid', 'bowl', 'puffer', ['beanie', 'scarf', 'snow_boots'], dict(top=CLOTH['warm_red'], bottom=CLOTH['navy'], hat=CLOTH['mustard'], scarf=CLOTH['sky_blue'])),
+    ('kid', 'bowl', 'puffer', ['beanie', 'scarf', 'snow_boots', 'mittens'], dict(top=CLOTH['warm_red'], bottom=CLOTH['navy'], hat=CLOTH['mustard'], scarf=CLOTH['sky_blue'])),
     ('man', 'short', 'puffer', ['beanie', 'scarf'], dict(top=CLOTH['navy'], bottom=CLOTH['denim'], hat='#c8402e', scarf='#d9a33a')),
     ('man', 'short', 'tshirt', ['cap'], dict(top=CLOTH['forest_green'], bottom=CLOTH['denim'], hat='#2f5fa8', print='none')),
     ('woman', 'bob', 'sweater', ['apron'], dict(top=CLOTH['purple'], bottom=CLOTH['gray'], apron='#f1ebdf')),
     ('grandpa', 'receding', 'cardigan', ['glasses'], dict(top=CLOTH['forest_green'], bottom=CLOTH['brown'])),
-    ('kid', 'pigtails', 'jacket', ['beanie', 'snow_boots'], dict(top=CLOTH['purple'], bottom=CLOTH['gray'], hat='#e9b0a6', boot='#7a4a8a')),
+    ('kid', 'pigtails', 'jacket', ['beanie', 'rain_boots', 'mittens'], dict(top=CLOTH['purple'], bottom=CLOTH['gray'], hat='#e9b0a6', boot='#e8b23a')),
     ('teen', 'short', 'hoodie', ['cap', 'glasses'], dict(top=CLOTH['sky_blue'], bottom=CLOTH['navy'], hat='#c8261e')),
 ]
 x = 0
