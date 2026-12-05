@@ -56,11 +56,13 @@ sunny_window, golden_hour, night (warm lamps + blue window), garage_fluorescent,
 - B: `reach_grab`, `sit_chair`, `sit_floor`, `stand_up`, `lean_over`, `carry(adult, baby)`, `hug(a, b)`, `lie_asleep`
 - C: `kneel`, `wave`, `point`, `jump` (dip, V arms, tuck), `turn_around`, `cry_shake` (fists to eyes)
 - D-F: `pick_up`, `eat_drink`, `hold_controller`, `take_photo`, `pat_head`, `kiss_forehead`, `tuck_blanket`, `crouch`, `crawl`, `run`, `sit_cross_legged`, `rock_baby`, `give_object`, `high_five`, `shrug`, `nod`, `shake_head`, `clap`, `stretch_yawn`, `peek`, `hold_hands`, `kneel_hug`, `hand_on_shoulder`, `hug_from_behind`, `group_hug`, `sit_side_by_side`, `lean_on_shoulder`
+- G: `push_cart(per, f0, f1, path, cart)`, `open_door(per, f0, hinge)`, `climb_couch(kid, f0, seat_front, yaw)`, `lie_floor`, `sleep_toss`, `piggyback(adult, kid, f0, f1)`, `swing_round(adult, kid, f0)`
+- ALWAYS LAST in a scene: `feet_on_floor(f0, f1)` (IK-lifts any sinking ankle) then `secondary(f0, f1)` (hair bounce + head lag). `ground_lock(per, f0, f1, both, xy)` for custom crouch-type moves. `walk(..., plant=True)` pins the stance foot.
 - axes: neck/Head Y = turn, Z = tilt, X = nod
 - faces over time: `expr(per, f, 'smile')`, `expr(per, f, eyes=..., mouth=...)`, `gaze(per, f, dx, dy)`, `blinks(per, f0, f1)`
 
 ## Checks — `checks/`
-- `set_still.py -- SET`, `motion_clip.py -- CLIP OFFSET`, `sh checks/run_batch.sh A|B|C` (frames + MP4 + sheet), `grid.py` (contact sheets)
+- `set_still.py -- SET`, `motion_clip.py -- CLIP OFFSET`, `sh checks/run_batch.sh A..H` (frames + MP4 + sheet), `sh checks/check_all.sh [clips]` (no-render foot/hand checks -> out/motion_checks.txt), `grid.py` (contact sheets)
 - `lineup.py` -> out/lineup.png, `face_sheet.py` -> out/face_sheet.png, `props_sheet.py -- lights|furniture|decor|small`
 
 ## Status / next

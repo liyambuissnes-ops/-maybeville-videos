@@ -6,7 +6,8 @@ import bpy, bmesh
 from mathutils import Vector
 import mats as MT
 
-STYLES = ('short', 'buzz', 'receding', 'bowl', 'bob', 'bun', 'pigtails', 'ponytail', 'curly', 'long', 'bald_fringe', 'baby')
+STYLES = ('short', 'buzz', 'receding', 'bowl', 'bob', 'bun', 'pigtails', 'ponytail', 'curly', 'long', 'bald_fringe', 'baby',
+          'side_swept', 'spiky', 'perm', 'braids', 'afro', 'afro_puffs')
 
 
 def sphere_uv_mesh(name, r, seg=64, rings=32, keep=None, thr=None):
@@ -107,9 +108,9 @@ def _ob(name, me, mat, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0), solid=0.0)
     return ob
 
 
-def cap(name, r, pts, m, k=1.045, thick=0.03, rag=0.8, part=0):
+def cap(name, r, pts, m, k=1.045, thick=0.03, rag=0.8, part=0, extra=None):
     base = _thr(pts)
-    thr = lambda lo: base(lo) + (rag * math.sin(math.radians(lo) * 9.0) if abs(lo) < 70 else 0.0) + (part * max(0.0, 1 - abs(lo - 22) / 22) if part else 0.0)   # ragged fringe / side part
+    thr = lambda lo: base(lo) + (extra(lo) if extra else 0.0) + (rag * math.sin(math.radians(lo) * 9.0) if abs(lo) < 70 else 0.0) + (part * max(0.0, 1 - abs(lo - 22) / 22) if part else 0.0)   # ragged fringe / side part
     me = sphere_uv_mesh(name, r * k, 40, 24, thr=thr); shape_mesh(me)      # crisp clean edge
     for p in me.polygons:
         p.use_smooth = True
@@ -218,6 +219,36 @@ def build(style, name, r, colour='#3b2a20', colors=None):
         for p in me_.polygons:
             p.use_smooth = True
         out.append(_ob(n, me_, m, solid=0.014 * r / 0.2))
+    elif style == 'side_swept':  # teen / dad: long top swept to one side, fringe dips over the left brow
+        sweep = lambda lo: -17.0 * max(0.0, 1 - abs(lo + 20) / 38) + 6.0 * max(0.0, 1 - abs(lo - 32) / 26)
+        out.append(cap(n, r, [(0, 28), (40, 25), (62, 4)] + EAR, m, k=1.03, thick=0.045, rag=0.0, part=0, extra=sweep))
+        L_, A_ = math.radians(-18), math.radians(46)          # the swept volume over the forehead
+        out.append(_ob(n + '_swoop', _ball(n + '_swoop', r, m), None,
+                       loc=(math.sin(L_) * math.cos(A_) * r * 0.86, -math.cos(L_) * math.cos(A_) * r * 0.86, math.sin(A_) * r * 0.86),
+                       scale=(0.62, 0.42, 0.3), rot=(math.radians(-35), math.radians(-18), math.radians(-25))))
+    elif style == 'spiky':       # boy: short cap + a few low-poly tufts on top
+        out.append(cap(n, r, [(0, 27), (40, 24), (62, 4)] + EAR, m, k=1.02, thick=0.03, rag=1.2))
+        for i, (lo, la, ln) in enumerate(((0, 60, 0.62), (-34, 52, 0.5), (34, 52, 0.5), (-14, 76, 0.56), (18, 74, 0.55), (0, 42, 0.42), (150, 66, 0.4), (-150, 66, 0.4))):
+            L, A = math.radians(lo), math.radians(la); d = Vector((math.sin(L) * math.cos(A), -math.cos(L) * math.cos(A), math.sin(A)))
+            out.append(_spike(n + '_spike', r * 0.2, r * ln, m, d * r * 1.0, d))
+    elif style == 'perm':        # grandma: short tight grey curls, round volume
+        out.append(lumpy(n, r, [(0, 30), (40, 24), (62, 4)] + EAR, m, k=1.13, thick=0.06, size=0.1, strength=0.1, rag=1.0))
+    elif style == 'braids':      # girl: centre part + two braids hanging behind the ears to the shoulders
+        out.append(cap(n, r, [(0, 25), (45, 22), (64, 3)] + EAR, m, k=1.022, thick=0.03, rag=0.0))
+        for sx in (-1, 1):
+            for j in range(6):
+                s_ = 0.2 - j * 0.015
+                out.append(_ob(n + '_braid', _ball(n + '_braid', r, m), None, loc=(sx * r * (0.86 + j * 0.03), r * (0.32 + j * 0.04), -r * (0.35 + j * 0.24)),
+                               scale=(s_, s_, s_ * 1.25), rot=(0, 0, math.radians(sx * 30 * (j % 2)))))
+            out.append(_tie(n + '_tie', r * 0.08, r * 0.04, tie_m, (sx * r * 1.04, r * 0.55, -r * 1.68), (0, 0, 0)))
+    elif style == 'afro':        # big round natural hair
+        out.append(lumpy(n, r, [(0, 22), (45, 18), (70, -8)] + [(100, -10), (130, -30), (180, -40)], m, k=1.17, thick=0.07, size=0.12, strength=0.1, rag=0.6))
+    elif style == 'afro_puffs':  # two puffs high on the sides (they bounce)
+        out.append(cap(n, r, [(0, 26), (45, 22), (64, 3)] + EAR, m, k=1.022, thick=0.03, rag=0.0))
+        for sx in (-1, 1):
+            p_ = _ob(n + '_bun', _ball(n + '_bun', r, m), None, loc=(sx * r * 0.78, r * 0.15, r * 0.78), scale=(0.5, 0.5, 0.5))
+            d = p_.modifiers.new('curls', 'DISPLACE'); d.texture = _noise_tex(n + '_ptex', 0.14); d.texture_coords = 'LOCAL'; d.strength = 0.12 * r; d.mid_level = 0.35
+            out.append(p_)
     elif style == 'baby':
         for i, (dx, dz, s_) in enumerate(((0, 1.0, 0.9), (-0.25, 0.95, 0.7), (0.22, 0.96, 0.7))):
             out.append(_tie(n + '_wisp', r * 0.08 * s_, r * 0.018, m, (dx * r, -r * 0.1, dz * r), (math.radians(80), 0, math.radians(30 * dx))))
@@ -257,3 +288,13 @@ def shape_mesh(me, k=1.0, face=False):
         if L < 1e-6:
             continue
         v.co = head_shape(v.co / L, face=face) * L
+
+
+def _spike(name, rr, ln, m, base, d):
+    """one low-poly hair tuft (cone) pointing along d"""
+    me = bpy.data.meshes.new(name); bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=5, radius1=rr, radius2=0.0, depth=ln)
+    bmesh.ops.translate(bm, vec=(0, 0, ln / 2), verts=bm.verts); bm.to_mesh(me); bm.free(); me.materials.append(m)
+    ob = bpy.data.objects.new(name, me); ob.location = base - d * rr * 0.4
+    ob.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    return ob

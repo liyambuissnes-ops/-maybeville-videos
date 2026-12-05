@@ -46,7 +46,7 @@ if CLIP == 'carry':
 elif CLIP in ('tuck', 'kiss'):
     st = ST.build('kid_bedroom', 'night')
 elif CLIP in ('idle', 'look_turn', 'talk', 'walk', 'hand_in_hand', 'wave', 'point', 'jump', 'turn', 'cry', 'laugh', 'kneel', 'hug', 'reach',
-              'pat', 'photo', 'pickup', 'controller', 'drink', 'crouch', 'crawl', 'run', 'crossleg', 'rock', 'give', 'highfive', 'shrug', 'clap', 'stretch', 'peek'):
+              'pat', 'photo', 'pickup', 'controller', 'drink', 'crouch', 'crawl', 'run', 'crossleg', 'rock', 'give', 'highfive', 'shrug', 'clap', 'stretch', 'peek', 'cart', 'door', 'climb', 'liefloor', 'toss', 'piggy', 'swing'):
     st = ST.build('living_room', 'golden_hour')
 else:
     st = ST.build('nursery', 'night')
@@ -84,12 +84,12 @@ elif CLIP == 'reach':
     cam = ((0.6, -2.0, 1.2), (0.1, 0.0, 0.9), 35)
 elif CLIP == 'kneel':
     d = dad((0, 0.2, 0)); MO.kneel(d, 6, 18, down=True); MO.kneel(d, 40, 16, down=False); MO.expr(d, 1, 'soft')
-    cam = ((0.6, -2.4, 1.0), (0, 0.2, 0.75), 32)
+    cam = ((1.9, -1.5, 1.0), (0, 0.2, 0.7), 32)
 elif CLIP == 'wave':
     k = kid((0, 0.3, 0)); MO.idle(k, 1, NF, head=False); MO.wave(k, 6, 46, side='r')
     cam = ((0.2, -1.8, 0.9), (0, 0.3, 0.7), 35)
 elif CLIP == 'point':
-    k = kid((0, 0.3, 0)); MO.idle(k, 1, NF, head=False); MO.point(k, 8, (-1.5, 1.8, 1.8)); MO.expr(k, 8, 'surprised')
+    k = kid((0, 0.3, 0)); MO.idle(k, 1, NF, head=False); MO.point(k, 8, (-1.6, -0.9, 1.9)); MO.expr(k, 8, 'surprised')
     cam = ((0.2, -1.8, 0.9), (0, 0.3, 0.7), 35)
 elif CLIP == 'jump':
     k = kid((0, 0.3, 0)); MO.jump(k, 10)
@@ -183,7 +183,62 @@ elif CLIP == 'peek':
     k = kid((0, 0.3, 0)); MO.idle(k, 1, NF, head=False); MO.peek(k, 8)
     cam = ((0.3, -1.8, 0.9), (0, 0.3, 0.75), 35)
 
+elif CLIP == 'cart':
+    m = mom((-1.3, -0.3, 0), yaw=-90); ct = PR.shopping_cart('cart', (0, 0, 0), 0)
+    MO.push_cart(m, 1, NF - 6, [(-1.3, -0.3), (0.7, -0.3)], ct)
+    cam = ((0.2, -3.0, 1.35), (-0.1, -0.3, 0.8), 30)
+elif CLIP == 'door':
+    dr = PR.door('door', (0.3, 0.9, 0), 0); hg = bpy.data.objects['door_hinge']
+    d = dad((0.5, 0.42, 0), yaw=180); MO.idle(d, 1, NF, head=False); MO.open_door(d, 4, hg)
+    cam = ((1.7, -0.9, 1.45), (0.3, 0.8, 1.0), 30)
+elif CLIP == 'climb':
+    k = kid((0.3, 0.84, 0), yaw=180); MO.climb_couch(k, 4, (0.3, 1.0, 0), yaw_couch=0)
+    cam = ((1.1, -1.0, 1.0), (0.3, 1.0, 0.55), 32)
+elif CLIP == 'liefloor':
+    k = kid((0, 0.1, 0), yaw=90); MO.lie_floor(k, 4, (0, 0.1, 0), yaw=90, arms='out')
+    cam = ((0.1, -1.7, 1.25), (0, 0.15, 0.2), 32)
+elif CLIP == 'toss':
+    k = kid((0, 0.1, 0), yaw=90); MO.sleep_toss(k, 1, NF, (0, 0.1, 0), yaw=90)
+    cam = ((-0.45, -1.7, 1.25), (-0.5, 0.1, 0.2), 32)
+elif CLIP == 'piggy':
+    d = dad((0, 0.3, 0)); k = kid((0, 0.8, 0)); MO.idle(d, 1, NF, head=False); MO.piggyback(d, k, 1, NF)
+    cam = ((1.5, -1.2, 1.35), (0, 0.4, 1.1), 32)
+elif CLIP == 'swing':
+    d = dad((0, 0.3, 0)); k = kid((0, 0.0, 0), yaw=180); MO.swing_round(d, k, 1, turns=1.25, spin=32)
+    cam = ((0.2, -2.6, 1.3), (0, 0.2, 1.0), 30)
+
+if not os.environ.get('NOFEET'):
+    MO.feet_on_floor(1, NF)
+
 MO.install_face_handler()
+if os.environ.get('MCHECK'):
+    # code check (no render): ankle height vs rest (sink < 0 / float > 0) and planted-foot slide, per person
+    rep, prev = {}, {}
+    for i in range(1, NF + 1):
+        sc.frame_set(i); bpy.context.view_layer.update()
+        for a_ in [o for o in sc.objects if o.type == 'ARMATURE']:
+            r = rep.setdefault(a_.name, dict(sink=0.0, low=9.0, slide=0.0, air=0))
+            low = 9.0
+            for s in ('l', 'r'):
+                b = a_.pose.bones.get('foot_' + s)
+                if not b:
+                    continue
+                w = a_.matrix_world @ b.head
+                rz = a_.data.bones['foot_' + s].head_local.z * a_.matrix_world.to_scale().z
+                dz = w.z - rz; low = min(low, dz); k = (a_.name, s)
+                if k in prev and abs(dz) < 0.015 and abs(prev[k][1]) < 0.015:
+                    r['slide'] = max(r['slide'], (w.xy - prev[k][0].xy).length)
+                prev[k] = (w.copy(), dz)
+            r['sink'] = min(r['sink'], low); r['low'] = min(r['low'], low); r['air'] += low > 0.03
+            if os.environ.get('MCHECKV'): print('F', i, a_.name, round(low, 3))
+    for n, r in rep.items():
+        print('CHECK %s %s sink=%.3f lowest_ankle=%.3f air_frames=%d plant_slide=%.3f' % (CLIP, n, r['sink'], r['low'], r['air'], r['slide']))
+    raise SystemExit
+if not os.environ.get('NOSEC'):
+    MO.secondary(1, NF)
+    if os.environ.get('SECDBG'):
+        import sys as _s; print('SECOK'); raise SystemExit
+
 loc, look, lens = cam or CAM
 RU.camera(loc, look, lens=lens, fstop=4.0, focus=look)
 OUT = os.environ.get('MOUT') or os.path.join(LIB, 'out', 'motions'); os.makedirs(OUT, exist_ok=True)

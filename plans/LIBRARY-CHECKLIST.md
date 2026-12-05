@@ -12,7 +12,7 @@ Legend: [x] done + checked vs reels, [~] built, needs a fix/review, [ ] not buil
 
 ## 2. Hair
 - [x] 12 styles: short, bob, bowl, pigtails, grandpa white, long, buzz, curly, ponytail, bald, bun, baby
-- [ ] 6 new: side-swept, spiky tuft, grandma perm, braids, afro, afro puffs
+- [~] 6 new (Dec 4): braids + afro puffs good; side-swept, spiky, perm, afro in fix round 2 (checks/hair_sheet.py with HAIRSET=new)
 - [ ] beards: stubble, short, full
 - [ ] hair bounce after moves (pigtails, ponytail)
 
@@ -26,10 +26,11 @@ Legend: [x] done + checked vs reels, [~] built, needs a fix/review, [ ] not buil
 - [~] A: idle, look/turn, walk, walk holding hands, talk
 - [~] B: reach + grab, sit chair/bed, sit floor, stand up, lean over, carry baby/kid, hug, lie asleep
 - [x] C: kneel + stand, wave, point, jump (rebuilt), turn around, cry shake (rebuilt), laugh bounce - head axis bug fixed for all moves
-- [ ] re-render A, B, D, E, F on the new arms + code checks (feet on floor, hand-to-target < 1 cm)
+- [x] re-rendered A-E on the low-poly bodies (Dec 4) + code checks: checks/check_all.sh -> out/motion_checks.txt (sink / float / foot slide per person, no render) and HANDMISS lines (IK hand misses > 1 cm). Fixed: walk foot skating (stance foot IK-planted), sinking in jump/crouch/sit/kneel/hug/cross-legged (ground_lock + feet_on_floor pass), owl head turns (look_at uses the chest), hanging head in lean_over, kneel-hug hands, kiss (knees bend), crawl (rebuilt)
+- [x] G (Dec 4): push_cart, open_door, climb_couch, lie_floor, sleep_toss, piggyback, swing_round (batch G clips)
 - [~] D: tuck blanket, pat head, kiss forehead, take photo, pick up / put down, hold controller, eat/drink
 - [~] E (coded: crouch, crawl, run, sit cross-legged, rock baby, give, high five, shrug, nod, shake head, clap, stretch, peek; F: hold hands, kneel hug, hand on shoulder, hug from behind, group hug, sit side by side, lean on shoulder). Still to add: crouch, crawl (baby/toddler), run, climb onto couch, sit cross-legged, lie on floor, rock baby, push cart/stroller, open door, hand an object to someone, high five, shrug, nod/shake head, clap, stretch/yawn, sleep-toss in bed, peek around a corner, piggyback, swing a kid round
-- [ ] secondary motion: head lag, hair bounce, weight shift, ease in/out everywhere
+- [~] secondary motion: MO.secondary() bakes hair bounce (pigtails, ponytail, bun, puffs) + head lag on every clip; weight shift still to do
 
 ## 5. Props - NO-CLAY v2 in props2.py (Dec 4), see INDEX.md
 - [x] v2 no clay: couch, armchair, tables, chairs, beds, bunk, desk, wardrobe, dresser, kitchen run, fridge, stove, bathroom set, hutch, CRT TV, car, car seat, booth, shelves + products, checkout, exam table, garage door, workbench, pegboard, porch, door, windows, trees, fence, streetlight, xmas tree, stockings, pumpkins

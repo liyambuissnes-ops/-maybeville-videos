@@ -99,6 +99,8 @@ def hand_to(per, side, target_world, pole_world=None, frame=None):
     back_w = per.arm.matrix_world.to_3x3() @ Vector((0, 1, 0))
     pole = pole_world or (sh + side_w * 0.4 + back_w * 0.3 - Vector((0, 0, 0.4)))
     miss = two_bone(per, 'upperarm_' + side, 'lowerarm_' + side, 'hand_' + side, target_world, pole)
+    if miss > 0.01:
+        print('HANDMISS %s %s %.3f frame %s' % (per.name, side, miss, frame))
     if frame is not None:
         key(per, ['upperarm_' + side, 'lowerarm_' + side], frame)
     return miss
