@@ -128,7 +128,7 @@ elif CLIP == 'tuck':
     m = mom((-0.32, 0.25, 0), yaw=-90); MO.tuck_blanket(m, 6, None, (-0.78, 0.15, 0.52), dur=44)
     cam = ((0.6, -1.6, 1.5), (-0.8, 0.6, 0.6), 30)
 elif CLIP == 'kiss':
-    k = kid((-0.9, 0.3, 0), yaw=-90); m = mom((-0.55, 0.3, 0), yaw=90); MO.idle(k, 1, NF, head=False); MO.kiss_forehead(m, k, 8)
+    k = kid((-0.9, 0.3, 0), yaw=90); m = mom((-0.52, 0.3, 0), yaw=-90); MO.idle(k, 1, NF, head=False); MO.kiss_forehead(m, k, 8)
     cam = ((-0.3, -1.6, 1.2), (-0.72, 0.3, 1.0), 35)
 elif CLIP == 'pat':
     d = dad((-0.2, 0.3, 0), yaw=-20); k = kid((0.2, 0.05, 0), yaw=20); MO.idle(k, 1, NF, head=False); MO.pat_head(d, k, 8)

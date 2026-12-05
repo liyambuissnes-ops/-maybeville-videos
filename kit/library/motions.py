@@ -721,15 +721,15 @@ def kiss_forehead(adult, kid, f0, dur=16, hold=20):
     drop = max(0.0, ah.z - kh.z)
     # Dec 4: bend the knees for most of the height (no stiff plank lean), hips + spine do the rest
     L1, L2 = _leg_bits(adult); base = adult.arm.location.copy()
-    knee = min(drop * 0.6, (L1 + L2) * 0.35)
+    knee = min(drop * 0.3, (L1 + L2) * 0.2)
     th = math.degrees(math.acos(1 - knee / (L1 + L2)))
-    lean_over(adult, f0, amount=min(1.0, 0.3 + (drop - knee) * 2.0), dur=dur, hold=hold)
+    lean_over(adult, f0, amount=min(1.3, 0.5 + (drop - knee) * 2.5), dur=dur, hold=hold)
     rest(adult, f0, LEG_BONES); _root_key(adult, f0, loc=base)
     for f in (f0 + dur, f0 + dur + hold):
         _crouch(adult, f, base, th, th * 1.6)
     rest(adult, f0 + dur * 2 + hold, LEG_BONES); _root_key(adult, f0 + dur * 2 + hold, loc=base)
     for s in ('l', 'r'):
-        PO.setr(adult, 'thigh_' + s, x=th + 10 * min(1.0, 0.3 + (drop - knee) * 2.0), frame=f0 + dur)
+        PO.setr(adult, "thigh_" + s, x=th + 18 * min(1.3, 0.5 + (drop - knee) * 2.5), frame=f0 + dur)
         PO.key(adult, ['thigh_' + s], f0 + dur + hold)
     ground_lock(adult, f0, f0 + dur * 2 + hold, both=True, xy=True)
     look_at(adult, f0, kh, dur=dur)
@@ -1114,12 +1114,12 @@ def lie_floor(per, f0, spot_world, yaw=0, dur=44, arms='out'):
     expr(per, fe, 'soft'); expr(per, fe + 10, 'smile')
 
 
-def sleep_toss(per, f0, f1, bed_top_world, yaw=0, tosses=1):
+def sleep_toss(per, f0, f1, bed_top_world, yaw=0, tosses=1, first=-1):
     """asleep on the back, then rolls onto the side (knees up, hands under the cheek) - restless sleeper"""
     lie_asleep(per, f0, f1, bed_top_world, yaw=yaw)
     z = Vector(bed_top_world) + Vector((0, 0, 0.11))
     seg = (f1 - f0) // (tosses + 1)
-    side = 1
+    side = first
     for t in range(tosses):
         fa = f0 + seg * (t + 1) - 8; fb = fa + 16
         _root_key(per, fa, loc=z, rot=(math.radians(-90), 0, math.radians(yaw)))
