@@ -203,8 +203,7 @@ def palm_to(per, side, dir_world, frame=None, amount=1.0):
     Mw = per.arm.matrix_world
     a = (Mw.to_3x3() @ (lb.matrix.to_3x3() @ Vector((0, 1, 0)))).normalized()
     n = (Mw.to_3x3() @ (hb.matrix.to_3x3() @ Vector((0, 0, 1)))).normalized()
-    if side == 'l':
-        n = -n                                     # Dec 6: fingers curl towards local -Z on the left (+Z right) - that side is the palm
+    # Dec 6: hand bones are NOT mirrored - local +Z is the palm on BOTH hands (old right-hand flip turned that palm outward)
     d = Vector(dir_world).normalized()
     n_p = (n - a * n.dot(a)); d_p = (d - a * d.dot(a))
     if n_p.length < 1e-4 or d_p.length < 1e-4:
