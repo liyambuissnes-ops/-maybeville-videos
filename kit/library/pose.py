@@ -26,8 +26,10 @@ def setr(per, bone, x=None, y=None, z=None, frame=None):
     """absolute rotation in degrees (None = keep)"""
     p = pb(per, bone); e = p.rotation_euler
     p.rotation_euler = (math.radians(x) if x is not None else e.x, math.radians(y) if y is not None else e.y, math.radians(z) if z is not None else e.z)
-    if frame is not None:
-        p.keyframe_insert('rotation_euler', frame=frame)
+    if frame is not None:                       # key ONLY the axes this call sets, so moves layer instead of fighting
+        for i, v in enumerate((x, y, z)):
+            if v is not None:
+                p.keyframe_insert('rotation_euler', index=i, frame=frame)
 
 
 def addr(per, bone, x=0.0, y=0.0, z=0.0):
@@ -69,12 +71,15 @@ def to_arm(per, p):
 def aim_bone(per, bone, target_arm):
     upd()
     p = pb(per, bone)
+    old = p.rotation_euler.copy()                 # keep the euler continuous with the previous pose (no 360 spins between keys)
     M = p.matrix.copy()
     cur = (M.to_3x3() @ Vector((0, 1, 0))).normalized()
     want = (Vector(target_arm) - M.translation).normalized()
     R = cur.rotation_difference(want).to_matrix()
     p.matrix = Matrix.Translation(M.translation) @ (R @ M.to_3x3()).to_4x4()
     upd()
+    if p.rotation_mode == 'XYZ':
+        p.rotation_euler = p.rotation_euler.to_matrix().to_euler('XYZ', old)
 
 
 def two_bone(per, upper, lower, end, target_world, pole_world, soft=False):

@@ -250,6 +250,35 @@ if not os.environ.get('NOSEC'):
     if os.environ.get('SECDBG'):
         import sys as _s; print('SECOK'); raise SystemExit
 
+if os.environ.get('JCHECK'):
+    # pop finder: jerk (2nd difference) of key joints per frame; anything big is a visible glitch
+    J = ('hand_l', 'hand_r', 'lowerarm_l', 'lowerarm_r', 'foot_l', 'foot_r', 'Head', 'pelvis')
+    arms_ = [o for o in sc.objects if o.type == 'ARMATURE']; P = {}
+    for i in range(1, NF + 1):
+        sc.frame_set(i); bpy.context.view_layer.update()
+        for a_ in arms_:
+            for j in J:
+                b = a_.pose.bones.get(j)
+                if b: P.setdefault((a_.name, j), []).append((a_.matrix_world @ b.tail).copy())
+    out = []
+    for k, ps in P.items():
+        for i in range(1, len(ps) - 1):
+            jerk = (ps[i + 1] - 2 * ps[i] + ps[i - 1]).length
+            if jerk > float(os.environ.get('JT', '0.025')): out.append((jerk, i + 1, k))
+    if os.environ.get('JDUMP'):
+        nm, jb = os.environ['JDUMP'].split(':')
+        a_ = sc.objects[nm]
+        for i in range(1, min(NF, 16) + 1):
+            sc.frame_set(i); bpy.context.view_layer.update()
+            row = []
+            for b in ('upperarm_', 'lowerarm_', 'hand_'):
+                pbn = a_.pose.bones[b + jb]
+                row.append(b[0] + str(tuple(round(math.degrees(v)) for v in pbn.rotation_euler)))
+            print('DUMP', i, ' '.join(row), tuple(round(v, 2) for v in (a_.matrix_world @ a_.pose.bones['hand_' + jb].tail)))
+    out.sort(reverse=True)
+    for jerk, f, k in out[:15]: print('POP %s %s frame %d jerk %.3f' % (k[0], k[1], f, jerk))
+    print('POPS %s %d' % (CLIP, len(out)))
+    raise SystemExit
 loc, look, lens = cam or CAM
 RU.camera(loc, look, lens=lens, fstop=4.0, focus=look)
 OUT = os.environ.get('MOUT') or os.path.join(LIB, 'out', 'motions'); os.makedirs(OUT, exist_ok=True)

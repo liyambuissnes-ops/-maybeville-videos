@@ -118,27 +118,54 @@ def rest(per, f, bones=None):
 
 # ============================================================ BATCH A
 def idle(per, f0, f1, seed=0, breath=1.0, sway=1.0, head=True, step=4):
-    """standing idle: breathing chest, tiny shoulder rise, weight shift, small head drift, blinks"""
-    rnd = random.Random(seed)
-    ph = rnd.uniform(0, 6.28); ph2 = rnd.uniform(0, 6.28)
-    base = per.arm.location.copy()
-    for f in range(f0, f1 + 1, step):
-        t = f / FPS
-        br = math.sin(2 * math.pi * t / 3.6 + ph)
-        PO.setr(per, 'spine_02', x=-1.3 * breath * br, frame=f)
-        PO.setr(per, 'spine_03', x=-1.0 * breath * br, frame=f)
-        ws = math.sin(2 * math.pi * t / 6.5 + ph2) * sway
-        PO.setr(per, 'pelvis', y=1.6 * ws, frame=f)
-        PO.setr(per, 'spine_01', y=-1.2 * ws, frame=f)
-        if head:
-            PO.setr(per, 'neck_01', x=1.5 * math.sin(2 * math.pi * t / 5.1 + ph), y=2.5 * math.sin(2 * math.pi * t / 7.3 + ph2), frame=f)
-            PO.setr(per, 'Head', z=1.5 * math.sin(2 * math.pi * t / 6.1 + ph), frame=f)
+    """standing idle: breathing chest, weight shift, small head drift, blinks.
+    The body motion is NOT keyed here (it used to fight every other move on the spine and made it jerk):
+    it is remembered on the armature and added on top of everything at the end by secondary() -> body_life()."""
+    L = list(per.arm.get('idle_spans', []))
+    L.append([f0, f1, seed, breath, sway, 1.0 if head else 0.0])
+    per.arm['idle_spans'] = [x for s in L for x in s]
     blinks(per, f0, f1, seed)
+
+
+def body_life(per, f0, f1):
+    """bake the remembered idle spans as an additive layer: sampled final pose + breathing / weight shift / head drift"""
+    raw = list(per.arm.get('idle_spans', []))
+    if not raw:
+        return
+    spans = [raw[i:i + 6] for i in range(0, len(raw), 6)]
+    sc = bpy.context.scene
+    B = ['spine_01', 'spine_02', 'spine_03', 'pelvis', 'neck_01', 'Head']
+    frames = list(range(f0, f1 + 1)); base = {}
+    for f in frames:
+        sc.frame_set(f)
+        base[f] = {b: PO.pb(per, b).rotation_euler.copy() for b in B}
+    for f in frames:
+        add = {b: [0.0, 0.0, 0.0] for b in B}
+        for (a0, a1, seed, breath, sway, head) in spans:
+            if not (a0 <= f <= a1 + 12):
+                continue
+            w = ss(a0, a0 + 8, f) * (1 - ss(a1, a1 + 12, f))
+            rnd = random.Random(int(seed)); ph = rnd.uniform(0, 6.28); ph2 = rnd.uniform(0, 6.28)
+            t = f / FPS
+            br = math.sin(2 * math.pi * t / 3.6 + ph) * breath * w
+            ws = math.sin(2 * math.pi * t / 6.5 + ph2) * sway * w
+            add['spine_02'][0] += -1.3 * br; add['spine_03'][0] += -1.0 * br
+            add['pelvis'][1] += 1.6 * ws; add['spine_01'][1] += -1.2 * ws
+            if head:
+                add['neck_01'][0] += 1.5 * math.sin(2 * math.pi * t / 5.1 + ph) * w
+                add['neck_01'][1] += 2.5 * math.sin(2 * math.pi * t / 7.3 + ph2) * w
+                add['Head'][2] += 1.5 * math.sin(2 * math.pi * t / 6.1 + ph) * w
+        for b in B:
+            if any(abs(v) > 1e-6 for v in add[b]):
+                e = base[f][b]; p = PO.pb(per, b)
+                p.rotation_euler = (e.x + math.radians(add[b][0]), e.y + math.radians(add[b][1]), e.z + math.radians(add[b][2]))
+                p.keyframe_insert('rotation_euler', frame=f)
 
 
 def look_at(per, f, target_world, dur=10, hold=None, eyes_lead=4, amount=1.0):
     """turn neck + head (and eyes first) towards a world point"""
-    PO.upd()
+    sc_ = bpy.context.scene; fr_ = sc_.frame_current
+    sc_.frame_set(f); PO.upd()                       # start from the pose AT f (keying a stale pose made the head pop)
     a = per.arm
     hw = a.matrix_world @ PO.pb(per, 'Head').head
     d = a.matrix_world.inverted().to_3x3() @ (Vector(target_world) - hw)
@@ -155,6 +182,7 @@ def look_at(per, f, target_world, dur=10, hold=None, eyes_lead=4, amount=1.0):
     gaze(per, f + dur + 6, 0, 0)
     if hold:
         PO.key(per, ['neck_01', 'Head'] + (['spine_02', 'spine_03'] if body else []), f + dur + hold)
+    sc_.frame_set(fr_); PO.upd()
 
 
 def turn_to(per, f, yaw_deg, dur=14, steps=True):
@@ -248,18 +276,19 @@ def walk(per, f0, f1, path, speed=None, amp=18.0, arms=1.0, step=1, settle=8, fa
         PO.setr(per, 'spine_02', x=1.5 * g, z=2.5 * g * tw, frame=f)
         PO.setr(per, 'spine_03', z=3.5 * g * tw, frame=f)
         PO.setr(per, 'neck_01', x=-2.5 * g, y=-1.2 * g * math.sin(2 * math.pi * u_l), frame=f)
-    if plant:   # stance foot stays pinned where it touched down (no foot skating)
+    if plant:   # stance foot stays pinned where it touched down, blended in and out (no pop at heel strike / toe off)
         Bn = per.arm.data.bones; planted = {'l': None, 'r': None}
         for f in range(f0, f1 + 1, step):
             t = (f - f0) / FPS
             for side, off in (('l', 0.0), ('r', 0.5)):
                 u = (t / T + off) % 1.0
-                if 0.08 <= u <= 0.5:
+                if 0.03 <= u <= 0.57:
+                    w = ss(0.03, 0.12, u) * (1 - ss(0.46, 0.57, u))
                     bpy.context.scene.frame_set(f); PO.upd()
+                    fk = per.arm.matrix_world @ PO.pb(per, 'foot_' + side).head
                     if planted[side] is None:
-                        w = per.arm.matrix_world @ PO.pb(per, 'foot_' + side).head
-                        planted[side] = Vector((w.x, w.y, Bn['foot_' + side].head_local.z))
-                    PO.foot_to(per, side, planted[side], frame=f)
+                        planted[side] = Vector((fk.x, fk.y, Bn['foot_' + side].head_local.z))
+                    PO.foot_to(per, side, fk.lerp(planted[side], w), frame=f)
                 else:
                     planted[side] = None
     rest(per, f1 + settle, LEG_BONES + ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01'])
@@ -267,7 +296,7 @@ def walk(per, f0, f1, path, speed=None, amp=18.0, arms=1.0, step=1, settle=8, fa
     return speed
 
 
-def walk_hand_in_hand(adult, kid, f0, f1, path, side='r', step=3):
+def walk_hand_in_hand(adult, kid, f0, f1, path, side='r', step=1):
     """adult walks with the kid on his `side`, holding hands. The kid takes more, smaller steps."""
     sx = -1 if side == 'r' else 1
     pts = [Vector((p[0], p[1], 0)) for p in path]
@@ -445,7 +474,7 @@ def lean_over(per, f0, amount=1.0, dur=16, hold=24, back=True, hands=True):
             rest(per, f + hold + dur, SPINE + LEG_BONES + (ARM_BONES if hands else []))
 
 
-def carry(adult, child, f0, f1=None, cradle=True, step=2, look_down=True):
+def carry(adult, child, f0, f1=None, cradle=True, step=1, look_down=True):
     """child held in the adult's arms like the tinyplanetlab hallway reel: lying across both forearms,
     head up on the adult's LEFT shoulder, knees draped over the RIGHT forearm, asleep.
     The child is parented to the adult's chest bone so it follows a walk. Call AFTER walk() so the
@@ -555,10 +584,11 @@ def wave(per, f0, dur=40, side='r', waves=3):
         PO.setr(per, 'hand_' + side, x=-4 + wrist, z=0, frame=f)
     pose(up - 3, -6, 6)                                    # anticipation: arm comes up under, then opens
     pose(up, 0, 0); PO.curl(per, side, 0.08, 0.05, frame=up)
-    n = waves * 2; seg = (dur - 18) / n
+    n = max(2, min(waves * 2, int((dur - 18) / 6.5)))   # each swing gets >= ~6 frames (faster reads as jitter)
+    seg = (dur - 18) / n
     for k in range(1, n + 1):
         sgn = 1 if k % 2 else -1
-        pose(int(up + k * seg), 17 * sgn, -10 * sgn)
+        pose(int(round(up + k * seg)), 17 * sgn, -10 * sgn)
     pose(int(up + n * seg) + 3, 0, 0)
     rest(per, f0 + dur, ['clavicle_' + side, 'upperarm_' + side, 'lowerarm_' + side, 'hand_' + side])
     PO.relax(per); PO.curl(per, side, 0.34, 0.25, frame=f0 + dur)
@@ -634,11 +664,11 @@ def jump(per, f0, height=0.22):
     _crouch(per, c, base, 50, 92)
     PO.setr(per, 'spine_01', x=22, frame=c); PO.setr(per, 'spine_02', x=8, frame=c); PO.setr(per, 'Head', x=-10, frame=c)
     _arms_to(per, c, lambda sh, up, fw, sd, al: (sh - up * al * 0.72 - fw * al * 0.55 + sd * 0.06, sh + sd * 0.25 - fw * 0.1), 0.4)
-    t = c + 4                                                          # take-off: legs straight, toes pointed
+    t = c + 5                                                          # take-off: legs straight, toes pointed
     _crouch(per, t, base, 4, 6, foot=30, lift=0.06)
     PO.setr(per, 'spine_01', x=2, frame=t); PO.setr(per, 'spine_02', x=-4, frame=t)
     _arms_to(per, t, lambda sh, up, fw, sd, al: (sh + up * al * 0.55 + fw * al * 0.55 + sd * al * 0.15, sh + sd * 0.4 - up * 0.1), 0.1)
-    top = t + 5                                                        # apex: knees tucked, arms up in a V
+    top = t + 6                                                        # apex: knees tucked, arms up in a V
     _crouch(per, top, base, 48, 85, foot=15, lift=height)
     PO.setr(per, 'spine_01', x=-4, frame=top); PO.setr(per, 'spine_02', x=-6, frame=top); PO.setr(per, 'Head', x=-8, frame=top)
     _arms_to(per, top, lambda sh, up, fw, sd, al: (sh + up * al * 0.82 + sd * al * 0.45 + fw * al * 0.12, sh + sd * 0.5 - fw * 0.05), 0.0)
@@ -1000,13 +1030,13 @@ def stretch_yawn(per, f0, dur=40):
     PO.key(per, ARM_BONES + SPINE, f0)
     m = f0 + dur // 2
     for s, sx in (('l', 1), ('r', -1)):
-        PO.setr(per, 'clavicle_' + s, x=5, frame=f0 + 8)
-        PO.setr(per, 'upperarm_' + s, x=95, z=-sx * 8, frame=f0 + 8); PO.setr(per, 'lowerarm_' + s, x=75, frame=f0 + 8)
-        PO.curl(per, s, 0.55, frame=f0 + 8)
+        PO.setr(per, 'clavicle_' + s, x=5, frame=f0 + 12)
+        PO.setr(per, 'upperarm_' + s, x=95, z=-sx * 8, frame=f0 + 12); PO.setr(per, 'lowerarm_' + s, x=75, frame=f0 + 12)
+        PO.curl(per, s, 0.55, frame=f0 + 12)
         PO.setr(per, 'clavicle_' + s, x=6, frame=m + 15)
         PO.setr(per, 'upperarm_' + s, x=35, z=sx * 48, frame=m + 15); PO.setr(per, 'lowerarm_' + s, x=34, frame=m + 15)
         PO.setr(per, 'hand_' + s, x=10, frame=m + 15); PO.curl(per, s, 0.2, frame=m + 15)
-    PO.setr(per, 'spine_02', x=-4, frame=f0 + 8); PO.setr(per, 'spine_02', x=-11, frame=m); PO.setr(per, 'spine_03', x=-5, frame=m)
+    PO.setr(per, 'spine_02', x=-4, frame=f0 + 12); PO.setr(per, 'spine_02', x=-11, frame=m); PO.setr(per, 'spine_03', x=-5, frame=m)
     PO.setr(per, 'Head', x=-18, frame=m); PO.setr(per, 'spine_02', x=-12, frame=m + 7)
     PO.setr(per, 'spine_02', x=0, frame=m + 15); PO.setr(per, 'spine_03', x=0, frame=m + 15); PO.setr(per, 'Head', x=0, frame=m + 15)
     for fk, hi, wide in ((m, 0.5, 0.16), (m + 7, 0.56, 0.2)):          # overhead by aiming the hands (euler mixes go sideways)
@@ -1169,15 +1199,21 @@ def open_door(per, f0, hinge, knob_local=(0.8, -0.06, 1.0), side='r', swing=-80,
     walk(per, reach + 2, reach + dur + (14 if through else 4), [(p0.x, p0.y), (end.x, end.y)], arms=0.0, settle=6)
     PO.key(per, ARM_BONES + SPINE, f0)
     last = reach + dur
-    for f in [reach] + list(range(reach + 2, last + 5, 2)):
+    for f in [reach] + list(range(reach + 1, last + 5)):          # every frame: walk keys arms every frame too
         sc.frame_set(f); PO.upd()
         k = min(1.0, (f - reach) / dur)
         PO.setr(per, 'spine_01', x=4 + 5 * k, frame=f); PO.setr(per, 'spine_02', z=(-6 if side == 'r' else 6) * k, frame=f)
         PO.hand_to(per, side, hinge.matrix_world @ Vector(knob_local) + Vector((0, 0, -0.02)), frame=f)
         PO.curl(per, side, 0.75, frame=f)
     look_at(per, f0, hinge.matrix_world @ Vector(knob_local), dur=8, hold=reach + dur - f0)
-    if let_go:
-        rest(per, last + 8, ARM_BONES + ['spine_01', 'spine_02'])
+    if let_go:                                   # let go: clear the walk's arm keys so the arm EASES down (no snap)
+        for f in range(last + 5, last + 14):
+            for b in ARM_BONES:
+                try:
+                    PO.pb(per, b).keyframe_delete('rotation_euler', frame=f)
+                except RuntimeError:
+                    pass
+        rest(per, last + 14, ARM_BONES + ['spine_01', 'spine_02'])
         look_at(per, last + 4, a.matrix_world.translation + fw * 3 + Vector((0, 0, 1.5)), dur=8)
     expr(per, last, 'smile')
 
@@ -1407,6 +1443,9 @@ def secondary(f0, f1, people=None, hair=True, head=True, hk=90.0, hc=9.0, gain=1
     sc = bpy.context.scene; dt = 1.0 / FPS
     arms = [p.arm for p in people] if people else [o for o in sc.objects if o.type == 'ARMATURE']
     frames = list(range(f0, f1 + 1))
+    for arm in arms:                                   # idle breathing / sway as a layer on top of every move
+        if arm.get('idle_spans'):
+            body_life(_P(arm), f0, f1)
     for arm in arms:
         per = _P(arm)
         hd = sc.objects.get(arm.name + '_head')
