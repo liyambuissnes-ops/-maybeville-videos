@@ -323,7 +323,7 @@ def beard(name, colour, style='full'):
     for i in range(n + 1):
         lo = -17 + 34 * i / n; u = abs(lo) / 17.0
         th = 4.4 * (1 - 0.5 * u ** 1.6)                                         # thick in the middle, tapering ends
-        la = -11.0 - 2.5 * u ** 2                                                # ends droop a touch
+        la = -17.0 - 2.5 * u ** 2                                                # ends droop a touch
         ring = []
         for la_, k in ((la + th * 0.55, 1.02), (la - th * 0.45, 1.02), (la - th * 0.5, 1.085), (la + th * 0.35, 1.095)):
             L, A = math.radians(lo), math.radians(la_)
