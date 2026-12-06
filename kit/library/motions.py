@@ -792,15 +792,40 @@ def turn_around(per, f0, dur=18):
 
 
 def laugh_bounce(per, f0, f1):
-    expr(per, f0, 'laugh_closed')
-    PO.key(per, ['spine_01', 'spine_02', 'Head', 'clavicle_l', 'clavicle_r'], f0)
-    for k, f in enumerate(range(f0 + 3, f1, 4)):
-        a = 1 if k % 2 else -1
-        PO.setr(per, 'spine_02', x=-6 + 3 * a, frame=f); PO.setr(per, 'Head', x=-10 + 3 * a, frame=f)
+    """big laugh: leans back on the burst, shoulders and chest bounce on a ~5-frame rhythm that dies down,
+    head tips back and tilts, one hand comes to the belly and the other to the chest and they ride the bounce,
+    then it settles with a last chuckle and the hands drop."""
+    sc = bpy.context.scene
+    b0 = f0 + 6; b1 = f1 - 10
+    sc.frame_set(f0); PO.upd()
+    H0 = {s: per.arm.matrix_world @ PO.pb(per, 'hand_' + s).head for s in ('l', 'r')}
+    PO.key(per, ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'clavicle_r'] + ARM_BONES, f0)
+    PO.setr(per, 'spine_02', x=-2, frame=f0 + 3)                          # anticipation: small intake
+    for k, f in enumerate(range(b0, b1, 5)):                              # bounces, dying down
+        g = max(0.35, 1 - k / 10.0)
+        PO.setr(per, 'spine_02', x=-7 * g, frame=f); PO.setr(per, 'spine_03', x=-3 * g, frame=f)
+        PO.setr(per, 'Head', x=-12 * g, z=5 * g, frame=f)
+        PO.setr(per, 'spine_02', x=-3 * g, frame=f + 2); PO.setr(per, 'Head', x=-6 * g, z=4 * g, frame=f + 2)
         for s in ('l', 'r'):
-            PO.setr(per, 'clavicle_' + s, x=3 + 2.5 * a, frame=f)
-    PO.setr(per, 'spine_02', x=0, frame=f1); PO.setr(per, 'Head', x=0, frame=f1)
-    expr(per, f1, 'smile')
+            PO.setr(per, 'clavicle_' + s, x=6 * g, frame=f + 1); PO.setr(per, 'clavicle_' + s, x=1, frame=f + 3)
+    for b in ('spine_02', 'spine_03', 'Head'):
+        PO.setr(per, b, x=0, z=0, frame=f1)
+    for s in ('l', 'r'):
+        PO.setr(per, 'clavicle_' + s, x=0, frame=f1)
+    for f in range(f0 + 1, f1 + 1):                                       # hands: belly + chest, riding the body
+        sc.frame_set(f); PO.upd()
+        w = ss(f0 + 2, b0 + 2, f) * (1 - ss(b1, f1, f))
+        mw = per.arm.matrix_world; M = mw.to_3x3(); fwd = M @ Vector((0, -1, 0))
+        belly = mw @ PO.pb(per, 'spine_01').head + fwd * 0.16 + M @ Vector((-0.05, 0, 0.02))     # right hand, own side
+        chest = mw @ PO.pb(per, 'spine_03').head + fwd * 0.17 + M @ Vector((0.06, 0, -0.03))      # left hand, own side
+        for s, tgt in (('r', belly), ('l', chest)):
+            sh = mw @ PO.pb(per, 'upperarm_' + s).head; sd = M @ Vector((1 if s == 'l' else -1, 0, 0))
+            PO.hand_to(per, s, H0[s].lerp(tgt, w), pole_world=sh + sd * 0.4 - Vector((0, 0, 0.5)), frame=f)
+            if w > 0.02:
+                PO.palm_to(per, s, -fwd, frame=f, amount=w)
+    for s in ('l', 'r'):
+        PO.curl(per, s, 0.34, 0.25, frame=f0); PO.curl(per, s, 0.2, 0.1, frame=b0); PO.curl(per, s, 0.34, 0.25, frame=f1)
+    expr(per, f0, 'smile'); expr(per, f0 + 4, 'laugh_closed'); expr(per, b1, 'laugh'); expr(per, f1, 'smile')
 
 
 MOTIONS = dict(A=['idle', 'look_at', 'turn_to', 'walk', 'walk_hand_in_hand', 'talk'],
@@ -1052,15 +1077,53 @@ def give_object(giver, taker, obj, f0, gside='r', tside='l'):
 
 
 def high_five(a, b, f0, aside='r', bside='l'):
-    bpy.context.scene.frame_set(f0); PO.upd()
+    """high five, both hands steered every frame: look at each other, hands come up in front and COCK BACK
+    (elbow bent, palm facing the other), quick accelerating swing into the hit, palms meet (no overlap), bounce
+    off, little lean in on the hit, then both arms drop down in front. ~32 frames."""
+    sc = bpy.context.scene
+    up1, hit, reb, hold = f0 + 7, f0 + 11, f0 + 16, f0 + 19
+    end = hold + 11
+    sc.frame_set(f0); PO.upd()
     pa = a.arm.matrix_world @ PO.pb(a, 'Head').head; pb_ = b.arm.matrix_world @ PO.pb(b, 'Head').head
-    meet = pa.lerp(pb_, 0.5); meet.z = min(pa.z, pb_.z) + 0.2      # just above the shorter one's head so both reach
-    for p, s, sgn in ((a, aside, 1), (b, bside, -1)):
-        PO.key(p, ['upperarm_' + s, 'lowerarm_' + s], f0)
-        PO.hand_to(p, s, meet + (pa - pb_).normalized() * 0.05 * sgn, frame=f0 + 9); PO.curl(p, s, 0.0, frame=f0 + 9)
-        PO.hand_to(p, s, meet, frame=f0 + 12)
-        rest(p, f0 + 26, ['upperarm_' + s, 'lowerarm_' + s, 'hand_' + s])
-        expr(p, f0 + 12, 'laugh_closed'); expr(p, f0 + 30, 'smile')
+    meet = pa.lerp(pb_, 0.5); meet.z = min(pa.z, pb_.z) + 0.18
+    ppl = ((a, aside, (pb_ - pa)), (b, bside, (pa - pb_)))
+    H0, W, I, R, Mid = {}, {}, {}, {}, {}
+    for p, s, to in ppl:
+        to = Vector((to.x, to.y, 0)).normalized()
+        H0[p.name] = p.arm.matrix_world @ PO.pb(p, 'hand_' + s).head
+        I[p.name] = meet - to * 0.018                                       # palms touch, not through each other
+        W[p.name] = meet - to * 0.16 + Vector((0, 0, 0.07))                  # wind-up: cocked back and up
+        R[p.name] = meet - to * 0.08 + Vector((0, 0, 0.04))                  # rebound
+        S = p.arm.matrix_world @ PO.pb(p, 'upperarm_' + s).head
+        Mid[p.name] = S + to * 0.22 - Vector((0, 0, 0.18))
+        PO.key(p, ARM_BONES + ['spine_01', 'spine_02'], f0)
+        look_at(p, f0, (pb_ if p is a else pa) + Vector((0, 0, 0.05)), dur=6, hold=end - f0 - 6)
+    for f in range(f0 + 1, end + 1):
+        sc.frame_set(f); PO.upd()
+        for p, s, to in ppl:
+            to = Vector((to.x, to.y, 0)).normalized(); n = p.name
+            if f <= up1:
+                t = ss(f0, up1, f); P = _bez(H0[n], Mid[n], W[n], t)
+            elif f <= hit:
+                t = ((f - up1) / (hit - up1)) ** 2; P = W[n].lerp(I[n], t)          # accelerate into the hit
+            elif f <= reb:
+                t = ss(hit, reb, f); P = I[n].lerp(R[n], t)                           # bounce off
+            elif f <= hold:
+                P = R[n]
+            else:
+                t = ss(hold, end, f); P = _bez(R[n], Mid[n], H0[n], t)
+            sh = p.arm.matrix_world @ PO.pb(p, 'upperarm_' + s).head
+            sd = p.arm.matrix_world.to_3x3() @ Vector((1 if s == 'l' else -1, 0, 0))
+            PO.hand_to(p, s, P, pole_world=sh + sd * 0.5 - Vector((0, 0, 0.55)), frame=f)
+            w = ss(f0 + 2, up1, f) * (1 - ss(hold, hold + 6, f))
+            if w > 0.02:
+                PO.palm_to(p, s, to, frame=f, amount=w)
+                PO.hand_aim(p, s, Vector((0, 0, 1)) + to * 0.25, w=w, frame=f)
+    for p, s, to in ppl:
+        PO.curl(p, s, 0.34, 0.25, frame=f0); PO.curl(p, s, 0.02, 0.0, frame=up1); PO.curl(p, s, 0.05, 0.0, frame=hold)
+        PO.curl(p, s, 0.34, 0.25, frame=end)
+        PO.setr(p, 'spine_01', x=5, frame=hit); PO.setr(p, 'spine_01', x=0, frame=reb + 5)    # lean in on the hit
+        expr(p, f0, 'grin'); expr(p, hit, 'laugh_closed'); expr(p, end, 'smile')
 
 
 def _frame(per, side):
@@ -1188,12 +1251,43 @@ def stretch_yawn(per, f0, dur=40):
 
 
 def peek(per, f0, side='l', dur=12, hold=20):
-    """lean the upper body sideways to peek around a door / corner"""
-    sx = 1 if side == 'l' else -1
-    PO.key(per, SPINE, f0)
-    PO.setr(per, 'spine_01', z=-sx * 12, frame=f0 + dur); PO.setr(per, 'spine_02', z=-sx * 12, frame=f0 + dur); PO.setr(per, 'neck_01', z=-sx * 8, frame=f0 + dur)
-    PO.key(per, SPINE, f0 + dur + hold); rest(per, f0 + dur * 2 + hold, SPINE)
-    expr(per, f0 + dur, 'surprised'); gaze(per, f0 + dur, sx * 8, 0)
+    """peek around a door / corner: hips shift the other way, the spine curves into the lean, head tilts and leans
+    further, the leading hand comes up as if holding the door edge, the other arm hangs soft away from the body.
+    Small overshoot going in, curious head bob while holding, quick pull back."""
+    sc = bpy.context.scene; sx = 1 if side == 'l' else -1
+    i1 = f0 + dur; h1 = i1 + hold; o1 = h1 + 9
+    sc.frame_set(f0); PO.upd()
+    fwd, sd, upv = _frame(per, side)
+    base = per.arm.location.copy()
+    H0 = per.arm.matrix_world @ PO.pb(per, 'hand_' + side).head
+    PO.key(per, SPINE + ARM_BONES, f0); _root_key(per, f0, loc=base)
+    def lean(f, k):
+        PO.setr(per, 'pelvis', z=sx * 4 * k, frame=f)
+        PO.setr(per, 'spine_01', z=-sx * 9 * k, frame=f); PO.setr(per, 'spine_02', z=-sx * 11 * k, frame=f)
+        PO.setr(per, 'spine_03', z=-sx * 6 * k, frame=f); PO.setr(per, 'neck_01', z=-sx * 7 * k, frame=f)
+        PO.setr(per, 'Head', z=-sx * 9 * k, frame=f)
+        _root_key(per, f, loc=base - sd * 0.035 * k)                      # hips shift the other way
+    lean(i1 - 2, 1.12); lean(i1 + 2, 1.0); lean(h1, 1.0); lean(o1, 0.0)
+    for k, f in enumerate(range(i1 + 4, h1 - 2, 6)):                      # curious little head bobs
+        PO.setr(per, 'Head', z=-sx * 9, x=(3 if k % 2 == 0 else -2), frame=f)
+    for f in range(f0 + 1, o1 + 1):                                       # leading hand on the 'door edge'
+        sc.frame_set(f); PO.upd()
+        w = ss(f0, i1 - 2, f) * (1 - ss(h1, o1, f))
+        S = per.arm.matrix_world @ PO.pb(per, 'upperarm_' + side).head
+        L = _arm_len(per, side)
+        edge = S + sd * 0.32 * L + fwd * 0.34 * L - upv * 0.05 * L
+        PO.hand_to(per, side, H0.lerp(edge, w), pole_world=S + sd * 0.3 - upv * 0.6, frame=f)
+        if w > 0.02:
+            PO.palm_to(per, side, sd * 0.8 + fwd * 0.3, frame=f, amount=w)
+    o = 'r' if side == 'l' else 'l'
+    PO.setr(per, 'upperarm_' + o, x=8, z=(-1 if o == 'l' else 1) * 20, frame=i1); PO.setr(per, 'lowerarm_' + o, x=28, frame=i1)
+    PO.setr(per, 'upperarm_' + o, x=8, z=(-1 if o == 'l' else 1) * 20, frame=h1)
+    PO.setr(per, 'lowerarm_' + o, x=28, frame=h1)
+    rest(per, o1 + 4, ['upperarm_' + o, 'lowerarm_' + o])
+    PO.curl(per, side, 0.34, 0.25, frame=f0); PO.curl(per, side, 0.55, 0.3, frame=i1); PO.curl(per, side, 0.55, 0.3, frame=h1)
+    PO.curl(per, side, 0.34, 0.25, frame=o1)
+    expr(per, f0 + 4, 'curious' if 'curious' in F.EXPR else 'soft'); expr(per, i1, 'surprised'); expr(per, i1 + 10, 'grin')
+    gaze(per, i1 - 3, sx * 8, 0); gaze(per, o1, 0, 0)
 
 
 MOTIONS['E'] = ['crouch', 'crawl', 'run', 'sit_cross_legged', 'rock_baby', 'give_object', 'high_five', 'shrug', 'nod', 'shake_head', 'clap', 'stretch_yawn', 'peek']
