@@ -45,6 +45,7 @@ def _thicken(v):
 KINDS = {k: _thicken(v) for k, v in KINDS.items()}
 # Dec 6 user + reference reel DfTKrusR3Vq: "her arms feel too long" -> hanging hands stop at the hip, not mid-thigh
 ARM_LEN_K = 0.88
+NECK_K = 0.5   # neck radius as a share of the head size (Dec 6: thicker necks)
 NOSE_LAT = -11.0   # nose height on the head (Dec 6)
 NOSE_DEFAULT = 'none'   # Liyams Dec 6: NO noses (styles kept only as options)
 NOSE_STYLES = {'button': (0.11, 0.09, 0.085), 'round': (0.19, 0.15, 0.17), 'drop': (0.12, 0.13, 0.24), 'wide': (0.25, 0.09, 0.10), 'none': (0, 0, 0)}   # unit-head space; pick per person with colors=dict(nose=...)
@@ -169,7 +170,7 @@ def _body_mesh(name, kind, J):
 
     def add(p, r):
         V.append(tuple(p)); R.append((r[0] / K_SKIN, r[1] / K_SKIN)); return len(V) - 1
-    nr = head_r * 0.33                 # thin necks like the reels
+    nr = head_r * NECK_K               # Dec 6 Liyams: thicker, sturdier necks (were 0.33 and looked flimsy)
     # reel body study (Dec 4): thick even tube arms for EVERY kind, boxy straight torso (waist ~ chest)
     ar = (ar[0] * ARM_K, ar[0] * ARM_K * 0.9, ar[0] * ARM_K * 0.8)     # Dec 4 thick arms: wrist tapers into the hand (no gap)
     if kind in ADULTS:
@@ -483,8 +484,8 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
     for i, bn in enumerate(fdom):
         if bn.startswith(('upperarm', 'lowerarm', 'hand')):
             slot[i] = 1 if arm_t(cen[i], bn[-1]) <= o['sleeve'] else 0
-        elif Z[i] >= J['N'].z - 0.005:
-            slot[i] = 0                                   # neck above the collar line is skin (clean neckline)
+        elif Z[i] >= J['N'].z + 0.012:
+            slot[i] = 0                                   # neck above the collar line is skin (clean neckline; raised for the thicker Dec 6 necks)
         elif bn in ('neck_01', 'Head'):
             slot[i] = 1
         elif Z[i] >= waist_z:
@@ -691,7 +692,7 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
         M = basis(xx, yy, zz, at) @ Matrix.Diagonal((1, sy, 1 if h is None else h, 1))
         return part(ob, bone, M)
     if 'collar' in ex:
-        ring(nr_ := ar[0] * 0.78 * 1.25, ar[0] * 0.3, mtop, 'spine_03', J['N'] + Vector((0, -0.006, -0.005)), sy=0.95, h=1.4)
+        ring(nr_ := max(ar[0] * 0.78 * 1.25, KINDS[kind][5] * NECK_K * 1.2), ar[0] * 0.3, mtop, 'spine_03', J['N'] + Vector((0, -0.006, -0.005)), sy=0.95, h=1.4)
     if 'zip' in ex:   # outdoor jacket: zip line + pocket flaps
         zm = MT.solid('#d8d2c6', 0.6)
         nseg = 8; hseg = (J['N'].z - waist_z - 0.02) / nseg      # short pieces that follow the curved front (thick bodies)
@@ -708,14 +709,14 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
             st_ = bpy.data.objects.new(name + '_strap', _rbox_mesh(name + '_strap', 0.03, 0.012, torso * 0.5)); st_.data.materials.append(bm_)
             part(st_, 'spine_03', Matrix.Translation(Vector((sx * chest[0] * 0.55, -chest[1] - TOP_OFF - 0.008, J['C'].z))))
     if 'white_collar' in ex:   # white shirt collar under the sweater (backpack / watermelon frames)
-        nrad = KINDS[kind][5] * 0.33
+        nrad = KINDS[kind][5] * NECK_K
         ring(nrad * 1.25 + TOP_OFF, nrad * 0.45, MT.solid(c.get('collar', '#f2ede2'), 0.85), 'spine_03', J['N'] + Vector((0, -0.004, 0.006)), h=1.7)
     if 'crew' in ex:
-        ring(ar[0] * 0.78 * 1.18, ar[0] * 0.17, mtop, 'spine_03', J['N'] + Vector((0, -0.004, -0.004)))
+        ring(max(ar[0] * 0.78 * 1.18, KINDS[kind][5] * NECK_K * 1.15), ar[0] * 0.17, mtop, 'spine_03', J['N'] + Vector((0, -0.004, -0.004)))
     if 'turtle' in ex:
-        cm = capsule_mesh(name + '_turtle', ar[0] * 0.78 * 1.3, neck + 0.03); cm.materials.append(mtop)
+        cm = capsule_mesh(name + '_turtle', max(ar[0] * 0.78 * 1.3, KINDS[kind][5] * NECK_K * 1.4), neck + 0.05); cm.materials.append(mtop)
         tn = bpy.data.objects.new(name + '_turtle', cm)
-        part(tn, 'neck_01', basis(Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, -1, 0)), J['N'] - Vector((0, 0, 0.02))))
+        part(tn, 'neck_01', basis(Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, -1, 0)), J['N'] - Vector((0, 0, 0.055))))
     if 'cardigan' in ex:
         bm_ = MT.solid('#d9c9a3', 0.5)
         for k in range(4):
