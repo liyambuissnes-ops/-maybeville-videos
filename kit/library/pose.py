@@ -157,3 +157,39 @@ def matrices_to_euler(per, bones):
     """after aim/two_bone (which set pose matrices) make sure the euler values are stored (for keying)"""
     for b in bones:
         p = pb(per, b); p.rotation_mode = 'XYZ'
+
+
+def palm_to(per, side, dir_world, frame=None, amount=1.0):
+    """twist the forearm (about its own length) so the palm faces dir_world. Palm normal = hand local +Z."""
+    upd()
+    lb = pb(per, 'lowerarm_' + side); hb = pb(per, 'hand_' + side)
+    Mw = per.arm.matrix_world
+    a = (Mw.to_3x3() @ (lb.matrix.to_3x3() @ Vector((0, 1, 0)))).normalized()
+    n = (Mw.to_3x3() @ (hb.matrix.to_3x3() @ Vector((0, 0, 1)))).normalized()
+    if side == 'r':
+        n = -n                                     # right hand is mirrored
+    d = Vector(dir_world).normalized()
+    n_p = (n - a * n.dot(a)); d_p = (d - a * d.dot(a))
+    if n_p.length < 1e-4 or d_p.length < 1e-4:
+        return
+    n_p.normalize(); d_p.normalize()
+    ang = math.atan2(a.dot(n_p.cross(d_p)), n_p.dot(d_p)) * amount
+    old = lb.rotation_euler.copy()
+    R = old.to_matrix() @ Matrix.Rotation(ang, 3, 'Y')
+    lb.rotation_euler = R.to_euler('XYZ', old)
+    if frame is not None:
+        lb.keyframe_insert('rotation_euler', frame=frame)
+
+
+def hand_aim(per, side, dir_world, w=1.0, frame=None):
+    """turn the hand (wrist) so its length (fingers) runs along dir_world; w blends from the current wrist pose"""
+    upd()
+    hb = pb(per, 'hand_' + side)
+    old = hb.rotation_euler.copy()
+    tip = hb.matrix.translation + per.arm.matrix_world.inverted().to_3x3() @ Vector(dir_world).normalized() * 0.2
+    aim_bone(per, 'hand_' + side, tip)
+    if w < 1.0:
+        q = old.to_quaternion().slerp(hb.rotation_euler.to_quaternion(), max(0.0, w))
+        hb.rotation_euler = q.to_euler('XYZ', old)
+    if frame is not None:
+        hb.keyframe_insert('rotation_euler', frame=frame)

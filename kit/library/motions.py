@@ -571,43 +571,116 @@ def kneel(per, f0, dur=18, down=True):
         rest(per, f0 + dur, LEG_BONES + SPINE)
 
 
+def _arm_len(per, side):
+    B = per.arm.data.bones
+    return ((B['lowerarm_' + side].head_local - B['upperarm_' + side].head_local).length +
+            (B['hand_' + side].head_local - B['lowerarm_' + side].head_local).length) * per.arm.matrix_world.to_scale().x
+
+
+def _bez(p0, p1, p2, t):
+    return p0 * (1 - t) ** 2 + p1 * 2 * (1 - t) * t + p2 * t * t
+
+
 def wave(per, f0, dur=40, side='r', waves=3):
-    """friendly wave: shoulder lifts, upper arm out ~60 deg and a bit forward, elbow bent so the forearm points up,
-    forearm rocks side to side from the elbow (not a stiff flag), fingers open and relaxed"""
-    sx = 1 if side == 'l' else -1
-    PO.key(per, ['clavicle_' + side, 'upperarm_' + side, 'lowerarm_' + side, 'hand_' + side], f0)
-    up = f0 + 9
-    def pose(f, swing, wrist):
-        PO.setr(per, 'clavicle_' + side, x=9, frame=f)
-        PO.setr(per, 'upperarm_' + side, x=24, z=sx * 30, frame=f)
-        PO.setr(per, 'lowerarm_' + side, x=28, z=sx * (92 + swing), frame=f)
-        PO.setr(per, 'hand_' + side, x=-4 + wrist, z=0, frame=f)
-    pose(up - 3, -6, 6)                                    # anticipation: arm comes up under, then opens
-    pose(up, 0, 0); PO.curl(per, side, 0.08, 0.05, frame=up)
-    n = max(2, min(waves * 2, int((dur - 18) / 6.5)))   # each swing gets >= ~6 frames (faster reads as jitter)
-    seg = (dur - 18) / n
-    for k in range(1, n + 1):
-        sgn = 1 if k % 2 else -1
-        pose(int(round(up + k * seg)), 17 * sgn, -10 * sgn)
-    pose(int(up + n * seg) + 3, 0, 0)
-    rest(per, f0 + dur, ['clavicle_' + side, 'upperarm_' + side, 'lowerarm_' + side, 'hand_' + side])
-    PO.relax(per); PO.curl(per, side, 0.34, 0.25, frame=f0 + dur)
-    expr(per, f0, 'smile')
+    """friendly wave, hand steered along a real path EVERY frame (no euler in-betweens):
+    1 raise: elbow bends first, the hand comes up close in front of the body, then opens out beside the head
+    2 wave: forearm rocks side to side from the elbow (~7 frames per swing), amplitude eases in/out, palm to the front
+    3 lower: back down the same way, in front of the body (never a stiff T-arc)
+    body: a little head tilt and a lean away from the waving arm, a small shoulder bounce on each swing"""
+    sc = bpy.context.scene; sx = 1 if side == 'l' else -1
+    up_f, down_f = 10, 11                       # raise / lower frames
+    sw = 7.0                                    # frames per swing
+    n = max(2, min(waves * 2, int((dur - up_f - down_f) / sw)))
+    w0 = f0 + up_f; w1 = w0 + int(n * sw); f1 = w1 + down_f
+    sc.frame_set(f0); PO.upd()
+    M = per.arm.matrix_world.to_3x3()
+    fwd, sd, upv = M @ Vector((0, -1, 0)), M @ Vector((sx, 0, 0)), Vector((0, 0, 1))
+    S = per.arm.matrix_world @ PO.pb(per, 'upperarm_' + side).head
+    L = _arm_len(per, side)
+    H0 = per.arm.matrix_world @ PO.pb(per, 'hand_' + side).head
+    C = S + sd * 0.46 * L + fwd * 0.18 * L + upv * 0.40 * L            # wave spot: out beside the head (clear of it), a bit forward
+    Mid = S + fwd * 0.42 * L + sd * 0.06 * L - upv * 0.12 * L           # raise / lower pass in front of the chest
+    pole = lambda: per.arm.matrix_world @ PO.pb(per, 'upperarm_' + side).head + sd * 0.7 - upv * 0.5 + fwd * 0.15
+    bones = ['clavicle_' + side, 'upperarm_' + side, 'lowerarm_' + side, 'hand_' + side]
+    PO.key(per, bones + ['spine_02', 'Head'], f0)
+    A = 0.17 * L                                                         # side-to-side swing of the hand
+    for f in range(f0 + 1, f1 + 1):
+        sc.frame_set(f); PO.upd()
+        if f <= w0:                                                      # raise
+            t = ss(0, 1, (f - f0) / up_f); P = _bez(H0, Mid, C, t)
+        elif f <= w1:                                                    # wave
+            u = (f - w0) / sw; env = ss(0, 0.6, u) * (1 - ss(n - 0.6, n, u))
+            ph = math.sin(math.pi * u)                                   # one swing per sw frames
+            P = C + sd * (A * env * ph) - upv * (0.035 * L * env * ph * ph)   # arc around the elbow (dips at the ends)
+        else:                                                            # lower
+            t = ss(0, 1, (f - w1) / down_f); P = _bez(C, Mid, H0, t)
+        PO.hand_to(per, side, P, pole_world=pole(), frame=f)
+        if w0 - 4 <= f <= w1 + 3:
+            PO.palm_to(per, side, fwd * 0.9 - sd * 0.2, frame=f, amount=min(1.0, (f - (w0 - 4)) / 4.0, (w1 + 3 - f) / 3.0 + 0.0))
+            ph = math.sin(math.pi * (f - w0) / sw) if w0 < f <= w1 else 0.0
+            PO.setr(per, 'hand_' + side, x=-6, z=-sx * 12 * ph, frame=f)     # wrist flicks against the swing
+    PO.curl(per, side, 0.34, 0.25, frame=f0); PO.curl(per, side, 0.06, 0.0, frame=w0 - 2)
+    PO.curl(per, side, 0.06, 0.0, frame=w1); PO.curl(per, side, 0.34, 0.25, frame=f1 + 2)
+    PO.setr(per, 'spine_02', z=-sx * 3.5, frame=w0); PO.setr(per, 'Head', z=sx * 5, frame=w0 + 2)  # lean away, head tilts in
+    PO.setr(per, 'spine_02', z=-sx * 3.5, frame=w1); PO.setr(per, 'Head', z=sx * 5, frame=w1)
+    PO.setr(per, 'spine_02', z=0, frame=f1 + 4); PO.setr(per, 'Head', z=0, frame=f1 + 6)
+    rest(per, f1 + 6, ['upperarm_' + side, 'lowerarm_' + side, 'hand_' + side])
+    expr(per, f0, 'smile'); expr(per, w0, 'grin'); expr(per, f1, 'smile')
 
 
 def point(per, f0, target_world, side='r', dur=10, hold=24):
-    bpy.context.scene.frame_set(f0); PO.upd()
-    sh = per.arm.matrix_world @ PO.pb(per, 'upperarm_' + side).head
-    Bn = per.arm.data.bones; Lm = ((Bn['lowerarm_' + side].head_local - Bn['upperarm_' + side].head_local).length + (Bn['hand_' + side].head_local - Bn['lowerarm_' + side].head_local).length) * per.arm.matrix_world.to_scale().x
-    tgt = sh + (Vector(target_world) - sh).normalized() * Lm * 1.02     # soft IK keeps a slight elbow bend
-    PO.key(per, ['upperarm_' + side, 'lowerarm_' + side], f0)
-    PO.hand_to(per, side, tgt, frame=f0 + dur)
-    for f in ('middle', 'ring', 'pinky'):
-        PO.setr(per, f'{f}_01_{side}', x=80, frame=f0 + dur); PO.setr(per, f'{f}_02_{side}', x=90, frame=f0 + dur)
-    PO.setr(per, f'index_01_{side}', x=0, frame=f0 + dur); PO.setr(per, f'index_02_{side}', x=0, frame=f0 + dur)
-    PO.setr(per, f'thumb_01_{side}', x=30, frame=f0 + dur)
-    PO.key(per, ['upperarm_' + side, 'lowerarm_' + side], f0 + dur + hold)
-    look_at(per, f0, target_world, dur=8)
+    """point at something, hand steered every frame:
+    eyes + head find the target first, the arm comes up IN FRONT (elbow bent) and reaches out with a tiny overshoot,
+    index out / other fingers curled, two small 'look, there!' pumps, a glance back to camera, then the arm lowers
+    the same way it came. Body leans a touch towards the target."""
+    sc = bpy.context.scene; sx = 1 if side == 'l' else -1
+    T = Vector(target_world)
+    look = f0; r0 = f0 + 5; r1 = r0 + max(8, dur); h1 = r1 + max(12, hold); l1 = h1 + 11
+    sc.frame_set(f0); PO.upd()
+    M = per.arm.matrix_world.to_3x3()
+    fwd, sd, upv = M @ Vector((0, -1, 0)), M @ Vector((sx, 0, 0)), Vector((0, 0, 1))
+    S = per.arm.matrix_world @ PO.pb(per, 'upperarm_' + side).head
+    L = _arm_len(per, side)
+    H0 = per.arm.matrix_world @ PO.pb(per, 'hand_' + side).head
+    d = (T - S).normalized()
+    Pt = S + d * 0.93 * L                                                # held point position (elbow just soft)
+    Po = S + d * 1.0 * L                                                 # overshoot
+    Mid = S + fwd * 0.38 * L + sd * 0.05 * L - upv * 0.18 * L + d * 0.12 * L
+    bones = ['clavicle_' + side, 'upperarm_' + side, 'lowerarm_' + side, 'hand_' + side]
+    PO.key(per, bones, r0)
+    look_at(per, look, T, dur=7, hold=(h1 - 14) - look - 7)
+    for f in range(r0 + 1, l1 + 1):
+        sc.frame_set(f); PO.upd()
+        sh = per.arm.matrix_world @ PO.pb(per, 'upperarm_' + side).head
+        pole = sh + sd * 0.55 - upv * 0.55 + fwd * 0.1
+        if f <= r1:                                                      # raise in front, reach, overshoot
+            t = ss(0, 1, (f - r0) / (r1 - r0)); P = _bez(H0, Mid, Po, t)
+        elif f <= h1:                                                    # settle + two emphasis pumps
+            u = (f - r1) / max(1, h1 - r1)
+            pump = 0.04 * L * (math.sin(math.pi * min(1, u / 0.22)) + math.sin(math.pi * max(0, min(1, (u - 0.28) / 0.22))))
+            P = Pt.lerp(Po, max(0.0, 1 - (f - r1) / 4.0)) + d * pump
+        else:                                                            # lower back the same way
+            t = ss(0, 1, (f - h1) / (l1 - h1)); P = _bez(Pt, Mid, H0, t)
+        PO.hand_to(per, side, P, pole_world=pole, frame=f)
+        wa = ss(r0 + 2, r1 - 1, f) * (1 - ss(h1 + 1, h1 + 7, f))            # wrist lines up with the arm while pointing
+        if wa > 0.01:
+            PO.palm_to(per, side, -upv * 0.75 - sd * 0.35, frame=f, amount=wa)    # palm turned down / in
+            PO.hand_aim(per, side, (P - (per.arm.matrix_world @ PO.pb(per, 'lowerarm_' + side).head)) * 0.6 + d * 0.4, w=wa, frame=f)
+    fi = r0 + 3                                                          # index straightens, others curl
+    for fn in ('middle', 'ring', 'pinky'):
+        PO.setr(per, f'{fn}_01_{side}', x=34, frame=r0); PO.setr(per, f'{fn}_02_{side}', x=40, frame=r0)
+        PO.setr(per, f'{fn}_01_{side}', x=82, frame=fi); PO.setr(per, f'{fn}_02_{side}', x=92, frame=fi)
+        PO.setr(per, f'{fn}_01_{side}', x=82, frame=h1); PO.setr(per, f'{fn}_02_{side}', x=92, frame=h1)
+    PO.setr(per, f'index_01_{side}', x=30, frame=r0); PO.setr(per, f'index_02_{side}', x=30, frame=r0)
+    PO.setr(per, f'index_01_{side}', x=0, frame=fi); PO.setr(per, f'index_02_{side}', x=0, frame=fi)
+    PO.setr(per, f'index_01_{side}', x=0, frame=h1); PO.setr(per, f'index_02_{side}', x=0, frame=h1)
+    PO.setr(per, f'thumb_01_{side}', x=40, frame=fi); PO.setr(per, f'thumb_01_{side}', x=40, frame=h1)
+    PO.curl(per, side, 0.34, 0.25, frame=l1 + 2)
+    PO.setr(per, 'spine_02', x=3, z=-sx * 3, frame=r1); PO.setr(per, 'spine_02', x=3, z=-sx * 3, frame=h1)   # lean in a touch
+    PO.setr(per, 'spine_02', x=0, z=0, frame=l1)
+    look_at(per, h1 - 12, per.arm.matrix_world @ PO.pb(per, 'Head').head + fwd * 3 + Vector((0, 0, 0.1)), dur=6, hold=5)  # glance back
+    look_at(per, h1 + 2, per.arm.matrix_world @ PO.pb(per, 'Head').head + fwd * 3, dur=8)
+    expr(per, look, 'surprised'); expr(per, h1 - 12, 'grin'); expr(per, l1, 'smile')
 
 
 def _leg_bits(per):
