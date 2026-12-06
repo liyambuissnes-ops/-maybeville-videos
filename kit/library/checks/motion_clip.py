@@ -281,6 +281,12 @@ if os.environ.get('JCHECK'):
     raise SystemExit
 loc, look, lens = cam or CAM
 RU.camera(loc, look, lens=lens, fstop=4.0, focus=look)
+if os.environ.get('CAMFOLLOW'):   # close inspection camera that slides along with the named person (x and y)
+    _c = sc.camera; _t = sc.objects[os.environ['CAMFOLLOW']]
+    _k = _c.constraints.new('COPY_LOCATION'); _k.target = _t; _k.use_z = False; _k.use_offset = True
+    _d = float(os.environ.get('CAMDIST', '1.0'))
+    _c.location.x = (loc[0] - look[0]) * _d; _c.location.y = (loc[1] - look[1]) * _d   # constant offset from the person
+    _c.data.dof.use_dof = False
 OUT = os.environ.get('MOUT') or os.path.join(LIB, 'out', 'motions'); os.makedirs(OUT, exist_ok=True)
 t1 = time.time()
 for i in range(1, NF + 1, STEP):

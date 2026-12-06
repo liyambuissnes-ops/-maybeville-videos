@@ -221,8 +221,8 @@ def _curve(keys, u):
 
 
 # one gait cycle per leg, u=0 heel strike (leg forward) ... 0.6 toe off ... 1.0 next heel strike
-_KNEE = [(0.0, 4), (0.1, 16), (0.25, 8), (0.45, 6), (0.6, 32), (0.7, 54), (0.84, 28), (0.95, 6), (1.0, 4)]
-_FOOT = [(0.0, 14), (0.09, 0), (0.42, 0), (0.56, -16), (0.64, -14), (0.78, 2), (0.92, 8), (1.0, 14)]
+_KNEE = [(0.0, 4), (0.1, 16), (0.25, 8), (0.38, 7), (0.5, 20), (0.62, 38), (0.75, 58), (0.87, 28), (0.96, 6), (1.0, 4)]
+_FOOT = [(0.0, 14), (0.09, 0), (0.3, 0), (0.48, -14), (0.6, -22), (0.68, -10), (0.8, 2), (0.92, 8), (1.0, 14)]
 
 
 def _thigh(u, A):
@@ -233,7 +233,7 @@ def _thigh(u, A):
     return -0.8 * A + 1.8 * A * ss(0, 1, (u - 0.6) / 0.4)
 
 
-def walk(per, f0, f1, path, speed=None, amp=18.0, arms=1.0, step=1, settle=8, face_dir=True, plant=True):
+def walk(per, f0, f1, path, speed=None, amp=15.0, arms=1.0, step=1, settle=8, face_dir=True, plant=True):
     """walk along path [(x,y), ...] from f0 to f1 (stops at the end of the path).
     Real gait cycle: heel strike -> loading (knee gives) -> flat stance -> heel-off toe push -> knee folds in swing.
     Pelvis drops at each contact and rises at passing, hips twist with the legs and the chest counter-twists,
@@ -242,7 +242,7 @@ def walk(per, f0, f1, path, speed=None, amp=18.0, arms=1.0, step=1, settle=8, fa
     total = sum((b - a).length for a, b in zip(pts, pts[1:]))
     Lg = leg_len(per)
     reach = Lg * (math.sin(math.radians(amp)) + math.sin(math.radians(0.8 * amp)))   # foot travel during one stance
-    speed = speed or 0.62 * (Lg / 0.85) ** 0.5 * (amp / 18.0) ** 0.6                 # calm reel pace
+    speed = speed or 0.6 * (Lg / 0.85) ** 0.5 * (amp / 15.0) ** 0.6                  # calm reel pace, short quick steps
     T = reach / (0.6 * speed)                                                         # s per cycle (2 steps)
     T = max(0.75, min(T, 1.5))
     z0 = per.arm.location.z
@@ -263,15 +263,15 @@ def walk(per, f0, f1, path, speed=None, amp=18.0, arms=1.0, step=1, settle=8, fa
         _root_key(per, f, loc=(p.x, p.y, z0 + bob), yaw=yaw if face_dir else None)
         th_l = _thigh(u_l, A); th_r = _thigh(u_r, A)
         for side, u, th in (('l', u_l, th_l), ('r', u_r, th_r)):
-            PO.setr(per, 'thigh_' + side, x=th, z=(2.5 if side == 'l' else -2.5) * g, frame=f)   # feet on two tracks, not one line
-            PO.setr(per, 'calf_' + side, x=g * _curve(_KNEE, u) * (amp / 18.0) ** 0.5, frame=f)
+            PO.setr(per, 'thigh_' + side, x=th, z=(5.0 if side == 'l' else -5.0) * g, frame=f)   # feet on two tracks, not one line
+            PO.setr(per, 'calf_' + side, x=g * _curve(_KNEE, u) * (amp / 15.0) ** 0.5, frame=f)
             PO.setr(per, 'foot_' + side, x=g * _curve(_FOOT, u), frame=f)
             # arm swings opposite its own leg (left arm back when left leg forward), elbow bends on the forward swing
-            sw = -th * 1.1 * arms
+            sw = -th * 1.45 * arms
             PO.setr(per, 'upperarm_' + side, x=sw + 3, z=-12 if side == 'l' else 12, frame=f)
-            PO.setr(per, 'lowerarm_' + side, x=12 + g * arms * (6 + 16 * max(0.0, sw / max(amp, 1e-6))), frame=f)
+            PO.setr(per, 'lowerarm_' + side, x=16 + g * arms * (8 + 22 * max(0.0, sw / max(amp, 1e-6))), frame=f)
         tw = math.cos(2 * math.pi * u_l)                                  # +1 when left leg is forward
-        PO.setr(per, 'pelvis', z=-5 * g * tw, y=2.5 * g * math.sin(2 * math.pi * u_l), frame=f)
+        PO.setr(per, 'pelvis', z=-4 * g * tw, y=1.5 * g * math.sin(2 * math.pi * u_l), frame=f)
         PO.setr(per, 'spine_01', x=3.5 * g, frame=f)
         PO.setr(per, 'spine_02', x=1.5 * g, z=2.5 * g * tw, frame=f)
         PO.setr(per, 'spine_03', z=3.5 * g * tw, frame=f)
@@ -282,8 +282,8 @@ def walk(per, f0, f1, path, speed=None, amp=18.0, arms=1.0, step=1, settle=8, fa
             t = (f - f0) / FPS
             for side, off in (('l', 0.0), ('r', 0.5)):
                 u = (t / T + off) % 1.0
-                if 0.03 <= u <= 0.57:
-                    w = ss(0.03, 0.12, u) * (1 - ss(0.46, 0.57, u))
+                if 0.02 <= u <= 0.5:
+                    w = ss(0.02, 0.09, u) * (1 - ss(0.38, 0.5, u))          # let go early so the back leg never over-stretches
                     bpy.context.scene.frame_set(f); PO.upd()
                     fk = per.arm.matrix_world @ PO.pb(per, 'foot_' + side).head
                     if planted[side] is None:
