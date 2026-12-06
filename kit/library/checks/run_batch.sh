@@ -10,7 +10,7 @@ case "$1" in
   H) CLIPS="look_turn:60 lean:60 hug:60 kneel:60 point:60 kiss:60 crawl:72" ;;
   I) CLIPS="toss:60 piggy:60 kiss:60" ;;
   G) CLIPS="cart:60 door:60 climb:60 liefloor:60 toss:60 piggy:60 swing:60" ;;
-  E) CLIPS="crouch:60 crawl:72 run:60 crossleg:60 rock:60 give:60 highfive:60 shrug:60 clap:60 stretch:60 peek:60" ;;
+  E) CLIPS="crouch:60 crawl:72 run:60 crossleg:60 rock:60 give:60 highfive:60 shrug:100 clap:60 stretch:60 peek:60" ;;
 esac
 rm -rf out/motions; OFF=0; SHEET=""
 for c in $CLIPS; do

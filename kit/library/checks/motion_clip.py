@@ -181,7 +181,7 @@ elif CLIP == 'highfive':
     d = dad((-0.35, 0.3, 0), yaw=75); k = kid((0.3, 0.3, 0), yaw=-75); MO.high_five(d, k, 10)
     cam = ((0.0, -2.2, 1.1), (0, 0.3, 1.0), 35)
 elif CLIP == 'shrug':
-    d = dad((0, 0.3, 0)); MO.idle(d, 1, NF, head=False); MO.shrug(d, 8); MO.nod(d, 34); MO.shake_head(d, 46)
+    NF = 100; d = dad((0, 0.3, 0)); MO.idle(d, 1, NF, head=False); MO.shrug(d, 6); MO.nod(d, 44); MO.shake_head(d, 68)   # one move at a time
     cam = ((0.3, -1.7, 1.35), (0, 0.3, 1.25), 35)
 elif CLIP == 'clap':
     k = kid((0, 0.3, 0)); MO.clap(k, 6, claps=5)
