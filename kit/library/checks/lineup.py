@@ -41,6 +41,8 @@ RU.area('key', (mid - 2.5, -4.5, 4.0), (mid, 0, 0.8), 380, 4.0, (1.0, 0.88, 0.74
 RU.area('fill', (mid + 3.5, -3.5, 2.0), (mid, 0, 0.8), 150, 4.0, (0.95, 0.9, 0.85))
 RU.area('rim', (mid, 1.3, 3.0), (mid, 0, 0.8), 120, 3.0, (1.0, 0.8, 0.6))
 RU.camera((mid, -8.2, 1.0), (mid, 0, 0.9), lens=50)
+if os.environ.get('SAVEBLEND'):
+    bpy.context.scene.name = 'People'; bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVEBLEND'], copy=True, compress=True); print('SAVED_BLEND people'); raise SystemExit
 t1 = time.time()
 RU.render(os.path.join(LIB, 'out', os.environ.get('OUT', 'lineup.png')))
 print('BUILD %.1fs RENDER %.1fs' % (t1 - T0, time.time() - t1))

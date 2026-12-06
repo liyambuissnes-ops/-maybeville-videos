@@ -1762,3 +1762,62 @@ def feet_on_floor(f0, f1, people=None, passes=2, floor=0.0):
                         pole = knee + (out.normalized() if out.length > 1e-4 else arm.matrix_world.to_3x3() @ Vector((0, -1, 0))) * 0.5
                         PO.foot_to(per, s, Vector((w.x, w.y, rz)), pole_world=pole, frame=f)
                         bpy.context.view_layer.update()
+
+
+# ============================================================ save to a standalone .blend (kit file)
+KIT_FACES_SCRIPT = '''# Maybeville kit: plays the face timelines (expressions, blinks, eye gaze) stored on each face material.
+# Runs on file open when Python auto-run is allowed (Blender asks: "Allow Execution").
+import bpy, json
+_cache = {}
+def _at(lst, f):
+    cur = lst[0]
+    for e in lst:
+        if e[0] <= f: cur = e
+        else: break
+    return cur
+def _ss(a, b, x):
+    t = min(max((x - a) / (b - a), 0.0), 1.0) if b != a else 1.0
+    return t * t * (3 - 2 * t)
+BLINKABLE = ('open', 'sad', 'worried', 'angry', 'teary', 'surprised')
+def kit_face_handler(scene, *a):
+    f = scene.frame_current
+    for m in bpy.data.materials:
+        raw = m.get('face_tl')
+        if not raw or not m.node_tree: continue
+        t = _cache.get(m.name)
+        if t is None or t[0] != raw: t = _cache[m.name] = (raw, json.loads(raw))
+        t = t[1]; nt = m.node_tree.nodes
+        eyes = _at(t['eyes'], f)[1]; mouth = _at(t['mouth'], f)[1]
+        if eyes in BLINKABLE and any(b <= f < b + 3 for b in t['blinks']): eyes = 'blink'
+        ie = bpy.data.images.get('face_eyes_' + eyes); im = bpy.data.images.get('face_mouth_' + mouth)
+        if ie and t['n_eyes'] in nt: nt[t['n_eyes']].image = ie
+        if im and t['n_mouth'] in nt: nt[t['n_mouth']].image = im
+        g = t['gaze']; i = max([k for k in range(len(g)) if g[k][0] <= f] or [0])
+        if i + 1 < len(g):
+            u = _ss(g[i][0], g[i + 1][0], f) if g[i + 1][0] - f < 8 else 0.0
+            dx = g[i][1] + (g[i + 1][1] - g[i][1]) * u; dy = g[i][2] + (g[i + 1][2] - g[i][2]) * u
+        else:
+            dx, dy = g[i][1], g[i][2]
+        if t['n_gaze'] in nt: nt[t['n_gaze']].inputs['Location'].default_value = (-dx / 360.0, -dy / 180.0, 0)
+hs = bpy.app.handlers.frame_change_pre
+for h in list(hs):
+    if getattr(h, '__name__', '') == 'kit_face_handler': hs.remove(h)
+hs.append(kit_face_handler)
+'''
+
+
+def bake_faces_for_save():
+    """store every face timeline on its material + make all face images it needs + embed the playback script"""
+    import json
+    for name, t in TL.items():
+        fc = t['face']; mat = fc['eyes'].id_data
+        mats = [m for m in bpy.data.materials if m.node_tree == mat] or [m for m in bpy.data.materials if m.node_tree and fc['eyes'].name in m.node_tree.nodes and m.node_tree.nodes[fc['eyes'].name] == fc['eyes']]
+        eyes = sorted({e[1] for e in t['eyes']} | ({'blink'} if t['blinks'] else set()))
+        for s in eyes: F.eyes_img(s)
+        for s in {e[1] for e in t['mouth']}: F.mouth_img(s)
+        data = dict(eyes=[list(e) for e in t['eyes']], mouth=[list(e) for e in t['mouth']], blinks=list(t['blinks']),
+                    gaze=[list(g) for g in t['gaze']], n_eyes=fc['eyes'].name, n_mouth=fc['mouth'].name, n_gaze=fc['gaze'].name)
+        for m in mats:
+            m['face_tl'] = json.dumps(data)
+    tx = bpy.data.texts.get('kit_faces.py') or bpy.data.texts.new('kit_faces.py')
+    tx.from_string(KIT_FACES_SCRIPT); tx.use_module = True; tx.use_fake_user = True

@@ -73,6 +73,15 @@ def camera(loc, look, lens=35, fstop=None, focus=None, name='cam'):
 
 def render(path):
     sc = bpy.context.scene
+    if os.environ.get('SAVEBLEND'):                 # kit file: save this scene instead of rendering
+        import sys as _s
+        if not getattr(sc, '_reel_look_done', False):
+            reel_look()
+        sc.name = os.environ.get('SCENENAME', sc.name)
+        if 'motions' in _s.modules:
+            _s.modules['motions'].bake_faces_for_save()
+        bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVEBLEND'], copy=True, compress=True)
+        print('SAVED_BLEND', sc.name); raise SystemExit
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if not getattr(sc, '_reel_look_done', False):
         reel_look()

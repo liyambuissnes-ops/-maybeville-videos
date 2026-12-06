@@ -45,7 +45,9 @@ def _thicken(v):
 KINDS = {k: _thicken(v) for k, v in KINDS.items()}
 # Dec 6 user + reference reel DfTKrusR3Vq: "her arms feel too long" -> hanging hands stop at the hip, not mid-thigh
 ARM_LEN_K = 0.88
-NOSE_LAT, NOSE_SZ = -11.0, (0.11, 0.09, 0.085)   # tiny button nose in unit-head space (Dec 6)
+NOSE_LAT = -11.0   # nose height on the head (Dec 6)
+NOSE_DEFAULT = 'none'   # Liyams Dec 6: NO noses (styles kept only as options)
+NOSE_STYLES = {'button': (0.11, 0.09, 0.085), 'round': (0.19, 0.15, 0.17), 'drop': (0.12, 0.13, 0.24), 'wide': (0.25, 0.09, 0.10), 'none': (0, 0, 0)}   # unit-head space; pick per person with colors=dict(nose=...)
 KINDS = {k: v[:3] + (v[3] * ARM_LEN_K, v[4] * ARM_LEN_K) + v[5:] for k, v in KINDS.items()}
 # egg head semi-axes as multiples of head_a (width/2): depth, height
 HEAD_SHAPE = {'man': (1.0, 1.16), 'woman': (1.0, 1.16), 'teen': (1.0, 1.15), 'kid': (1.0, 1.13), 'toddler': (1.0, 1.08),
@@ -584,12 +586,19 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
     bvh = BVHTree.FromPolygons([v.co for v in hm.vertices], [list(p_.vertices) for p_ in hm.polygons])
     nl = math.radians(NOSE_LAT)
     hit = bvh.ray_cast(Vector((0, -3.0, math.sin(nl))), Vector((0, 1, 0)))[0] or Vector((0, -0.95, math.sin(nl)))
-    nose_me = HR.sphere_uv_mesh(name + '_nose', 1.0, 10, 7); nose_me.materials.append(mskin)
-    for p_ in nose_me.polygons:
-        p_.use_smooth = True
-    nz = _link(bpy.data.objects.new(name + '_nose', nose_me), coll); nz.parent = head
-    nz.location = hit + Vector((0, NOSE_SZ[1] * 0.45, 0)); nz.scale = NOSE_SZ
-    per.parts.append(nz)
+    style = c.get('nose', NOSE_DEFAULT)
+    sz = NOSE_STYLES.get(style, NOSE_STYLES['button'])
+    if style != 'none':
+        nose_me = HR.sphere_uv_mesh(name + '_nose', 1.0, 10, 7); nose_me.materials.append(mskin)
+        if style == 'drop':                                   # little teardrop: narrow at the bridge, round at the tip
+            for v in nose_me.vertices:
+                k = 1.0 - 0.45 * max(0.0, v.co.z)
+                v.co.x *= k; v.co.y *= k
+        for p_ in nose_me.polygons:
+            p_.use_smooth = True
+        nz = _link(bpy.data.objects.new(name + '_nose', nose_me), coll); nz.parent = head
+        nz.location = hit + Vector((0, sz[1] * 0.45, 0)); nz.scale = sz
+        per.parts.append(nz)
     if hair:
         for h in HR.build(hair, name, 1.0, hair_col, c):
             _link(h, coll); h.parent = head; per.parts.append(h)

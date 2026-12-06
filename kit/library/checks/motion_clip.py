@@ -287,6 +287,9 @@ if os.environ.get('CAMFOLLOW'):   # close inspection camera that slides along wi
     _d = float(os.environ.get('CAMDIST', '1.0'))
     _c.location.x = (loc[0] - look[0]) * _d; _c.location.y = (loc[1] - look[1]) * _d   # constant offset from the person
     _c.data.dof.use_dof = False
+if os.environ.get('SAVEBLEND'):   # kit file: save this clip as a scene instead of rendering
+    sc.frame_start, sc.frame_end = 1, NF; sc.name = CLIP; MO.bake_faces_for_save()
+    bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVEBLEND'], copy=True, compress=True); print('SAVED_BLEND', CLIP); raise SystemExit
 OUT = os.environ.get('MOUT') or os.path.join(LIB, 'out', 'motions'); os.makedirs(OUT, exist_ok=True)
 t1 = time.time()
 for i in range(1, NF + 1, STEP):
