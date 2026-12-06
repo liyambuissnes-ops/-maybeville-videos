@@ -43,6 +43,9 @@ def _thicken(v):
 
 
 KINDS = {k: _thicken(v) for k, v in KINDS.items()}
+# Dec 6 user + reference reel DfTKrusR3Vq: "her arms feel too long" -> hanging hands stop at the hip, not mid-thigh
+ARM_LEN_K = 0.88
+KINDS = {k: v[:3] + (v[3] * ARM_LEN_K, v[4] * ARM_LEN_K) + v[5:] for k, v in KINDS.items()}
 # egg head semi-axes as multiples of head_a (width/2): depth, height
 HEAD_SHAPE = {'man': (1.0, 1.16), 'woman': (1.0, 1.16), 'teen': (1.0, 1.15), 'kid': (1.0, 1.13), 'toddler': (1.0, 1.08),
               'baby': (1.0, 0.96), 'grandpa': (1.0, 1.04), 'grandma': (1.0, 1.04)}
@@ -267,7 +270,8 @@ def _armature(name, kind, J):
         B('ball_' + s, J['B' + s], J['Toe' + s], 'foot_' + s, roll=UP, connect=True)
     bpy.ops.object.mode_set(mode='OBJECT')
     for pb in arm.pose.bones:
-        pb.rotation_mode = 'XYZ'
+        # Dec 6: limbs twist FIRST, then bend (YXZ): a palm / knee twist can never swing the bent limb sideways
+        pb.rotation_mode = 'YXZ' if pb.name.split('_')[0] in ('upperarm', 'lowerarm', 'hand', 'thigh', 'calf') else 'XYZ'
     return arm
 
 

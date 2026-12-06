@@ -307,8 +307,8 @@ def beard(name, colour, style='full'):
     m = hair_mat(colour)
     out = []
     if style in ('full', 'chin'):
-        pts = [(0, -32), (12, -31), (26, -25), (46, -14), (68, -3), (82, 6), (92, 10), (97, 9), (104, -90)] if style == 'full' else \
-              [(0, -32), (12, -31), (28, -25), (46, -19), (58, -90)]
+        pts = [(0, -40), (10, -39), (22, -33), (40, -19), (62, -5), (80, 5), (92, 10), (97, 9), (104, -90)] if style == 'full' else \
+              [(0, -40), (10, -39), (26, -30), (46, -21), (58, -90)]
         line = _thr(pts)
         me = sphere_uv_mesh(name, 1.035, 64, 40, thr=lambda lo: -line(lo))      # build "above" the mirrored line ...
         for v in me.vertices:
@@ -323,7 +323,7 @@ def beard(name, colour, style='full'):
     for i in range(n + 1):
         lo = -17 + 34 * i / n; u = abs(lo) / 17.0
         th = 4.4 * (1 - 0.5 * u ** 1.6)                                         # thick in the middle, tapering ends
-        la = -13.0 - 2.5 * u ** 2                                                # ends droop a touch
+        la = -11.0 - 2.5 * u ** 2                                                # ends droop a touch
         ring = []
         for la_, k in ((la + th * 0.55, 1.02), (la - th * 0.45, 1.02), (la - th * 0.5, 1.085), (la + th * 0.35, 1.095)):
             L, A = math.radians(lo), math.radians(la_)

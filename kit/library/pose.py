@@ -53,14 +53,51 @@ def curl(per, side, amount=1.0, thumb=None, frame=None):
 
 
 def relax(per, frame=None):
-    """natural standing rest (not an A-pose): arms hang close, slightly forward, soft bent elbows (a touch different
-    left/right so it never looks mirrored), wrists softly flexed, palms towards the thighs, fingers loosely curled"""
-    for s, sx, ux, el, hx in (('l', 1, 9, 27, 10), ('r', -1, 6, 22, 8)):
-        setr(per, 'clavicle_' + s, 0, 0, 0, frame=frame)
-        setr(per, 'upperarm_' + s, ux, 0, -sx * 23, frame=frame)
-        setr(per, 'lowerarm_' + s, el, 0, 0, frame=frame)
-        setr(per, 'hand_' + s, hx, 0, sx * 4, frame=frame)
-        curl(per, s, 0.34, 0.25, frame=frame)
+    """natural standing rest, matched to the reference reels: arms hang straight down CLOSE to the body with only a
+    soft elbow, palms face the thighs, the wrist continues the line of the forearm (no tray-hands), fingers loosely
+    curled. Left/right differ a touch so it never looks mirrored. The arm values are solved once in the rest pose
+    (forearm twist so the palm faces the leg, wrist aimed down the arm) and cached on the armature."""
+    cache = per.arm.get('relax_arm')
+    if cache is None:
+        cache = _solve_relax(per)
+    vals = list(cache)
+    i = 0
+    for s in ('l', 'r'):
+        for b in ('clavicle_', 'upperarm_', 'lowerarm_', 'hand_'):
+            pb(per, b + s).rotation_euler = (vals[i], vals[i + 1], vals[i + 2]); i += 3
+            if frame is not None:
+                pb(per, b + s).keyframe_insert('rotation_euler', frame=frame)
+        curl(per, s, 0.3, 0.22, frame=frame)
+
+
+def _solve_relax(per):
+    keep = {p.name: (p.rotation_mode, tuple(p.rotation_euler), tuple(p.location)) for p in per.arm.pose.bones}
+    mw = per.arm.matrix_world.copy()
+    for p in per.arm.pose.bones:
+        p.rotation_euler = (0, 0, 0); p.location = (0, 0, 0)
+    upd()
+    out = []
+    M = per.arm.matrix_world.to_3x3()
+    for s, sx, ux, el in (('l', 1, 3.0, 13.0), ('r', -1, 2.0, 10.0)):
+        side = M @ Vector((sx, 0, 0)); fwd = M @ Vector((0, -1, 0))
+        setr(per, 'clavicle_' + s, 0, 0, 0)
+        setr(per, 'upperarm_' + s, ux, 0, -sx * 22)
+        setr(per, 'lowerarm_' + s, el, 0, 0)
+        setr(per, 'hand_' + s, 0, 0, 0)
+        upd()
+        palm_to(per, s, -side + fwd * 0.15)                       # palm towards the thigh
+        upd()
+        lb = pb(per, 'lowerarm_' + s)
+        fa = (per.arm.matrix_world.to_3x3() @ (lb.matrix.to_3x3() @ Vector((0, 1, 0)))).normalized()
+        hand_aim(per, s, fa + fwd * 0.08 - side * 0.04)            # wrist continues the forearm, a hair forward
+        upd()
+        for b in ('clavicle_', 'upperarm_', 'lowerarm_', 'hand_'):
+            out += list(pb(per, b + s).rotation_euler)
+    for p in per.arm.pose.bones:
+        m, r, l = keep[p.name]; p.rotation_euler = r; p.location = l
+    upd()
+    per.arm['relax_arm'] = out
+    return out
 
 
 # ------------------------------------------------------------------ analytic IK
@@ -78,8 +115,8 @@ def aim_bone(per, bone, target_arm):
     R = cur.rotation_difference(want).to_matrix()
     p.matrix = Matrix.Translation(M.translation) @ (R @ M.to_3x3()).to_4x4()
     upd()
-    if p.rotation_mode == 'XYZ':
-        p.rotation_euler = p.rotation_euler.to_matrix().to_euler('XYZ', old)
+    if p.rotation_mode in ('XYZ', 'XZY', 'YXZ', 'YZX', 'ZXY', 'ZYX'):
+        p.rotation_euler = p.rotation_euler.to_matrix().to_euler(p.rotation_mode, old)
 
 
 def two_bone(per, upper, lower, end, target_world, pole_world, soft=False):
@@ -156,7 +193,7 @@ def foot_to(per, side, target_world, pole_world=None, frame=None):
 def matrices_to_euler(per, bones):
     """after aim/two_bone (which set pose matrices) make sure the euler values are stored (for keying)"""
     for b in bones:
-        p = pb(per, b); p.rotation_mode = 'XYZ'
+        p = pb(per, b)
 
 
 def palm_to(per, side, dir_world, frame=None, amount=1.0):
@@ -176,7 +213,7 @@ def palm_to(per, side, dir_world, frame=None, amount=1.0):
     ang = math.atan2(a.dot(n_p.cross(d_p)), n_p.dot(d_p)) * amount
     old = lb.rotation_euler.copy()
     R = old.to_matrix() @ Matrix.Rotation(ang, 3, 'Y')
-    lb.rotation_euler = R.to_euler('XYZ', old)
+    lb.rotation_euler = R.to_euler(lb.rotation_mode, old)
     if frame is not None:
         lb.keyframe_insert('rotation_euler', frame=frame)
 
@@ -190,6 +227,6 @@ def hand_aim(per, side, dir_world, w=1.0, frame=None):
     aim_bone(per, 'hand_' + side, tip)
     if w < 1.0:
         q = old.to_quaternion().slerp(hb.rotation_euler.to_quaternion(), max(0.0, w))
-        hb.rotation_euler = q.to_euler('XYZ', old)
+        hb.rotation_euler = q.to_euler(hb.rotation_mode, old)
     if frame is not None:
         hb.keyframe_insert('rotation_euler', frame=frame)

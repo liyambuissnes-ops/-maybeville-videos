@@ -221,7 +221,7 @@ def _curve(keys, u):
 
 
 # one gait cycle per leg, u=0 heel strike (leg forward) ... 0.6 toe off ... 1.0 next heel strike
-_KNEE = [(0.0, 4), (0.1, 16), (0.25, 8), (0.38, 7), (0.5, 20), (0.62, 38), (0.75, 58), (0.87, 28), (0.96, 6), (1.0, 4)]
+_KNEE = [(0.0, 9), (0.1, 21), (0.25, 13), (0.38, 11), (0.5, 22), (0.62, 40), (0.75, 60), (0.87, 30), (0.96, 10), (1.0, 9)]
 _FOOT = [(0.0, 14), (0.09, 0), (0.3, 0), (0.48, -14), (0.6, -22), (0.68, -10), (0.8, 2), (0.92, 8), (1.0, 14)]
 
 
@@ -247,7 +247,7 @@ def walk(per, f0, f1, path, speed=None, amp=15.0, arms=1.0, step=1, settle=8, fa
     T = max(0.75, min(T, 1.5))
     z0 = per.arm.location.z
     dur = (f1 - f0) / FPS
-    k_bob = 0.022 * (Lg / 0.85)
+    k_bob = 0.028 * (Lg / 0.85); sink = 0.014 * (Lg / 0.85)          # hips ride a touch lower: knees never lock straight
     for f in range(f0, f1 + 1, step):
         t = (f - f0) / FPS
         ramp = ss(0, 0.4, t) * (1 - ss(dur - 0.4, dur, t))
@@ -260,7 +260,7 @@ def walk(per, f0, f1, path, speed=None, amp=15.0, arms=1.0, step=1, settle=8, fa
         u_l = t / T; u_r = u_l + 0.5
         # pelvis: lowest just after each heel strike (u=0.08 / 0.58), highest at passing (0.33 / 0.83)
         bob = -k_bob * g * (0.5 + 0.5 * math.cos(4 * math.pi * (u_l - 0.08)))
-        _root_key(per, f, loc=(p.x, p.y, z0 + bob), yaw=yaw if face_dir else None)
+        _root_key(per, f, loc=(p.x, p.y, z0 + bob - sink * g), yaw=yaw if face_dir else None)
         th_l = _thigh(u_l, A); th_r = _thigh(u_r, A)
         for side, u, th in (('l', u_l, th_l), ('r', u_r, th_r)):
             PO.setr(per, 'thigh_' + side, x=th, z=(5.0 if side == 'l' else -5.0) * g, frame=f)   # feet on two tracks, not one line
@@ -268,7 +268,7 @@ def walk(per, f0, f1, path, speed=None, amp=15.0, arms=1.0, step=1, settle=8, fa
             PO.setr(per, 'foot_' + side, x=g * _curve(_FOOT, u), frame=f)
             # arm swings opposite its own leg (left arm back when left leg forward), elbow bends on the forward swing
             sw = -th * 1.45 * arms
-            PO.setr(per, 'upperarm_' + side, x=sw + 3, z=-12 if side == 'l' else 12, frame=f)
+            PO.setr(per, 'upperarm_' + side, x=sw + 3, frame=f)          # side angle stays the natural rest one (no flaring)
             PO.setr(per, 'lowerarm_' + side, x=16 + g * arms * (8 + 22 * max(0.0, sw / max(amp, 1e-6))), frame=f)
         tw = math.cos(2 * math.pi * u_l)                                  # +1 when left leg is forward
         PO.setr(per, 'pelvis', z=-4 * g * tw, y=1.5 * g * math.sin(2 * math.pi * u_l), frame=f)
@@ -1672,7 +1672,7 @@ def arm_life(per, f0, f1, gain=1.0, seed=0):
             if ang > 1e-4:
                 ax = Vector((0, 1, 0)).cross(dl).normalized()
                 R = r['ha'].to_matrix() @ Matrix.Rotation(ang, 3, ax)
-                hb.rotation_euler = R.to_euler('XYZ', r['ha'])
+                hb.rotation_euler = R.to_euler(hb.rotation_mode, r['ha'])
             else:
                 hb.rotation_euler = r['ha']
             hb.keyframe_insert('rotation_euler', frame=f)
