@@ -1,0 +1,8 @@
+{
+  "captions": [
+    {"text": "every saturday, just you two.", "start": 1, "end": 58},
+    {"text": "and she never let you win.", "start": 63, "end": 120}
+  ],
+  "label": {"title": "RACES SHE WON", "counts": [[1, "41"], [62, "42"]], "sub": "SHE'S 7"},
+  "brand": "MAYBEVILLE"
+}
