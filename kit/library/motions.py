@@ -750,7 +750,7 @@ def jump(per, f0, height=0.22):
     _crouch(per, c, base, 50, 92)
     PO.setr(per, 'spine_01', x=22, frame=c); PO.setr(per, 'spine_02', x=8, frame=c); PO.setr(per, 'Head', x=-10, frame=c)
     _arms_to(per, c, lambda sh, up, fw, sd, al: (sh - up * al * 0.72 - fw * al * 0.55 + sd * 0.06, sh + sd * 0.25 - fw * 0.1), 0.4)
-    t = c + 5                                                          # take-off: legs straight, toes pointed
+    t = c + 6                                                          # take-off: legs straight, toes pointed
     _crouch(per, t, base, 4, 6, foot=30, lift=0.06)
     PO.setr(per, 'spine_01', x=2, frame=t); PO.setr(per, 'spine_02', x=-4, frame=t)
     _arms_to(per, t, lambda sh, up, fw, sd, al: (sh + up * al * 0.55 + fw * al * 0.55 + sd * al * 0.15, sh + sd * 0.4 - up * 0.1), 0.1)

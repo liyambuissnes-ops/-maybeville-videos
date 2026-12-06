@@ -147,7 +147,7 @@ elif CLIP == 'photo':
     cam = ((0.6, -1.8, 1.3), (0, 0.3, 1.15), 35)
 elif CLIP == 'pickup':
     k = kid((0, 0.3, 0)); toy = PR.toys('toy', (0.12, 0.05, 0), 0, which=('bear',)); MO.crouch(k, 4, dur=10, hold=14, up=True)
-    MO.pick_up(k, 'r', toy, 14, (0.05, 0.08, 0.6), dur=10, carry=16, release=False)
+    MO.pick_up(k, 'r', toy, 14, (0.05, 0.08, 0.6), dur=10, carry=22, release=False)
     cam = ((0.5, -1.8, 0.8), (0, 0.2, 0.55), 35)
 elif CLIP == 'controller':
     k = kid((0, 0.95, 0), yaw=0); ct = PR.controller('ct', (0, 0.8, 0.6), 0, col='#ececec'); MO.sit_chair(k, -3, (0, 1.12, 0.45), yaw=0, dur=2)
