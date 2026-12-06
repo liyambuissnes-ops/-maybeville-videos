@@ -55,7 +55,7 @@ def curl(per, side, amount=1.0, thumb=None, frame=None):
 def relax(per, frame=None):
     """natural standing rest, matched to the reference reels: arms hang straight down CLOSE to the body with only a
     soft elbow, palms face the thighs, the wrist continues the line of the forearm (no tray-hands), fingers loosely
-    curled. Left/right differ a touch so it never looks mirrored. The arm values are solved once in the rest pose
+    curled. Left and right are exactly symmetric. The arm values are solved once in the rest pose
     (forearm twist so the palm faces the leg, wrist aimed down the arm) and cached on the armature."""
     cache = per.arm.get('relax_arm')
     if cache is None:
@@ -78,7 +78,7 @@ def _solve_relax(per):
     upd()
     out = []
     M = per.arm.matrix_world.to_3x3()
-    for s, sx, ux, el in (('l', 1, 3.0, 13.0), ('r', -1, 2.0, 10.0)):
+    for s, sx, ux, el in (('l', 1, 2.5, 11.5), ('r', -1, 2.5, 11.5)):   # Dec 6: exactly symmetric (Liyams)
         side = M @ Vector((sx, 0, 0)); fwd = M @ Vector((0, -1, 0))
         setr(per, 'clavicle_' + s, 0, 0, 0)
         setr(per, 'upperarm_' + s, ux, 0, -sx * 22)
