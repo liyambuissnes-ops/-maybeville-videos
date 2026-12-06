@@ -322,28 +322,41 @@ TALK = ('talk_a', 'talk_e', 'talk_o', 'talk_a', 'talk_m', 'talk_e')
 
 
 def talk_gestures(per, f0, f1, seed=0, main='r'):
-    """hands talk too: every second or so a forearm comes up (palm opening up), makes a small beat, drops back.
-    Mostly the main hand, sometimes the other, sometimes both. Arms never sit dead while someone speaks."""
-    rnd = random.Random(seed + 7)
-    f = f0 + rnd.randint(2, 8)
-    while f + 30 < f1:
-        r = rnd.random()
-        sides = [main] if r < 0.55 else ([('l' if main == 'r' else 'r')] if r < 0.8 else ['l', 'r'])
-        big = rnd.uniform(0.88, 1.08)
+    """hands talk too, steered every frame: a hand (sometimes both) comes forward to chest height, palm opening UP
+    towards the listener, fingers pointing forward, makes small beats on the words, then drifts back down.
+    Gestures follow each other with short rests, so the arms are never dead while someone speaks."""
+    sc = bpy.context.scene; rnd = random.Random(seed + 7)
+    other = 'l' if main == 'r' else 'r'
+    gs = []; f = f0 + rnd.randint(1, 4)
+    while f + 18 < f1:
+        r = rnd.random(); sides = [main] if r < 0.5 else ([other] if r < 0.75 else [main, other])
+        ln = rnd.randint(18, 28); gs.append((f, min(f + ln, f1 - 2), sides, rnd.uniform(0.85, 1.1), rnd.uniform(0, 6.28)))
+        f += ln + rnd.randint(2, 8)
+    sc.frame_set(f0); PO.upd()
+    H0 = {s: per.arm.matrix_world @ PO.pb(per, 'hand_' + s).head for s in ('l', 'r')}
+    E0 = {s: per.arm.matrix_world @ PO.pb(per, 'lowerarm_' + s).head for s in ('l', 'r')}
+    S0 = {s: per.arm.matrix_world @ PO.pb(per, 'upperarm_' + s).head for s in ('l', 'r')}
+    Prest = {s: E0[s] + (E0[s] - (S0[s] + H0[s]) * 0.5).normalized() * 0.5 for s in ('l', 'r')}   # keeps the rest elbow
+    PO.key(per, ARM_BONES, f0)
+    for f in range(f0 + 1, f1 + 1):
+        sc.frame_set(f); PO.upd()
+        for s in ('l', 'r'):
+            fwd, sd, upv = _frame(per, s)
+            w, beat, big = 0.0, 0.0, 1.0
+            for (a, b, sides, sz, ph) in gs:
+                if s in sides and a <= f <= b + 8:
+                    w = max(w, ss(a, a + 7, f) * (1 - ss(b, b + 8, f)))
+                    beat = 0.5 + 0.5 * math.sin(2 * math.pi * (f - a) / 9.0 + ph); big = sz
+            S = per.arm.matrix_world @ PO.pb(per, 'upperarm_' + s).head; L = _arm_len(per, s)
+            G = S + fwd * (0.5 * big) * L - sd * 0.12 * L - upv * (0.25 - 0.05 * beat) * L + sd * 0.03 * L * beat
+            PO.hand_to(per, s, H0[s].lerp(G, w), pole_world=Prest[s].lerp(S + sd * 0.35 - upv * 0.6, w), frame=f, shoulder=w > 0.01)
+            if w > 0.02:
+                PO.palm_to(per, s, upv * 0.75 - sd * 0.45 + fwd * 0.2, frame=f, amount=w)
+                PO.hand_aim(per, s, fwd * 0.85 + sd * 0.25 - upv * 0.1 * beat, w=w * 0.9, frame=f)
+    for (a, b, sides, sz, ph) in gs:
         for s in sides:
-            sx = 1 if s == 'l' else -1
-            PO.key(per, ['upperarm_' + s, 'lowerarm_' + s, 'hand_' + s], f)
-            PO.setr(per, 'upperarm_' + s, x=44 * big, z=-sx * 32, frame=f + 8)
-            PO.setr(per, 'lowerarm_' + s, x=96 * big, z=-sx * 4, frame=f + 8)
-            PO.setr(per, 'hand_' + s, x=-18, z=sx * 8, frame=f + 8); PO.curl(per, s, 0.15, 0.1, frame=f + 8)
-            PO.setr(per, 'lowerarm_' + s, x=84 * big, z=sx * 2, frame=f + 14)          # the beat on the word
-            PO.setr(per, 'hand_' + s, x=-8, z=sx * 4, frame=f + 14)
-            PO.setr(per, 'lowerarm_' + s, x=90 * big, z=-sx * 2, frame=f + 19)
-            hold = rnd.randint(0, 6)
-            PO.key(per, ['upperarm_' + s, 'lowerarm_' + s, 'hand_' + s], f + 21 + hold)
-            rest(per, f + 32 + hold, ['upperarm_' + s, 'lowerarm_' + s, 'hand_' + s])
-            PO.relax(per); PO.curl(per, s, 0.34, 0.25, frame=f + 32 + hold)
-        f += 32 + rnd.randint(4, 12)
+            PO.curl(per, s, 0.34, 0.25, frame=a); PO.curl(per, s, 0.12, 0.05, frame=a + 6)
+            PO.curl(per, s, 0.18, 0.08, frame=b); PO.curl(per, s, 0.34, 0.25, frame=b + 8)
 
 
 def talk(per, f0, f1, seed=0, end='soft', nod=True, rate=3.5, hands=False):
