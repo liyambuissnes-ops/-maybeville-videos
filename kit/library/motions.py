@@ -375,7 +375,7 @@ def sit_chair(per, f0, seat_world, yaw=None, dur=18):
     fwd = Vector((math.sin(math.radians(yaw)), -math.cos(math.radians(yaw)), 0))
     seat = Vector(seat_world)
     end = seat - fwd * 0.02 + Vector((0, 0, -hip + 0.03))
-    rest(per, f0, LEG_BONES + SPINE)
+    rest(per, f0, LEG_BONES + SPINE + ARM_BONES)
     _root_key(per, f0, loc=p0, yaw=yaw)
     mid = f0 + dur // 2
     _root_key(per, mid, loc=p0.lerp(end, 0.55) + Vector((0, 0, 0.02)))
@@ -387,8 +387,11 @@ def sit_chair(per, f0, seat_world, yaw=None, dur=18):
         PO.setr(per, 'thigh_' + s, x=88, z=sx * 4, frame=f0 + dur); PO.setr(per, 'calf_' + s, x=88, frame=f0 + dur)
         PO.setr(per, 'foot_' + s, x=-4, frame=f0 + dur)
     PO.setr(per, 'spine_01', x=-3, frame=f0 + dur); PO.setr(per, 'spine_02', x=2, frame=f0 + dur)
-    for s in ('l', 'r'):
-        PO.setr(per, 'upperarm_' + s, x=24, frame=f0 + dur); PO.setr(per, 'lowerarm_' + s, x=40, frame=f0 + dur)
+    bpy.context.scene.frame_set(f0 + dur); PO.upd()                 # hands come to rest ON the thighs
+    for s, sx in (('l', 1), ('r', -1)):
+        kn = a.matrix_world @ PO.pb(per, 'calf_' + s).head; hp = a.matrix_world @ PO.pb(per, 'thigh_' + s).head
+        tgt = hp.lerp(kn, 0.62) + Vector((0, 0, 0.07)) + (a.matrix_world.to_3x3() @ Vector((-sx * 0.02, 0, 0)))
+        PO.hand_to(per, s, tgt, frame=f0 + dur); PO.setr(per, 'hand_' + s, x=18, frame=f0 + dur); PO.curl(per, s, 0.4, frame=f0 + dur)
 
 
 def sit_floor(per, f0, spot_world, yaw=0, dur=24, style='knees'):
@@ -420,9 +423,10 @@ def stand_up(per, f0, stand_world, dur=18):
     rest(per, f0 + dur, LEG_BONES + SPINE)
 
 
-def lean_over(per, f0, amount=1.0, dur=16, hold=24, back=True):
-    """lean over a crib / table / bed: bend at the hips and spine, head looks down"""
-    rest(per, f0, SPINE + LEG_BONES)
+def lean_over(per, f0, amount=1.0, dur=16, hold=24, back=True, hands=True):
+    """lean over a crib / table / bed: bend at the hips and spine, head looks down
+    hands=True: arms come forward with soft elbows as if resting on the rail (no dead dangling arms)"""
+    rest(per, f0, SPINE + LEG_BONES + (ARM_BONES if hands else []))
     k = amount
     f = f0 + dur
     PO.setr(per, 'pelvis', x=18 * k, frame=f)
@@ -430,10 +434,15 @@ def lean_over(per, f0, amount=1.0, dur=16, hold=24, back=True):
         PO.setr(per, 'thigh_' + s, x=18 * k, frame=f); PO.setr(per, 'calf_' + s, x=4 * k, frame=f)   # legs stay under the body (pelvis tilt swings them back)
     PO.setr(per, 'spine_01', x=12 * k, frame=f); PO.setr(per, 'spine_02', x=12 * k, frame=f); PO.setr(per, 'spine_03', x=8 * k, frame=f)
     PO.setr(per, 'neck_01', x=2 * k, frame=f); PO.setr(per, 'Head', x=-4 * k, frame=f)   # Dec 4: head stays up (was hanging)
+    if hands:
+        for s, sx in (('l', 1), ('r', -1)):
+            PO.setr(per, 'clavicle_' + s, x=4, z=-sx * 5, frame=f)
+            PO.setr(per, 'upperarm_' + s, x=30 * k, z=-sx * 26, frame=f); PO.setr(per, 'lowerarm_' + s, x=42, frame=f)
+            PO.setr(per, 'hand_' + s, x=-14, frame=f); PO.curl(per, s, 0.45, frame=f)
     if hold:
-        PO.key(per, SPINE + LEG_BONES, f + hold)
+        PO.key(per, SPINE + LEG_BONES + (ARM_BONES if hands else []), f + hold)
         if back:
-            rest(per, f + hold + dur, SPINE + LEG_BONES)
+            rest(per, f + hold + dur, SPINE + LEG_BONES + (ARM_BONES if hands else []))
 
 
 def carry(adult, child, f0, f1=None, cradle=True, step=2, look_down=True):
@@ -774,9 +783,10 @@ def take_photo(per, f0, phone, dur=16, hold=30, shots=3):
     fwd, side = A3 @ Vector((0, -1, 0)), A3 @ Vector((1, 0, 0))
     p = hw + fwd * 0.32 - Vector((0, 0, 0.08))
     PO.key(per, ARM_BONES, f0)
+    hr = per.arm.matrix_world @ PO.pb(per, 'hand_r').head          # phone starts IN the hand (never floating)
+    phone.matrix_world = Matrix.Translation(hr + fwd * 0.04 - Vector((0, 0, 0.05))) @ (A3 @ Matrix.Rotation(math.pi, 3, 'Z')).to_4x4()
+    _hold(phone, per, 'hand_r', max(1, f0 - 6))
     PO.hand_to(per, 'r', p - side * 0.05, frame=f0 + dur); PO.hand_to(per, 'l', p + side * 0.05, frame=f0 + dur)
-    phone.matrix_world = Matrix.Translation(p) @ (A3 @ Matrix.Rotation(math.pi, 3, 'Z')).to_4x4()
-    _hold(phone, per, 'hand_r', f0 + dur)
     for k in range(shots):
         fk = f0 + dur + 8 + k * 9
         PO.setr(per, 'thumb_02_r', x=50, frame=fk); PO.setr(per, 'thumb_02_r', x=15, frame=fk + 4)
@@ -824,7 +834,8 @@ def kiss_forehead(adult, kid, f0, dur=16, hold=20):
 
 def tuck_blanket(per, f0, blanket, bed_top_world, dur=40, pull=(0, 1, 0)):
     """lean over the bed, both hands pull the blanket up towards the pillow and smooth it"""
-    lean_over(per, f0, amount=1.3, dur=12, hold=dur - 10, back=True)
+    rest(per, f0, ARM_BONES)                                    # arms start relaxed, not stuck out
+    lean_over(per, f0, amount=1.3, dur=12, hold=dur - 10, back=True, hands=False)
     bpy.context.scene.frame_set(f0 + 12); PO.upd()
     A3 = per.arm.matrix_world.to_3x3()
     fwd, side = A3 @ Vector((0, -1, 0)), A3 @ Vector((1, 0, 0))
@@ -1274,7 +1285,7 @@ def piggyback(adult, kid, f0, f1=None, step=2):
     kid.arm.parent = A; kid.arm.parent_type = 'BONE'; kid.arm.parent_bone = 'spine_02'
     PO.upd(); kid.arm.matrix_world = M; PO.upd()
     for s, sx in (('l', 1), ('r', -1)):
-        PO.setr(kid, 'thigh_' + s, x=58, z=sx * 58, frame=f0); PO.setr(kid, 'calf_' + s, x=80, frame=f0)   # knees round the waist, not through it
+        PO.setr(kid, 'thigh_' + s, x=30, z=sx * 44, frame=f0); PO.setr(kid, 'calf_' + s, x=95, frame=f0)   # knees round the waist, not through it
     PO.setr(kid, 'spine_01', x=10, frame=f0); PO.setr(kid, 'Head', y=-14, x=6, frame=f0)
     bpy.context.scene.frame_set(f0); PO.upd()
     neck = A.matrix_world @ PO.pb(adult, 'neck_01').head
