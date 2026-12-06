@@ -26,7 +26,7 @@ who = {
     'fair': ('dad', 'man', 'short', 'tartan_shirt', dict(bottom='#3d5578'), 'booth_mid'),
 }[name]
 if who[5]:
-    p = PP.build_person(who[0], who[1], who[2], who[3], colors=who[4], beard='#5a3a26' if who[0] == 'dad' else None,
+    p = PP.build_person(who[0], who[1], who[2], who[3], colors=who[4], beard='hair' if who[0] == 'dad' else None,
                         hair_col='#cfc9bf' if who[1].startswith('grand') else '#3b2a20', loc=A[who[5]], yaw_deg=0)
     PO.relax(p)
 loc, look, lens = st['cam']

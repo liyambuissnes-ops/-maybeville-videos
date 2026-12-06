@@ -557,7 +557,7 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
     # so hair / ears / glasses are built in unit space and follow the egg shape.
     ha, hb, hc = head_dims(kind)
     centre = J['NT'] + Vector((0, -0.006, hc * 0.6))
-    base = F.paint_base(skin, beard=beard, stubble=stubble, freckles=freckles, wrinkles=wrinkles)
+    base = F.paint_base(skin, beard=beard if stubble else None, stubble=stubble, freckles=freckles, wrinkles=wrinkles)   # real beard is modelled below
     fmat, per.face = F.face_material(name + '_face', base)
     F.set_expr(per.face, expr)
     hm = HR.sphere_uv_mesh(name + '_head', 1.0, 12, 8)     # LOW-POLY: rough faceted outline like tinyplanetlab
@@ -577,6 +577,9 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
     if hair:
         for h in HR.build(hair, name, 1.0, hair_col, c):
             _link(h, coll); h.parent = head; per.parts.append(h)
+    if beard and not stubble:
+        for bd in HR.beard(name + '_beard', (hair_col if beard in (True, 'hair') else beard), c.get('beard_style', 'full')):
+            _link(bd, coll); bd.parent = head; per.parts.append(bd)
     if False and glasses:   # moved to wear.py (round frames + bridge + arms)
         gm = MT.solid('#3a2b22', 0.4)
         for sx in (-1, 1):

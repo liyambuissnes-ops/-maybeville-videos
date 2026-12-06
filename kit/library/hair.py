@@ -298,3 +298,42 @@ def _spike(name, rr, ln, m, base, d):
     ob = bpy.data.objects.new(name, me); ob.location = base - d * rr * 0.4
     ob.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
     return ob
+
+
+def beard(name, colour, style='full'):
+    """MODELLED short beard (Dec 6, replaces the painted blob). Crisp shells in head unit space:
+    jaw beard = everything BELOW a smooth line that wraps ear to ear (sideburns rise to meet the hairline at the ear),
+    mustache = a short flattened tapered bar over the mouth. style 'full' | 'chin' | 'mustache'"""
+    m = hair_mat(colour)
+    out = []
+    if style in ('full', 'chin'):
+        pts = [(0, -32), (12, -31), (26, -25), (46, -14), (68, -3), (82, 6), (92, 10), (97, 9), (104, -90)] if style == 'full' else \
+              [(0, -32), (12, -31), (28, -25), (46, -19), (58, -90)]
+        line = _thr(pts)
+        me = sphere_uv_mesh(name, 1.035, 64, 40, thr=lambda lo: -line(lo))      # build "above" the mirrored line ...
+        for v in me.vertices:
+            v.co.z = -v.co.z                                                     # ... then mirror: keeps everything below it
+        me.flip_normals()
+        shape_mesh(me)
+        for p in me.polygons:
+            p.use_smooth = True
+        out.append(_ob(name, me, m, solid=0.05))
+    # mustache: tapered bar following the face just above the mouth
+    bm = bmesh.new(); n = 14; rows = []
+    for i in range(n + 1):
+        lo = -17 + 34 * i / n; u = abs(lo) / 17.0
+        th = 4.4 * (1 - 0.5 * u ** 1.6)                                         # thick in the middle, tapering ends
+        la = -13.0 - 2.5 * u ** 2                                                # ends droop a touch
+        ring = []
+        for la_, k in ((la + th * 0.55, 1.02), (la - th * 0.45, 1.02), (la - th * 0.5, 1.085), (la + th * 0.35, 1.095)):
+            L, A = math.radians(lo), math.radians(la_)
+            ring.append(bm.verts.new(Vector((math.sin(L) * math.cos(A), -math.cos(L) * math.cos(A), math.sin(A))) * k))
+        rows.append(ring)
+    for a, b in zip(rows, rows[1:]):
+        for j in range(4):
+            bm.faces.new((a[j], a[(j + 1) % 4], b[(j + 1) % 4], b[j]))
+    bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mm = bpy.data.meshes.new(name + '_must'); bm.to_mesh(mm); bm.free(); shape_mesh(mm)
+    out.append(_ob(name + '_must', mm, m))
+    return out

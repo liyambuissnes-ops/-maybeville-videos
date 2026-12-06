@@ -20,7 +20,7 @@ NF = 60
 
 
 def dad(loc=(0, 0, 0), yaw=0, name='dad'):
-    p = PP.build_person(name, 'man', 'short', 'tartan_shirt', colors=dict(bottom='#3d5578'), beard='#5a3a26', loc=loc, yaw_deg=yaw)
+    p = PP.build_person(name, 'man', 'short', 'tartan_shirt', colors=dict(bottom='#3d5578'), beard='hair', loc=loc, yaw_deg=yaw)
     PO.relax(p); return p
 
 
