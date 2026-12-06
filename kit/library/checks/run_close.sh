@@ -2,7 +2,7 @@
 # small-moves close-up review: follow camera pulled in on each gesture -> out/motions_close.mp4 + sheet
 cd "$(dirname "$0")/.." || exit 1
 B="/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"
-CLIPS="wave:60:sister point:60:sister clap:60:sister shrug:100:dad highfive:60:- peek:60:sister cry:60:sister laugh:60:sister talk:60:mom"
+CLIPS="wave:60:sister point:60:sister clap:60:sister shrug:100:dad highfive:60:- peek:60:sister cry:60:sister laugh:60:mom talk:60:mom"
 rm -rf out/motions; OFF=0; SHEET=""
 for c in $CLIPS; do
   n=$(echo $c | cut -d: -f1); nf=$(echo $c | cut -d: -f2); who=$(echo $c | cut -d: -f3)
