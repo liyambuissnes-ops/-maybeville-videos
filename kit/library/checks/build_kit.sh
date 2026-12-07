@@ -16,5 +16,8 @@ save _people -P checks/lineup.py
 for c in $CLIPS; do save "$c" -P checks/motion_clip.py -- $c 0; done
 for r in $ROOMS; do for t in day night; do save "room_${r}_$t" -P checks/match_$r.py -- $t; done; done
 for g in $PROPS; do save "props_$g" -P checks/props_sheet.py -- $g; done
+save holding -P checks/hold_twist.py -- x.png hold      # Dec 6: props in hands (hand_prop sockets + grips)
+save twist -P checks/hold_twist.py -- x.png twist       # Dec 6: palm down / in / up with the twist bones
+save controller_5s -P ../scene_controller_5s.py
 NAMES=$(echo $NAMES | sed 's/_people//')
 "$B" -b --factory-startup -P checks/join_kit.py -- "$1" "$P" $NAMES 2>&1 | grep -E "^KIT|Error|Traceback"

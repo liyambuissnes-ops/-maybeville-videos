@@ -272,11 +272,67 @@ def _armature(name, kind, J):
         B('calf_' + s, J['K' + s], J['A' + s], 'thigh_' + s, roll=BACK, connect=True)
         B('foot_' + s, J['A' + s], J['B' + s], 'calf_' + s, roll=UP, connect=True)
         B('ball_' + s, J['B' + s], J['Toe' + s], 'foot_' + s, roll=UP, connect=True)
+        # Dec 6 (Liyams: "limbs able to twist and turn for my other ai"): Unreal-style TWIST bones. They are children
+        # of the limb, so a tool that never touches them still gets a normal limb; in Blender a driver spreads the twist
+        # along the limb (no candy-wrapper wrists / shoulders). deform is switched on after skinning (_twist_split).
+        S, E, Wr = J['S' + s], J['E' + s], J['Wr' + s]
+        B('upperarm_twist_01_' + s, S, S.lerp(E, 0.5), 'upperarm_' + s, deform=False)
+        B('lowerarm_twist_01_' + s, E.lerp(Wr, 0.5), Wr, 'lowerarm_' + s, deform=False)
+        B('thigh_twist_01_' + s, J['H' + s], J['H' + s].lerp(J['K' + s], 0.5), 'thigh_' + s, deform=False)
+        # PROP SOCKET: where a held thing sits (centre of a closed grip, just off the palm). Y = handle axis (across
+        # the knuckles, toward the thumb), Z = out of the palm. Parent any prop here and it is in the hand.
+        hp = Wr + d * pl * 0.6 + p * 0.036 * hs - t * 0.004 * hs
+        B('hand_prop_' + s, hp, hp + t * 0.05 * hs, 'hand_' + s, roll=p, deform=False)
     bpy.ops.object.mode_set(mode='OBJECT')
     for pb in arm.pose.bones:
         # Dec 6: limbs twist FIRST, then bend (YXZ): a palm / knee twist can never swing the bent limb sideways
         pb.rotation_mode = 'YXZ' if pb.name.split('_')[0] in ('upperarm', 'lowerarm', 'hand', 'thigh', 'calf') else 'XYZ'
+    for tw, src, k in TWIST_DRIVE:
+        for s in ('l', 'r'):
+            fc = arm.pose.bones[tw + s].driver_add('rotation_euler', 1); dr = fc.driver
+            # swing-twist read of the source bone's local rotation = its pure roll around its length. (Reading the
+            # euler Y flickered when an arm is raised high - YXZ gimbal, highfive check Dec 6.)
+            dr.type = 'SCRIPTED'; v = dr.variables.new(); v.name = 'tw'; v.type = 'TRANSFORMS'
+            v.targets[0].id = arm; v.targets[0].bone_target = src + s
+            v.targets[0].transform_type = 'ROT_Y'; v.targets[0].rotation_mode = 'SWING_TWIST_Y'
+            v.targets[0].transform_space = 'LOCAL_SPACE'
+            dr.expression = f'tw*{k}'                    # simple expression: runs without "Allow Execution"
     return arm
+
+
+# twist bone, the bone whose Y (twist) it follows, how much.  upper arm / thigh: the shoulder / hip half UNDOES half
+# the limb twist (skin there stays put), forearm: the wrist half follows half of the hand's twist (real forearm roll).
+TWIST_DRIVE = (('upperarm_twist_01_', 'upperarm_', -0.5), ('lowerarm_twist_01_', 'hand_', 0.5), ('thigh_twist_01_', 'thigh_', -0.5))
+# weight ramp along the PARENT bone (t 0 = head, 1 = tail): share of the parent's weight given to the twist bone
+TWIST_RAMP = {'upperarm_twist_01_': ('upperarm_', lambda t: 1 - _smooth(0.05, 0.75, t)),
+              'lowerarm_twist_01_': ('lowerarm_', lambda t: _smooth(0.2, 0.95, t)),
+              'thigh_twist_01_': ('thigh_', lambda t: 1 - _smooth(0.05, 0.75, t))}
+
+
+def _smooth(a, b, x):
+    x = np.clip((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
+
+
+def _twist_split(body, arm):
+    """move part of each limb's skin weight onto its twist bone (ramped along the limb), then make them deform"""
+    P = np.array([v.co[:] for v in body.data.vertices])
+    for tw, (par, ramp) in TWIST_RAMP.items():
+        for s in ('l', 'r'):
+            g = body.vertex_groups.get(par + s)
+            if g is None:
+                continue
+            b = arm.data.bones[par + s]
+            _, t = _seg_dist(P, np.array(b.head_local[:]), np.array(b.tail_local[:]))
+            f = ramp(t)
+            gt = body.vertex_groups.get(tw + s) or body.vertex_groups.new(name=tw + s)
+            for v in body.data.vertices:
+                for gg in v.groups:
+                    if gg.group == g.index and gg.weight > 0:
+                        w = gg.weight; k = float(f[v.index])
+                        if k > 0.001:
+                            g.add([v.index], w * (1 - k), 'REPLACE'); gt.add([v.index], w * k, 'REPLACE')
+                        break
+            arm.data.bones[tw + s].use_deform = True
 
 
 # ------------------------------------------------------------------ weights (distance to bone segments)
@@ -454,6 +510,7 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
     else:
         am = body.modifiers.new('rig', 'ARMATURE'); am.object = arm
         body.parent = arm
+    _twist_split(body, arm)                               # Dec 6: twist bones take their share (garments copy these)
     am.use_deform_preserve_volume = True                  # joints keep their thickness when they bend
     print('SKIN', 'heat' if heat else 'distance')
     dims = tuple(body.dimensions)
@@ -731,7 +788,7 @@ def build_person(name='dad', kind='man', hair='short', outfit='tartan_shirt', sk
         ring((waist[0] + waist[1]) * 0.5 + TOP_OFF * 1.6, 0.012 * sc_, bmat, 'spine_01', Vector((0, 0, waist_z + 0.012)), sy=waist[1] / waist[0], h=1.6)
         for s_ in ('l', 'r'):
             ax_ = (J['Wr' + s_] - J['E' + s_]).normalized()
-            ring(ar[2] * 1.02 + TOP_OFF * 1.4, 0.009 * sc_, bmat, 'lowerarm_' + s_, J['Wr' + s_] - ax_ * 0.022, axis=ax_, h=1.8)
+            ring(ar[2] * 1.02 + TOP_OFF * 1.4, 0.009 * sc_, bmat, 'lowerarm_twist_01_' + s_, J['Wr' + s_] - ax_ * 0.022, axis=ax_, h=1.8)
     if c.get('belt'):   # contrast waistband (mom's red band in the 'text you back' reel)
         ring((waist[0] + waist[1]) * 0.5 + TOP_OFF * 2.2, 0.016 * sc_, MT.solid(c['belt'], FAB_R, FAB_SHEEN), 'spine_01', Vector((0, 0, waist_z + 0.01)), sy=waist[1] / waist[0], h=1.3)
     if 'cardigan' in ex:   # button placket: darker strip down the front

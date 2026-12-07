@@ -862,6 +862,87 @@ def _hold(obj, per, bone, f_on, f_off=None):
     return con
 
 
+def _local_bbox(obj):
+    """bounding box of obj + all its mesh children, in obj's own space"""
+    inv = obj.matrix_world.inverted(); pts = []
+    for o in [obj] + list(obj.children_recursive):
+        if o.type == 'MESH':
+            M = inv @ o.matrix_world
+            pts += [M @ Vector(c) for c in o.bound_box]
+    if not pts:
+        return Vector((0, 0, 0)), Vector((0, 0, 0))
+    return Vector([min(p[i] for p in pts) for i in range(3)]), Vector([max(p[i] for p in pts) for i in range(3)])
+
+
+# how a prop sits in the hand_prop socket, in HAND terms: F = along the fingers, T = toward the thumb (the handle axis
+# through a closed fist), P = out of the palm. map = where the prop's own X, Y, Z axes go ('-' = reversed).
+# The two hands are mirror images, so on one side a symmetric prop axis ('free') is turned the other way to keep a
+# proper rotation (never a mirrored prop). at = grip point along the prop's 'along' axis (0 = min end, 1 = max end).
+# palm: slide the prop until it touches the palm (mugs / bottles / phones never sink into the hand or float off it).
+HOLD_STYLES = {
+    'upright': dict(map=('F', '-P', 'T'), free='Y', along='Z', at=0.45, grip='cup', palm=True),     # mug / glass / jar
+    'bottle':  dict(map=('F', '-P', 'T'), free='Y', along='Z', at=0.35, grip='power', palm=True),   # bottle, can, torch
+    'handle':  dict(map=('F', '-P', 'T'), free='Y', along='Z', at=0.12, grip='power', palm=True),   # broom, bat, stick
+    'phone':   dict(map=('-T', '-P', 'F'), free='X', along='Z', at=0.42, grip='phone', palm=True),  # screen away from palm
+    'bag':     dict(map=('T', '-P', '-F'), free='Y', along='Z', at=1.0, grip='hook', palm=False),   # by the top handle, hanging
+    'flat':    dict(map=('F', 'T', 'P'), free='Y', along='Z', at=0.0, grip='flat', palm=True),      # plate / tray / book on palm
+}
+
+
+def _hold_matrix(per, side, obj, style, offset=(0, 0, 0), spin=0.0):
+    """prop matrix in socket space: grip point on the socket, prop turned per style, resting on the palm.
+    socket bone axes: X = fingers on the left hand / -fingers on the right, Y = thumb side, Z = palm (people.py)."""
+    st = HOLD_STYLES[style]
+    lo, hi = _local_bbox(obj)
+    gp = (lo + hi) * 0.5; ax = 'XYZ'.index(st['along'])
+    gp[ax] = lo[ax] + (hi[ax] - lo[ax]) * st['at']
+    H = {'F': Vector((1 if side == 'l' else -1, 0, 0)), 'T': Vector((0, 1, 0)), 'P': Vector((0, 0, 1))}
+    cols = [(-H[m[1]] if m[0] == '-' else H[m]) for m in st['map']]
+    R3 = Matrix((cols[0], cols[1], cols[2])).transposed()
+    if R3.determinant() < 0:                                     # mirrored hand: flip the prop's symmetric axis
+        i = 'XYZ'.index(st['free']); cols[i] = -cols[i]
+        R3 = Matrix((cols[0], cols[1], cols[2])).transposed()
+    R = Matrix.Rotation(math.radians(spin), 4, 'Y') @ R3.to_4x4()
+    L = R @ Matrix.Translation(-gp)
+    if st['palm']:
+        hs = per.arm.data.bones['hand_' + side].length / 0.075       # hand scale (people.py: palm length 0.075 * hs)
+        palm_z = -0.036 * hs + 0.0175 * hs                            # palm surface in socket space
+        corners = [L @ Vector((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]
+        L = Matrix.Translation((0, 0, palm_z - min(c.z for c in corners))) @ L
+    return Matrix.Translation(Vector(offset)) @ L
+
+
+def hold_item(per, side, obj, style='upright', f_on=None, f_off=None, grip=None, offset=(0, 0, 0), spin=0.0):
+    """put a prop IN the hand: snapped to the hand_prop socket (no guessing offsets), fingers closed in the right grip.
+    f_on None: held the whole clip (bone parent - the FBX export keeps this too). With f_on / f_off: keyed Child Of
+    (grab at f_on, let go at f_off; before / after it stays where it was). spin: turn the prop around the handle (deg)."""
+    PO.upd()
+    bone = 'hand_prop_' + side
+    L = _hold_matrix(per, side, obj, style, offset, spin)
+    gshape = grip or HOLD_STYLES[style]['grip']
+    if f_on is None:
+        from people import bone_child
+        for c in list(obj.constraints):
+            if c.type == 'CHILD_OF':
+                obj.constraints.remove(c)
+        sock = per.arm.matrix_world @ PO.pb(per, bone).matrix
+        bone_child(obj, per.arm, bone, sock @ L)
+        PO.grip(per, side, gshape)
+        return obj
+    con = obj.constraints.new('CHILD_OF'); con.target = per.arm; con.subtarget = bone
+    con.set_inverse_pending = False
+    con.inverse_matrix = L @ obj.matrix_world.inverted()        # at the grab: world = socket @ L
+    con.influence = 0.0; con.keyframe_insert('influence', frame=f_on - 1)
+    con.influence = 1.0; con.keyframe_insert('influence', frame=f_on)
+    PO.grip(per, side, 'open', frame=f_on - 6); PO.grip(per, side, gshape, frame=f_on)
+    if f_off:
+        con.influence = 1.0; con.keyframe_insert('influence', frame=f_off - 1)
+        con.influence = 0.0; con.keyframe_insert('influence', frame=f_off)
+        PO.grip(per, side, gshape, frame=f_off - 1); PO.grip(per, side, 'open', frame=f_off + 4)
+    return con
+
+
+
 def pick_up(per, side, obj, f0, to_world, dur=14, carry=16, release=True):
     """reach the object, grab it, move it to to_world, (release). obj = Empty/root of a prop"""
     bpy.context.view_layer.update()                       # fresh prop matrix (it may have just been made)

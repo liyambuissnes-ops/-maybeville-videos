@@ -275,6 +275,21 @@ if os.environ.get('JCHECK'):
                 pbn = a_.pose.bones[b + jb]
                 row.append(b[0] + str(tuple(round(math.degrees(v)) for v in pbn.rotation_euler)))
             print('DUMP', i, ' '.join(row), tuple(round(v, 2) for v in (a_.matrix_world @ a_.pose.bones['hand_' + jb].tail)))
+    # Dec 6: twist bones (driven by the hand / limb twist) must not snap - angular jerk of their roll, degrees
+    TW = {}
+    for i in range(1, NF + 1):
+        sc.frame_set(i); bpy.context.view_layer.update()
+        for a_ in arms_:
+            for b in a_.pose.bones:
+                if '_twist_' in b.name:
+                    TW.setdefault((a_.name, b.name), []).append(math.degrees(b.rotation_euler.y))
+    ntw = 0
+    for k, vs in TW.items():
+        for i in range(1, len(vs) - 1):
+            jk = abs(vs[i + 1] - 2 * vs[i] + vs[i - 1])
+            if jk > float(os.environ.get('TWT', '20')):
+                ntw += 1; print('TWPOP %s %s frame %d jerk %.0f deg (%.0f -> %.0f -> %.0f)' % (k[0], k[1], i + 1, jk, vs[i - 1], vs[i], vs[i + 1]))
+    print('TWPOPS %s %d' % (CLIP, ntw))
     out.sort(reverse=True)
     for jerk, f, k in out[:15]: print('POP %s %s frame %d jerk %.3f' % (k[0], k[1], f, jerk))
     print('POPS %s %d' % (CLIP, len(out)))

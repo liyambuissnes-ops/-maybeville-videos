@@ -52,6 +52,44 @@ def curl(per, side, amount=1.0, thumb=None, frame=None):
     setr(per, 'thumb_02_' + side, x=35 * th, frame=frame)
 
 
+# Dec 6 hand shapes for HOLDING things: (finger_01, finger_02) curl per finger, thumb (01, 02, swing toward palm z).
+# Sized so a handle of ~2 cm radius at the hand_prop socket sits inside the closed fingers.
+GRIPS = {
+    'power': dict(index=(74, 80), middle=(76, 82), ring=(78, 84), pinky=(80, 86), thumb=(34, 44, 18)),   # bottle, handle, broom, bat
+    'cup':   dict(index=(48, 52), middle=(52, 56), ring=(56, 60), pinky=(60, 64), thumb=(22, 26, 24)),   # big mug / glass / jar wrap
+    'pinch': dict(index=(42, 48), middle=(52, 62), ring=(66, 76), pinky=(70, 80), thumb=(32, 44, 32)),   # pen, spoon, card, a crayon
+    'phone': dict(index=(30, 22), middle=(40, 28), ring=(48, 34), pinky=(52, 38), thumb=(14, 10, 6)),    # flat thing held at the edges
+    'hook':  dict(index=(18, 96), middle=(20, 98), ring=(22, 98), pinky=(24, 96), thumb=(6, 6, 0)),      # bag / bucket handle, hanging
+    'flat':  dict(index=(4, 4), middle=(4, 4), ring=(5, 5), pinky=(6, 6), thumb=(6, 4, -10)),            # tray, plate, book on the palm
+    'fist':  dict(index=(88, 96), middle=(90, 98), ring=(92, 98), pinky=(92, 96), thumb=(40, 55, 30)),
+    'open':  dict(index=(8, 8), middle=(8, 8), ring=(10, 10), pinky=(12, 12), thumb=(8, 6, 0)),
+}
+
+
+def grip(per, side, shape='power', frame=None, amount=1.0):
+    """pose the fingers of one hand into a holding shape (see GRIPS). amount 0..1 blends from open."""
+    g = GRIPS[shape]
+    for f in ('index', 'middle', 'ring', 'pinky'):
+        a, b = g[f]
+        setr(per, f'{f}_01_{side}', x=a * amount, frame=frame)
+        setr(per, f'{f}_02_{side}', x=b * amount, frame=frame)
+    a, b, sw = g['thumb']
+    setr(per, 'thumb_01_' + side, x=a * amount, z=(sw if side == 'l' else -sw) * amount, frame=frame)
+    setr(per, 'thumb_02_' + side, x=b * amount, frame=frame)
+
+
+def twist(per, limb, side, deg, frame=None):
+    """turn a limb around its own length. limb: 'forearm' (palm over / under, spread along the forearm by the twist
+    bone), 'upperarm', 'thigh', 'hand'. +deg turns the palm / knee outward on the left side (mirrored on the right)."""
+    bone = {'forearm': 'hand_', 'hand': 'hand_', 'upperarm': 'upperarm_', 'thigh': 'thigh_'}[limb] + side
+    if limb == 'forearm':
+        bone = 'lowerarm_' + side
+    d = deg if side == 'l' else -deg
+    p = pb(per, bone); p.rotation_euler.y += math.radians(d)
+    if frame is not None:
+        p.keyframe_insert('rotation_euler', index=1, frame=frame)
+
+
 def relax(per, frame=None):
     """natural standing rest, matched to the reference reels: arms hang straight down CLOSE to the body with only a
     soft elbow, palms face the thighs, the wrist continues the line of the forearm (no tray-hands), fingers loosely
@@ -215,6 +253,23 @@ def palm_to(per, side, dir_world, frame=None, amount=1.0):
     lb.rotation_euler = R.to_euler(lb.rotation_mode, old)
     if frame is not None:
         lb.keyframe_insert('rotation_euler', frame=frame)
+
+
+def hand_orient(per, side, fingers_world, palm_world, frame=None, w=1.0):
+    """turn the whole hand: fingers point along fingers_world, palm faces palm_world. The twist part also rolls the
+    lower forearm (twist bone driver), so palm-up / palm-down reads like a real forearm, not a wrung wrist."""
+    upd()
+    hb = pb(per, 'hand_' + side); Ai = per.arm.matrix_world.inverted().to_3x3()
+    Y = (Ai @ Vector(fingers_world)).normalized(); Z = Ai @ Vector(palm_world)
+    Z = (Z - Y * Z.dot(Y)).normalized(); X = Y.cross(Z)
+    M = Matrix((X, Y, Z)).transposed().to_4x4(); M.translation = hb.matrix.translation
+    old = hb.rotation_euler.copy()
+    hb.matrix = M; upd()
+    if w < 1.0:
+        q = old.to_quaternion().slerp(hb.rotation_euler.to_quaternion(), max(0.0, w))
+        hb.rotation_euler = q.to_euler(hb.rotation_mode, old)
+    if frame is not None:
+        hb.keyframe_insert('rotation_euler', frame=frame)
 
 
 def hand_aim(per, side, dir_world, w=1.0, frame=None):

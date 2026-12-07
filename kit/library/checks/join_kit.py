@@ -25,6 +25,10 @@ rd.from_string('''MAYBEVILLE KIT
 - Rooms: room_<name>_day / room_<name>_night (22 rooms).
 - Props: props_lights, props_furniture, props_decor, props_small. More props live inside the rooms.
 - Pick any of them in the Scene menu (top right).
+- Scenes "holding" and "twist": people holding a mug, phone, bag, bottle, plate; palms down / in / up.
+- Every person has TWIST bones (upperarm_twist_01, lowerarm_twist_01, thigh_twist_01 - they move by themselves,
+  following the hand / limb twist) and HOLD sockets hand_prop_l / hand_prop_r: parent any item to them.
+  Helpers: pose.grip, pose.hand_orient, pose.twist, motions.hold_item (see D:/Maybevillevideos/kit_characters/README.txt).
 - Faces (expressions, blinks, eyes) need Python: when Blender shows "Auto-run disabled", click Allow Execution, or
   Preferences > Save & Load > Auto Run Python Scripts.
 - Built from C:/Users/sisso/maybeville-videos/kit/library (people.py, pose.py, motions.py). Rebuild: sh checks/build_kit.sh OUT.blend
