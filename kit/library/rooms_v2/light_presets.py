@@ -219,12 +219,12 @@ def apply(preset, L):
     elif preset == 'garage':
         _world('#4a3a2c', 0.18)
         c = Vector(L['c']); w, d, h = L['size']
-        out.append(light('AREA', 'tube', (c.x, c.y, h - 0.1), 140, (0.92, 0.96, 1.0), size=1.4, sy=0.15, rot=(0, 0, 0)))
+        out.append(light('AREA', 'tube', (c.x, c.y, h - 0.1), 110, (0.92, 0.96, 1.0), size=1.4, sy=0.15, rot=(0, 0, 0)))
         if win:
-            out.append(_window_glow(L, 160, (1.0, 0.92, 0.8), size=1.6))
+            out.append(_window_glow(L, 110, (1.0, 0.9, 0.76), size=1.6))
         if L.get('key'):
             kl, kt = L['key']; out.append(light('AREA', 'work_lamp', kl, L.get('key_w', 90), LAMP, size=0.4, target=kt))
-        out.append(_fill(L, 30 * k, (1.0, 0.8, 0.6)))
+        out.append(_fill(L, 14 * k, (1.0, 0.8, 0.6)))
     elif preset == 'outdoor_sun':
         sky_world('#7fb0dc', '#bcd6e8', '#f2e4c8', 0.8, ground='#6a5a40')
         out.append(sun('sun', L.get('sun_el', 38), L.get('sun_az', 225), L.get('sun_k', 3.6), WARM_SUN, angle=2))

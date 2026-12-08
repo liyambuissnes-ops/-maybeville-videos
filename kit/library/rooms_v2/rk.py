@@ -1079,3 +1079,118 @@ def stars_ceiling(R, x0, x1, y0, y1, z, n=30, seed=3, glow=True):
     rnd = random.Random(seed)
     for _ in range(n):
         G.ball(R, 'star', 0.015, MT.emission('#e9f0a8', 3.0) if glow else m('#e9e6b8'), (rnd.uniform(x0, x1), rnd.uniform(y0, y1), z - 0.005), scale=(1, 1, 0.2), seg=6, rings=4)
+
+
+def washer(name, loc=(0, 0, 0), rot=0, coll=None, col='#efe9de', dryer=False):
+    """front-load washer / dryer facing -Y (loc = front centre at the floor, back at +0.6)"""
+    R = G.root(name, loc, rot, coll); bm = m(col, 0.5)
+    G.box(R, 'body', (0.6, 0.6, 0.85), bm, (0, 0.3, 0.425), bevel=0.012)
+    G.box(R, 'panel', (0.6, 0.02, 0.12), m('#dcd6c8', 0.5), (0, -0.005, 0.76), bevel=0.004)
+    for k in range(3):
+        G.cyl(R, 'knob', 0.022, 0.02, m('#9a9086', 0.5), (-0.2 + k * 0.08, -0.02, 0.76), rot=(math.radians(90), 0, 0), seg=12)
+    G.box(R, 'display', (0.12, 0.01, 0.05), MT.emission('#7fd0a0', 1.5), (0.17, -0.016, 0.76))
+    G.torus(R, 'door_ring', 0.2, 0.03, m('#b9bcc0', 0.4), (0, -0.01, 0.4), rot=(math.radians(90), 0, 0), seg=28, rseg=8)
+    G.cyl(R, 'door_glass', 0.18, 0.02, m('#3a4a5a' if not dryer else '#2b2522', 0.3), (0, -0.005, 0.4), rot=(math.radians(90), 0, 0), seg=28)
+    if not dryer:
+        G.ball(R, 'clothes', 0.13, MT.weave('#c4532f'), (0, 0.06, 0.38), scale=(1, 0.5, 0.8), seg=10, rings=6)
+    return R
+
+
+def laundry_basket(name, loc, rot=0, coll=None, col='#efe4cc', cloth=('#2f6b9a', '#c4532f', '#f2ead8', '#e9c46a')):
+    R = G.root(name, loc, rot, coll)
+    G.box(R, 'basket', (0.55, 0.4, 0.3), MT.weave(col, 90.0, bump=0.5), (0, 0, 0.15), bevel=0.03)
+    for i, c in enumerate(cloth):
+        G.box(R, 'cloth', (0.3, 0.25, 0.05), MT.weave(c, 180.0), (-0.1 + 0.07 * i, 0.03 * (i % 2), 0.29 + 0.025 * i), rot=(0.2 * i, 0.15, 0.5 * i), bevel=0.02)
+    for sx in (-1, 1):
+        G.box(R, 'handle_hole', (0.012, 0.12, 0.04), m('#2b2522'), (sx * 0.276, 0, 0.24))
+    return R
+
+
+def ironing_board(name, loc, rot=0, coll=None, col='#7fb3a8'):
+    R = G.root(name, loc, rot, coll)
+    G.box(R, 'board', (1.2, 0.36, 0.03), MT.gingham('#f4efe4', col, freq=24.0, name='iron_ging'), (0, 0, 0.88), bevel=0.012)
+    for s in (-1, 1):
+        G.rod(R, (-0.35, s * 0.12, 0.86), (0.35, s * 0.12, 0.0), 0.012, MT.metal('#b9bcc0'), 'leg', seg=8)
+        G.rod(R, (0.35, s * 0.12, 0.86), (-0.35, s * 0.12, 0.0), 0.012, MT.metal('#b9bcc0'), 'leg', seg=8)
+    G.box(R, 'iron', (0.22, 0.11, 0.1), m('#c4532f', 0.5), (-0.4, 0, 0.95), bevel=0.03)
+    return R
+
+
+def drying_rack(name, loc, rot=0, coll=None, cloth=('#e9c46a', '#2f6b9a', '#f2b6c4')):
+    R = G.root(name, loc, rot, coll); wm = wood('#c9a06a', 3)
+    for s in (-1, 1):
+        G.rod(R, (s * 0.35, -0.3, 0), (s * 0.35, 0.0, 1.0), 0.012, wm, 'frame', seg=8)
+        G.rod(R, (s * 0.35, 0.3, 0), (s * 0.35, 0.0, 1.0), 0.012, wm, 'frame', seg=8)
+    for k, z in enumerate((0.35, 0.6, 0.85)):
+        for s in (-1, 1):
+            y = s * 0.3 * (1 - z)
+            G.rod(R, (-0.35, y, z), (0.35, y, z), 0.008, wm, 'bar', seg=6)
+    for i, c in enumerate(cloth):
+        G.box(R, 'hung', (0.28, 0.01, 0.35), MT.weave(c, 180.0), (-0.2 + i * 0.2, -0.05, 0.66), bevel=0.004)
+    return R
+
+
+def office_chair(name, loc, rot=0, coll=None, col='#2b2522'):
+    R = G.root(name, loc, rot, coll); fm = m(col, 0.6)
+    for k in range(5):
+        a = k * 2 * math.pi / 5
+        G.box(R, 'star', (0.3, 0.04, 0.03), fm, (math.cos(a) * 0.15, math.sin(a) * 0.15, 0.07), rot=(0, 0, a))
+        G.ball(R, 'caster', 0.025, fm, (math.cos(a) * 0.29, math.sin(a) * 0.29, 0.025), seg=8, rings=6)
+    G.cyl(R, 'gas', 0.025, 0.35, MT.metal('#9a9ea2'), (0, 0, 0.08), seg=10)
+    G.box(R, 'seat', (0.48, 0.46, 0.08), MT.weave('#3f5a6a', 200.0), (0, 0, 0.47), bevel=0.03, seg=2)
+    G.box(R, 'back', (0.44, 0.07, 0.5), MT.weave('#3f5a6a', 200.0), (0, 0.22, 0.8), rot=(math.radians(-8), 0, 0), bevel=0.03, seg=2)
+    return R
+
+
+def monitor(name, loc, rot=0, coll=None, on=True, img_kind='landscape'):
+    R = G.root(name, loc, rot, coll)
+    G.box(R, 'mon', (0.56, 0.03, 0.34), m('#1d1d20', 0.5), (0, 0.02, 0.32), bevel=0.008)
+    img = P._paint(img_kind, 192, 112, 4)
+    G.plane(R, 'mon_screen', 0.52, 0.3, MT.image_mat('mon_' + img_kind, img, img.shape[1], img.shape[0], 0.4, alpha=False, emit=1.2 if on else 0.0), (0, 0.0, 0.32))
+    G.box(R, 'mon_neck', (0.05, 0.04, 0.14), m('#1d1d20'), (0, 0.04, 0.09)); G.box(R, 'mon_foot', (0.22, 0.16, 0.015), m('#1d1d20'), (0, 0.02, 0.008))
+    G.box(R, 'keyboard', (0.42, 0.14, 0.02), m('#e8e4dc', 0.5), (0, -0.22, 0.01), bevel=0.005)
+    G.box(R, 'mouse', (0.06, 0.1, 0.03), m('#e8e4dc', 0.5), (0.3, -0.22, 0.015), bevel=0.012)
+    return R
+
+
+def filing_cabinet(name, loc=(0, 0, 0), rot=0, coll=None, col='#7a8a6a', n=3):
+    R = G.root(name, loc, rot, coll); fm = m(col, 0.55)
+    G.box(R, 'cab', (0.45, 0.55, 0.32 * n), fm, (0, 0.27, 0.16 * n), bevel=0.006)
+    for k in range(n):
+        G.box(R, 'drawer', (0.4, 0.01, 0.27), m(TX._darker(col, 0.92), 0.55), (0, -0.005, 0.16 + k * 0.32), bevel=0.004)
+        G.box(R, 'pull', (0.12, 0.025, 0.02), MT.metal('#b9bcc0'), (0, -0.02, 0.24 + k * 0.32), bevel=0.004)
+        G.box(R, 'label', (0.08, 0.005, 0.035), m('#fbf8f1'), (0, -0.012, 0.2 + k * 0.32))
+    return R
+
+
+def cardboard_box(name, loc, rot=0, coll=None, size=(0.5, 0.4, 0.38), col='#c79a62', label=None, open_=False, tape=True):
+    R = G.root(name, loc, rot, coll); bm = MT.weave(col, 60.0, bump=0.08)
+    w, d, h = size
+    G.box(R, 'cbox', (w, d, h), bm, (0, 0, h / 2), bevel=0.004)
+    if tape and not open_:
+        G.box(R, 'tape', (0.06, d + 0.004, 0.003), m('#d9b07a', 0.4), (0, 0, h + 0.001))
+        G.box(R, 'tape_f', (0.06, 0.003, 0.12), m('#d9b07a', 0.4), (0, -d / 2 - 0.001, h - 0.06))
+    if open_:
+        for s in (-1, 1):
+            G.box(R, 'flap', (w, 0.005, d * 0.45), bm, (0, s * (d / 2 + d * 0.2), h + d * 0.12), rot=(math.radians(s * 60), 0, 0))
+    if label:
+        G.text(R, label, 0.05, m('#2b2522', 0.8), (0.04, -d / 2 - 0.002, h * 0.45), font='C:/Windows/Fonts/segoepr.ttf', extrude=0.0)
+    return R
+
+
+def trunk(name, loc, rot=0, coll=None, col='#2f4f55'):
+    R = G.root(name, loc, rot, coll)
+    G.box(R, 'trunk', (0.8, 0.45, 0.42), m(col, 0.7), (0, 0, 0.21), bevel=0.01)
+    G.box(R, 'lid', (0.82, 0.47, 0.08), m(col, 0.7), (0, 0, 0.44), bevel=0.02)
+    for sx in (-0.3, 0.3):
+        G.box(R, 'strap', (0.05, 0.48, 0.5), wood('#6a4024'), (sx, 0, 0.24), bevel=0.003)
+    G.box(R, 'lock', (0.07, 0.02, 0.07), MT.metal('#c9a45a'), (0, -0.235, 0.38))
+    return R
+
+
+def paint_can(name, loc, coll=None, col='#2f6b9a', r=0.085, h=0.19):
+    R = G.root(name, loc, 0, coll)
+    G.cyl(R, 'can', r, h, MT.metal('#b9bcc0', 0.45), (0, 0, 0), seg=16)
+    G.cyl(R, 'label', r + 0.002, h * 0.55, m(col, 0.7), (0, 0, h * 0.2), seg=16, cap=False)
+    G.torus(R, 'handle', r * 0.9, 0.003, MT.metal('#9a9ea2'), (0, 0, h), rot=(math.radians(90), 0, 0), seg=16, rseg=4, arc=math.pi)
+    return R
