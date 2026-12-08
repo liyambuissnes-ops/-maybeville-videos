@@ -27,7 +27,35 @@ def _car(night):
     W = 1.5
     seat = MT.weave('#5a4a42', 140.0); trimm = m('#3a3532', 0.7); liner = MT.weave('#d9cdb8', 160.0, bump=0.1); paint = m('#2f5f6a', 0.5)
     G.box(None, 'car_floor', (W, 3.0, 0.04), MT.weave('#3a3532', 120.0), (0, 0, 0.0))
-    G.box(None, 'roof', (W + 0.1, 2.6, 0.05), liner, (0, 0.3, 1.28), bevel=0.02)
+    # roof liner with an open sunroof (sky + passing branches overhead), visors, dome light, grab handles
+    for (sx_, sy_, cx_, cy_) in (((W + 0.1), 0.42, 0, -0.84), ((W + 0.1), 1.3, 0, 0.95), (0.33, 0.93, -0.635, -0.165), (0.33, 0.93, 0.635, -0.165)):
+        G.box(None, 'roof', (sx_, sy_, 0.05), liner, (cx_, cy_, 1.28), bevel=0.02)
+    for (a, b, c, d) in ((0.96, 0.05, 0, -0.62), (0.96, 0.05, 0, 0.29), (0.05, 0.93, -0.47, -0.165), (0.05, 0.93, 0.47, -0.165)):
+        G.box(None, 'sunroof_trim', (a, b, 0.07), m('#2f2a28', 0.7), (c, d, 1.27), bevel=0.01)
+    G.box(None, 'sunroof_glass_slid', (0.92, 0.9, 0.012), MT.matte('#2c3a48', 0.6), (0, 0.72, 1.31))
+    for sx in (-1, 1):
+        G.box(None, 'visor', (0.55, 0.2, 0.025), MT.weave('#cfc2aa', 160.0, bump=0.1), (sx * 0.38, -0.98, 1.22), rot=(math.radians(-20), 0, 0), bevel=0.01)
+        G.box(None, 'visor_mirror', (0.18, 0.08, 0.004), m('#3a3532', 0.6), (sx * 0.38, -0.97, 1.205), rot=(math.radians(-20), 0, 0))
+        G.tube(None, [(sx * (W / 2 - 0.03), 0.55, 1.12), (sx * (W / 2 - 0.08), 0.62, 1.2), (sx * (W / 2 - 0.08), 0.88, 1.2), (sx * (W / 2 - 0.03), 0.95, 1.12)], 0.014, m('#bfb39c', 0.7), 'grab_handle')
+    G.box(None, 'dome_light', (0.26, 0.12, 0.04), m('#cfc2aa', 0.7), (0, 0.42, 1.25), bevel=0.01)
+    G.box(None, 'dome_lens', (0.18, 0.08, 0.01), MT.emission('#ffe2b0', 3.0 if night else 0.2), (0, 0.42, 1.228))
+    if not night:
+        for k in range(5):
+            rk.clump(None, 'overhead_leaves', 1.6, rk.leaf_mat('#5f8a44'), ((k - 2) * 2.6, 1.0 - k * 3.0, 6.0 + (k % 2)), seed=k + 70, lumpy=0.2, sub=3)
+    else:
+        rs = random.Random(11)
+        for k in range(85):
+            G.ball(None, 'star', rs.uniform(0.02, 0.042), MT.emission('#fff2d6', rs.uniform(12, 25)), (rs.uniform(-4.5, 4.5), rs.uniform(-13.0, -2.5), rs.uniform(4.5, 7.0)), seg=6, rings=4)
+        G.area_light(None, 'rear_glow', (0, 1.25, 1.05), 18, 0.8, (1.0, 0.7, 0.45), rot=(math.radians(-90), 0, 0))
+    # seat-back details: stitched panels, a book poking out of the pocket, tablet on the passenger headrest
+    for sx in (-1, 1):
+        G.box(None, 'seat_seam', (0.5, 0.005, 0.012), m('#4a3c35', 0.8), (sx * 0.38, -0.454, 0.82), rot=(math.radians(-10), 0, 0))
+    G.box(None, 'colouring_book', (0.22, 0.012, 0.2), m('#e9c46a', 0.7), (0.4, -0.43, 0.6), rot=(math.radians(-10), 0, math.radians(4)), bevel=0.004)
+    G.box(None, 'colouring_band', (0.222, 0.013, 0.05), m('#c4322a', 0.7), (0.4, -0.43, 0.66), rot=(math.radians(-10), 0, math.radians(4)))
+    for k, c in enumerate(('#2f6b9a', '#3f7a46', '#c4322a')):
+        G.rod(None, (-0.3 + k * 0.03, -0.43, 0.6), (-0.29 + k * 0.03, -0.43, 0.72), 0.006, m(c, 0.6), 'crayon', seg=6)
+    G.box(None, 'tablet', (0.26, 0.02, 0.18), m('#1f1c1a', 0.6), (-0.38, -0.53, 1.06), bevel=0.012)
+    G.plane(None, 'tablet_screen', 0.23, 0.15, MT.image_mat('tab_screen', rk.poster_image('dino', 5), 192, 264, 0.9, alpha=False, emit=1.2 if night else 0.35), (-0.38, -0.519, 1.06), rot=(0, 0, math.radians(180)))
     for sx in (-1, 1):
         G.box(None, 'door_panel', (0.06, 2.8, 0.58), trimm, (sx * (W / 2 + 0.03), 0.1, 0.46), bevel=0.02)
         G.box(None, 'door_pocket', (0.05, 0.5, 0.12), m('#2b2826', 0.7), (sx * (W / 2 - 0.0), -0.6, 0.38), bevel=0.01)
@@ -55,7 +83,7 @@ def _car(night):
     ob = bpy.data.objects.new('freshener', me); bpy.context.scene.collection.objects.link(ob); ob.location = (0.04, -1.14, 0.93); me.materials.append(m('#3f8a4a', 0.7))
     # back bench (camera sits on it) + kid clutter
     G.box(None, 'bench', (W - 0.08, 0.55, 0.16), seat, (0, 0.55, 0.38), bevel=0.05, seg=3)
-    G.box(None, 'booster', (0.42, 0.42, 0.12), m('#c4322a', 0.6), (0.38, 0.45, 0.52), bevel=0.04, seg=2)
+    G.box(None, 'booster', (0.42, 0.42, 0.12), m('#c4322a', 0.6), (0.62, 0.45, 0.52), bevel=0.04, seg=2)
     G.box(None, 'juice_box', (0.06, 0.04, 0.1), m('#e9c46a', 0.6), (-0.1, 0.45, 0.51), bevel=0.005)
     G.ball(None, 'plush', 0.07, m('#b98a5a', 0.9), (-0.35, 0.5, 0.53), seg=10, rings=8)
     P3.book('car_book', (0.05, 0.6, 0.465), 15, None, col='#2f6b9a', open_=False)
@@ -75,7 +103,7 @@ def _car(night):
                 G.ball(None, 'street_lamp', 0.18, MT.emission('#ffc47a', 14.0), (sx + (0.6 if sx < 0 else -0.6), y, 4.0), seg=10, rings=6)
         else:
             for sx in (-4.5, 6.0):
-                P2.tree2('road_tree%d_%d' % (k, sx), (sx + rnd.uniform(-1, 1), y, -0.35), 0, None, h=rnd.uniform(4, 6), leaf='#5a8a40')
+                rk.tree('road_tree%d_%d' % (k, sx), (sx + rnd.uniform(-1, 1), y, -0.35), 0, None, h=rnd.uniform(4, 6), leaf='#5a8a40')
     if night:
         G.box(None, 'tail_l', (0.25, 0.05, 0.1), MT.emission('#ff3a2a', 10.0), (0.0, -18, 0.55))
         G.box(None, 'tail_r', (0.25, 0.05, 0.1), MT.emission('#ff3a2a', 10.0), (1.4, -18, 0.55))
@@ -92,7 +120,7 @@ def _car(night):
 def build_car_back(variant='sun'):
     night = variant == 'outnight'
     _car(night)
-    cam = ((0.05, 0.75, 1.0), (0.0, -3.0, 0.85), 22)
+    cam = ((0.05, 0.78, 1.0), (0.0, -3.0, 0.78), 22)
     return dict(L=_Lout(cam[0], c=(0, -0.5, 0.8), size=(2, 3, 1.3), sun_az=160, sun_el=35, fill_k=2.5), cam=cam, focus=(0.0, -0.6, 0.9), fstop=5.0)
 
 
@@ -100,7 +128,7 @@ def build_car_back(variant='sun'):
 def build_car_front(variant='outnight'):
     night = variant == 'outnight'
     _car(night)
-    cam = ((0.05, 0.45, 0.98), (-0.05, -3.0, 0.9), 22)
+    cam = ((0.05, 0.5, 1.0), (-0.05, -3.0, 0.88), 22)
     return dict(L=_Lout(cam[0], c=(0, -0.5, 0.8), size=(2, 3, 1.3), sun_az=160, sun_el=35, fill_k=0.25), cam=cam, focus=(-0.2, -1.0, 0.9), fstop=5.0)
 
 
@@ -632,7 +660,7 @@ def build_fair(variant='dusk'):
     G.box(tb, 'tb_window', (0.6, 0.02, 0.5), MT.emission('#ffd9a0', 2.0), (0, -0.51, 1.3))
     G.text(tb, 'TICKETS', 0.12, m('#2b2522', 0.6), (0, -0.52, 1.75))
     for k, (x, y, hh) in enumerate(((-7, 12, 6), (8, 10, 6.5), (-4, 20, 7), (6, 22, 6))):
-        P2.tree2('fair_tree%d' % k, (x, y, 0), 0, None, h=hh, leaf='#5a7a3a')
+        rk.tree('fair_tree%d' % k, (x, y, 0), 0, None, h=hh, leaf='#5a7a3a')
     cam = ((0.6, -3.4, 1.55), (0.1, 6.0, 2.3), 24)
     return dict(L=_Lout(cam[0], c=(0, 3, 1.5), size=(8, 12, 5), sun_az=180, sun_el=7 if not night else 30, sun_k=3.6), cam=cam, focus=(0.0, 1.5, 1.2), fstop=7.0)
 
@@ -691,7 +719,7 @@ def build_station(variant='day'):
     G.box(None, 'station_sign', (0.06, 1.6, 0.35), m('#2f5f3a', 0.6), (2.95, 3.5, 3.1), bevel=0.01)
     G.text(None, 'MAYBEVILLE', 0.17, m('#efe4cc', 0.6), (2.91, 3.5, 3.1), rot=(math.radians(90), 0, math.radians(-90)))
     for k, (x, y, hh) in enumerate(((5.5, 10, 6), (-9, 16, 7), (6, 20, 6.5))):
-        P2.tree2('st_tree%d' % k, (x, y, 0), 0, None, h=hh, leaf='#5a8a40')
+        rk.tree('st_tree%d' % k, (x, y, 0), 0, None, h=hh, leaf='#5a8a40')
     rk.ground(rk.lawn(False), 0, 6, w=60, d=60)
     cam = ((1.8, -3.6, 2.45), (-0.9, 6.0, 1.9), 24)
     return dict(L=_Lout(cam[0], c=(0, 3, 2.0), size=(8, 12, 5), sun_az=230, sun_el=35 if not golden else 8), cam=cam, focus=(0.0, 1.0, 1.5), fstop=7.0,

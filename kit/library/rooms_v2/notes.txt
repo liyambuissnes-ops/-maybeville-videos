@@ -24,17 +24,17 @@ empty_bedroom | ghost frames, boxes, mattress; good mood
 grandma_kitchen | mint cabinets, doily table, copper pots; strong
 grandma_living | console TV, hutch, wingback; ok, wingback wings look stuck on
 grandpa_shed | plank shed, tools on nails, jars; ok
-porch | ok; outdoor sets are flatter than interiors (grass/sky/trees simple)
-backyard | tire swing, picnic, clothesline; ok (outdoor flatness)
-backyard_snow | snowman, sled, feeder; ok
-driveway | car, hoop, chalk; ok
-street | three houses, curb, trees; ok
-park | swings, slide, benches; ok
-bus_stop | weak: bus reads only from the front, shelter small
+porch | good (Dec 8 polish): textured lawn + grass blades, cloud sky, leafy trees + flower bushes, far treeline; night now readable
+backyard | good: tire swing, picnic, clothesline, lush foreground grass, storybook trees, clouds
+backyard_snow | good: snowman, sled, feeder, snow-capped trees; night readable
+driveway | ok+: car, hoop, chalk, new grass + treeline
+street | ok+: three houses, curb, new trees + grass blades on the strip; big tree crowds the top
+park | good: swings, slide, benches, lush grass, cloud sky, hazy treeline
+bus_stop | good (rebuilt): proper school bus side-on at the curb, door open, shelter + sign, chalk + leaves, street running off
 halloween_porch | lit pumpkins, orange lights, bats; good
 christmas_living | fire + tree + stockings; good
-car_back | weak: roof liner fills the top, cabin simple
-car_front | weak/ok: road lamps through the windshield read, cabin simple
+car_back | good (rebuilt top): open sunroof with sky + branches, visors, grab handles, tablet + colouring book on seat backs
+car_front | good: road lamps through the windshield, starry sky through the sunroof, glowing dino tablet
 supermarket | stocked aisle + freezers; ok, still a bit bright
 checkout | ok
 diner | teal booths, neon, counter stools; strong

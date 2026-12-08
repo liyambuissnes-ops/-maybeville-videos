@@ -36,7 +36,10 @@ def _porch_house(variant, halloween=False):
     rk.ground(rk.lawn(False), 0, 0)
     for sx in (-1, 1):
         rk.bush('bush%d' % sx, (sx * 2.9, Y - 0.35, 0), r=0.55, flowers=None if halloween else ('#e9573f', '#f6c453'), seed=3 + sx)
-    P2.tree2('tree', (-4.2, 0.8, 0), 0, None, h=5.0, leaf='#5a8a40' if not halloween else '#b8642a')
+    rk.tree('tree', (-4.2, 0.8, 0), 0, None, h=5.0, leaf='#5a8a40' if not halloween else '#b8642a')
+    rk.backdrop(15.0, night=night)
+    rk.grass_tufts(-3.6, -0.65, -3.8, 1.6, n=5000, seed=7)
+    rk.grass_tufts(0.65, 3.6, -3.8, 1.6, n=5000, seed=8)
     P2.fence2('fence', (2.6, -0.6, 0), 0, None, L=3.0, h=0.9, colour='#efe4cc')
     return h, Y, dk, found, night
 
@@ -95,14 +98,17 @@ def _yard(variant, snow=False):
         nb = rk.house_front('neighbour%d' % k, x - 2.2, x + 2.2, 10.0, h=3.6, siding_col=col, roof_col=roof, night=night,
                             windows=((-1.0, 2.0, 0.8, 1.0), (1.0, 2.0, 0.8, 1.0)), boxes=False, shutters=None)
     for k, (x, y, hh) in enumerate(((-6.0, 7.5, 5.5), (5.5, 8.0, 6.0), (0.0, 9.0, 4.5))):
-        P2.tree2('bg_tree%d' % k, (x, y, 0), 0, None, h=hh, leaf='#4f7a3a', snow=snow)
+        rk.tree('bg_tree%d' % k, (x, y, 0), 0, None, h=hh, leaf='#5f8a44', snow=snow)
     if snow:
         G.box(None, 'fence_snow', (10.0, 0.08, 0.06), m('#f4f6f8', 0.9), (0.0, 5.02, 1.43), bevel=0.02)
     # big tree with a tire swing on the left
-    P2.tree2('big_tree', (-2.4, 2.4, 0), 0, None, h=5.5, leaf='#5a8a40', snow=snow)
+    rk.tree('big_tree', (-2.4, 2.4, 0), 0, None, h=5.5, leaf='#6a9a46', snow=snow)
     G.rod(None, (-1.9, 2.3, 3.4), (-1.9, 2.3, 0.75), 0.01, m('#c9a06a'), 'swing_rope', seg=6)
     G.torus(None, 'tire_swing', 0.3, 0.1, m('#2b2a28', 0.8), (-1.9, 2.3, 0.6), rot=(math.radians(90), 0, 0), seg=24, rseg=8)
-    G.box(None, 'branch', (1.4, 0.15, 0.15), m('#6a4024'), (-2.0, 2.4, 3.45), rot=(0, math.radians(-8), 0))
+    G.tube(None, [(-2.4, 2.4, 2.9), (-1.6, 2.35, 3.45), (-1.2, 2.3, 3.5)], 0.07, MT.noisy('#5e3d26', '#7a5236', 9.0, 0.9, name='bark'), 'swing_branch')
+    rk.backdrop(17.0, snow=snow, night=night)
+    if not snow:
+        rk.grass_tufts(-3.0, 3.5, -2.8, 3.0, n=9000, seed=5)
     return night
 
 
@@ -196,8 +202,11 @@ def build_driveway(variant='sun'):
     for sx in (-1, 1):
         rk.bush('bush%d' % sx, (sx * 2.6, 3.0, 0), r=0.5, flowers=('#f2b6c4', '#fbf8f1'), seed=8 + sx)
     rk.mailbox('mailbox', (2.4, -0.4, 0), 0, col='#c4322a')
-    P2.tree2('tree', (3.8, 2.0, 0), 0, None, h=5.0)
+    rk.tree('tree', (3.8, 2.0, 0), 0, None, h=5.0)
     P2.porch_light2(h.F['back'], -2.1, 2.3, 0.0, on=variant == 'outnight', power=40)
+    rk.backdrop(15.0)
+    rk.grass_tufts(1.35, 4.0, -3.8, 3.5, n=6000, seed=9)
+    rk.grass_tufts(-4.0, -2.15, -3.8, 3.5, n=3500, seed=10)
     cam = ((2.0, -4.6, 1.6), (-0.4, 2.5, 1.2), 26)
     return dict(L=_Lout(cam[0], c=(0, 2, 1.0), sun_az=240, sun_el=38 if variant == 'sun' else 9), cam=cam, focus=(-0.4, 1.6, 0.9), fstop=7.0)
 
@@ -217,13 +226,16 @@ def build_street(variant='sun'):
         rk.path_slabs(x, 2.5, 7.0)
         P2.fence2('fence%d' % k, (x - 2.4, 2.6, 0), 0, None, L=1.9, h=0.8, colour='#efe4cc')
         P2.fence2('fenceb%d' % k, (x + 0.5, 2.6, 0), 0, None, L=1.9, h=0.8, colour='#efe4cc')
-        P2.tree2('street_tree%d' % k, (x + 3.1, 1.2, 0), 0, None, h=5.5, leaf=('#5a8a40', '#6a9a48', '#4f7a3a')[k])
+        rk.tree('street_tree%d' % k, (x + 3.1, 1.2, 0), 0, None, h=5.5, leaf=('#5a8a40', '#6a9a48', '#4f7a3a')[k])
         rk.bush('hb%d' % k, (x - 1.4, 6.5, 0), r=0.5, flowers=('#e9573f', '#f6c453'), seed=k)
     P2.streetlight2('streetlight', (-1.6, 0.45, 0), 180, None, on=night, power=220)
     P2.streetlight2('streetlight2', (-8.0, 0.45, 0), 180, None, on=night, power=220)
     P2.car2('parked_car', (-3.5, -1.2, 0), 0, None, colour='#c4532f')
     rk.hydrant('hydrant', (2.4, 0.5, 0))
     rk.mailbox('mailbox', (-0.6, 0.5, 0), 0, col='#2f4f6f')
+    rk.backdrop(16.0, night=night)
+    rk.grass_tufts(-8.0, 5.0, 0.18, 0.84, n=5000, seed=11, z=0.12)
+    rk.grass_tufts(-4.0, 5.0, 2.9, 4.5, n=5000, seed=12)
     cam = ((3.6, -1.9, 1.55), (-2.0, 4.2, 1.5), 24)
     return dict(L=_Lout(cam[0], c=(-1, 3, 1.5), size=(14, 10, 5), sun_az=235), cam=cam, focus=(-1.0, 3.0, 1.2), fstop=8.0)
 
@@ -245,62 +257,103 @@ def build_park(variant='sun'):
     P2.streetlight2('lamp_post', (-3.2, 1.0, 0), 0, None, on=variant == 'outnight', power=150)
     G.cyl(None, 'trash_can', 0.25, 0.8, m('#3f6b45', 0.6), (-2.2, 0.2, 0), seg=16)
     for k, (x, y, hh) in enumerate(((-4.2, 5.5, 6.5), (4.5, 6.5, 7.0), (0.5, 9.5, 6.0), (-7.0, 9.0, 5.0), (7.5, 2.0, 5.5))):
-        P2.tree2('park_tree%d' % k, (x, y, 0), 0, None, h=hh, leaf=('#5a8a40', '#4f7a3a', '#6a9a48')[k % 3])
+        rk.tree('park_tree%d' % k, (x, y, 0), 0, None, h=hh, leaf=('#5a8a40', '#4f7a3a', '#6a9a48')[k % 3])
     rk.picnic_table('picnic', (3.8, 4.0, 0), 25)
     P2.fence2('far_fence', (-10, 12, 0), 0, None, L=20, h=1.0, colour='#efe4cc')
     G.ball(None, 'ball', 0.11, MT.stripes('#e9573f', '#f6e7c8', freq=10.0), (0.6, 1.0, 0.11), seg=14, rings=8)
     rk.bush('bush1', (-2.6, 3.8, 0), r=0.6, flowers=('#f2b6c4',), seed=2)
+    rk.backdrop(19.0, night=variant == 'outnight')
+    rk.grass_tufts(-1.6, 4.5, -3.2, -0.2, n=7000, seed=13)
     cam = ((1.8, -3.6, 1.6), (0.0, 3.4, 1.3), 24)
     return dict(L=_Lout(cam[0], c=(0, 3, 1.0), size=(10, 10, 5), sun_az=210, sun_el=45 if variant == 'sun' else 8), cam=cam, focus=(0.0, 2.8, 1.0), fstop=8.0)
 
 
 # ============================================================ 33. school bus stop
 def build_bus_stop(variant='sun'):
-    """corner bus stop: sign on a pole, small wooden shelter with a bench, sidewalk + curb, crossing stripes, the
-    yellow school bus pulling up, a tree, a house behind, trash can, puddle."""
+    """school bus stop on a quiet street: the yellow bus pulled up at the curb side-on, door folded open next to a
+    little wooden shelter with a bench and a forgotten backpack, BUS STOP sign, crosswalk, a row of houses and
+    street trees running off into the distance, hazy treeline. Our own layout; reel style + light only."""
     snow = variant == 'snow'
-    P2.curb_sidewalk2(None, -10, 10, 0.0, walk_w=2.0, road_w=7.0, snow=snow)
-    rk.ground(rk.lawn(snow), 0, 8, w=40, d=12)
+    P2.curb_sidewalk2(None, -32, 14, 0.0, walk_w=2.0, road_w=7.0, snow=snow)
+    rk.ground(rk.lawn(snow), -9, 9, w=50, d=14)
     if snow:
-        G.box(None, 'walk_snow', (20, 2.0, 0.03), m('#eef0f2', 0.9), (0, 1.86, 0.135))
-    sh = G.root('shelter', (-0.4, 2.4, 0.12))
+        G.box(None, 'walk_snow', (46, 2.0, 0.03), m('#eef0f2', 0.9), (-9, 1.86, 0.135))
+        G.box(None, 'curb_snow', (46, 0.5, 0.05), m('#e8ecf0', 0.9), (-9, 0.4, 0.14), bevel=0.02)
+    # crosswalk just past the bus nose
+    for k in range(7):
+        G.box(None, 'crosswalk', (1.6, 0.5, 0.004), m('#ece6d6', 0.85), (5.2, -0.6 - k * 0.95, 0.003))
+    rk.school_bus('school_bus', (-1.2, -1.45, 0), 0, snow=snow, door_open=True)
+    # shelter beside the open door
+    sh = G.root('shelter', (-1.4, 2.35, 0.12))
     wm = wood('#7a4a2a', 3)
     for sx in (-1, 1):
         for sy in (-1, 1):
             G.box(sh, 'post', (0.1, 0.1, 2.3), wm, (sx * 1.0, sy * 0.5, 1.15), bevel=0.006)
     G.box(sh, 'back_wall', (2.0, 0.05, 1.6), wood('#9a6a3e', 4), (0, 0.5, 1.0), bevel=0.004)
+    for sx in (-1, 1):
+        G.box(sh, 'side_wall', (0.04, 0.9, 1.1), wood('#9a6a3e', 5), (sx * 1.0, 0.05, 1.2), bevel=0.004)
     G.box(sh, 'roof', (2.4, 1.4, 0.08), m('#3f6b45', 0.6), (0, 0, 2.35), rot=(math.radians(-6), 0, 0), bevel=0.01)
+    G.box(sh, 'roof_trim', (2.42, 0.06, 0.14), m('#efe4cc', 0.6), (0, -0.7, 2.3), bevel=0.01)
     if snow:
         G.box(sh, 'roof_snow', (2.4, 1.4, 0.08), m('#f4f6f8', 0.9), (0, 0, 2.43), rot=(math.radians(-6), 0, 0), bevel=0.03)
     G.box(sh, 'bench', (1.6, 0.38, 0.05), wm, (0, 0.25, 0.45), bevel=0.006)
+    for sx in (-0.7, 0.7):
+        G.box(sh, 'bench_leg', (0.05, 0.3, 0.42), wm, (sx, 0.25, 0.22))
     G.box(sh, 'poster', (0.6, 0.01, 0.8), m('#efe6d2', 0.7), (0.5, 0.47, 1.3))
     G.plane(sh, 'map', 0.5, 0.65, MT.image_mat('bus_map', rk.poster_image('map', 3), 192, 264, 0.9, alpha=False), (0.5, 0.464, 1.3))
-    sg = G.root('bus_sign', (1.4, 1.05, 0.12))
-    G.rod(sg, (0, 0, 0), (0, 0, 2.4), 0.03, MT.metal('#9a9ea2'), 'sign_pole', seg=10)
-    G.box(sg, 'sign', (0.45, 0.03, 0.55), m('#e9c46a', 0.6), (0, 0, 2.2), bevel=0.01)
-    G.text(sg, 'BUS', 0.13, m('#2b2522', 0.6), (0, -0.02, 2.3)); G.text(sg, 'STOP', 0.1, m('#2b2522', 0.6), (0, -0.02, 2.12))
-    bus = G.root('school_bus', (-3.6, -1.7, 0), 0)
-    yel = m('#e9b21e', 0.55)
-    G.box(bus, 'body', (6.5, 2.3, 2.2), yel, (-1.5, 0, 1.45), bevel=0.12, seg=2)
-    G.box(bus, 'hood', (1.2, 2.1, 1.0), yel, (2.2, 0, 1.0), bevel=0.1, seg=2)
-    G.box(bus, 'stripe', (7.7, 2.32, 0.08), m('#2b2522', 0.6), (-0.9, 0, 1.25))
-    for k in range(8):
-        G.box(bus, 'bus_window', (0.62, 2.34, 0.6), m('#2a3440', 0.4), (-4.2 + k * 0.72, 0, 2.05), bevel=0.02)
-    G.box(bus, 'windshield', (0.05, 1.9, 0.8), m('#2a3440', 0.4), (1.6, 0, 2.0))
-    for x in (-3.8, 1.9):
-        for s in (-1, 1):
-            G.cyl(bus, 'bus_wheel', 0.45, 0.3, m('#2b2522', 0.8), (x, s * 1.05, 0.45), rot=(math.radians(90), 0, 0), seg=20)
-    G.box(bus, 'stop_arm', (0.05, 0.5, 0.5), m('#c4322a', 0.6), (-0.5, 1.4, 1.6), bevel=0.05)
-    for x in (2.4, 2.4):
-        G.cyl(bus, 'headlight', 0.12, 0.04, MT.emission('#fff1c8', 3.0), (2.82, 0.7, 1.0), rot=(0, math.radians(90), 0), seg=14)
-    rk.house_front('house', -5, 2.0, 7.5, h=3.4, siding_col='#c9a27a', door=-1.5, door_col='#2f6b6b', windows=((0.5, 1.9, 0.9, 1.1),), found=0.4)
-    P2.tree2('tree', (3.3, 3.2, 0), 0, None, h=5.5, snow=snow)
-    G.cyl(None, 'trash_can', 0.25, 0.8, m('#2f4f6f', 0.6), (2.3, 2.0, 0.12), seg=16)
-    G.cyl(None, 'puddle', 0.5, 0.004, m('#6a7a8a', 0.1), (0.6, 1.4, 0.123), seg=24) if not snow else None
-    rk.backpack = None
-    P3.backpack('left_backpack', (-0.6, 2.4, 0.62), 10, None, col='#c4322a')
-    cam = ((4.2, -6.2, 1.6), (-2.2, 1.4, 1.4), 26)
-    return dict(L=_Lout(cam[0], c=(0, 1.5, 1.2), size=(10, 8, 5), sun_az=220), cam=cam, focus=(-0.4, 2.2, 1.1), fstop=8.0)
+    G.box(sh, 'timetable', (0.4, 0.01, 0.5), m('#f6e7c8', 0.7), (-0.45, 0.47, 1.35))
+    for k in range(6):
+        G.box(sh, 'tt_line', (0.3, 0.012, 0.02), m('#5a5650', 0.8), (-0.45, 0.462, 1.5 - k * 0.06))
+    P3.backpack('left_backpack', (-1.0, 2.55, 0.62), 10, None, col='#c4322a')
+    G.box(None, 'lunchbox', (0.26, 0.1, 0.2), m('#2f6b9a', 0.6), (-1.85, 2.5, 0.67), bevel=0.02)
+    # BUS STOP sign on the curb near the door
+    sg = G.root('bus_sign', (1.9, 1.0, 0.12))
+    G.rod(sg, (0, 0, 0), (0, 0, 2.5), 0.03, MT.metal('#9a9ea2', 0.5), 'sign_pole', seg=10)
+    G.box(sg, 'sign', (0.03, 0.5, 0.6), m('#e9c46a', 0.6), (0, 0, 2.25), bevel=0.01)
+    G.box(sg, 'sign_band', (0.035, 0.5, 0.12), m('#c4322a', 0.6), (0, 0, 2.49), bevel=0.005)
+    G.text(sg, 'BUS', 0.15, m('#2b2522', 0.6), (0.02, 0, 2.3), rot=(math.radians(90), 0, math.radians(90)), font='C:/Windows/Fonts/arialbd.ttf')
+    G.text(sg, 'STOP', 0.12, m('#2b2522', 0.6), (0.02, 0, 2.12), rot=(math.radians(90), 0, math.radians(90)), font='C:/Windows/Fonts/arialbd.ttf')
+    G.cyl(None, 'trash_can', 0.25, 0.8, m('#2f4f6f', 0.6), (0.4, 2.7, 0.12), seg=16)
+    G.cyl(None, 'trash_lid', 0.27, 0.05, m('#243c55', 0.6), (0.4, 2.7, 0.92), seg=16)
+    G.box(None, 'storm_drain', (0.9, 0.35, 0.01), MT.stripes('#3a3836', '#1c1b1a', freq=30.0, axis='X', name='grate'), (3.6, -0.2, 0.006))
+    # houses + street trees running off down the street (-X), lawns, fences
+    houses = (('#e2c896', '#7a3a2a', '#2f6b6b'), ('#9fb8c8', '#3a3a44', '#c4322a'), ('#e8b8a0', '#5a3a2a', '#3f6b45'), ('#d9d0b0', '#4a3a3a', '#2f4f6f'))
+    for k, (col, roof, door) in enumerate(houses):
+        x = 4.0 - k * 6.4
+        rk.house_front('house%d' % k, x - 2.5, x + 2.5, 7.5, h=3.4, siding_col=col, roof_col=roof, door=-0.8, door_col=door,
+                       windows=((-2.0 + 0.2, 1.9, 0.85, 1.1), (1.3, 1.9, 0.85, 1.1)), found=0.4)
+        rk.path_slabs(x - 0.8, 2.9, 7.5)
+        P2.fence2('fence%d' % k, (x - 3.1, 3.2, 0), 0, None, L=1.8, h=0.8, colour='#efe4cc')
+        P2.fence2('fenceb%d' % k, (x - 0.1, 3.2, 0), 0, None, L=2.6, h=0.8, colour='#efe4cc')
+        rk.tree('street_tree%d' % k, (x + 2.9, 4.6, 0), 0, None, h=5.6, leaf=('#6a9a46', '#5f8a44', '#74a24c', '#628f46')[k], snow=snow)
+        rk.bush('hb%d' % k, (x + 1.5, 6.9, 0), r=0.5, flowers=('#e9573f', '#f6c453'), seed=k + 4)
+    P2.streetlight2('streetlight', (-8.0, 0.45, 0), 180, None, on=False, power=220)
+    # sidewalk life: chalk hopscotch, a few fallen leaves, a scooter left by the sign
+    for k, (x, y) in enumerate(((4.6, 1.6), (4.6, 2.05), (4.15, 2.5), (5.05, 2.5), (4.6, 2.95))):
+        for (dx, dy, L_, W_) in ((0, 0.2, 0.4, 0.02), (0, -0.2, 0.4, 0.02), (0.2, 0, 0.02, 0.4), (-0.2, 0, 0.02, 0.4)):
+            if 0.9 < y + dy < 2.85:
+                G.box(None, 'chalk', (L_, W_, 0.002), m(('#f2b6c4', '#9fd0e8', '#f6e27a')[k % 3], 0.9), (x + dx, y + dy, 0.122))
+    if not snow:
+        rl = random.Random(2)
+        for k in range(26):
+            G.box(None, 'leaf', (0.07, 0.045, 0.004), m(('#c4532f', '#e9a03a', '#b8642a', '#d9b25a')[k % 4], 0.8),
+                  (rl.uniform(-2, 7), rl.uniform(0.95, 1.4) if k % 3 else rl.uniform(0.2, 0.8), 0.124), rot=(0, 0, rl.uniform(0, 3.1)))
+    sc = G.root('scooter', (2.6, 1.45, 0.12), 70)
+    G.box(sc, 'deck', (0.12, 0.6, 0.03), m('#3f9a8a'), (0, 0, 0.08), bevel=0.01); G.rod(sc, (0, 0.28, 0.08), (0, 0.3, 0.85), 0.015, MT.metal('#b9bcc0'), 'stem', seg=8)
+    G.rod(sc, (-0.18, 0.3, 0.85), (0.18, 0.3, 0.85), 0.018, m('#2b2522'), 'bars', seg=8)
+    for y in (-0.28, 0.28):
+        G.cyl(sc, 'wheel', 0.05, 0.03, m('#e9c46a'), (0, y, 0.05), rot=(0, math.radians(90), 0), seg=12)
+    # far end of the street: treeline + hill so the road doesn't run into blank sky
+    rnd = random.Random(9); lm = rk.leaf_mat('#7f9a78' if not snow else '#cfd8e0', snow, scale=1.6)
+    for k in range(14):
+        y = -14 + k * 2.4 + rnd.uniform(-0.6, 0.6); s = rnd.uniform(1.8, 3.0)
+        rk.clump(None, 'far_tree', s, lm, (-34 + rnd.uniform(-1.5, 1.5), y, s * 0.9), scale=(0.8, 1, 1.15), seed=k + 40, lumpy=0.22, sub=2)
+    rk.backdrop(16.0, x0=-30, x1=14, snow=snow)
+    if not snow:
+        rk.grass_tufts(-3.0, 7.0, 0.18, 0.84, n=4000, seed=3, z=0.12)
+        rk.grass_tufts(2.0, 8.0, 2.9, 5.0, n=4000, seed=4)
+    cam = ((6.6, 1.25, 1.4), (-2.5, -0.6, 1.65), 22)
+    return dict(L=_Lout(cam[0], c=(0, 0.5, 1.2), size=(12, 8, 5), sun_az=150, sun_el=40), cam=cam, focus=(1.2, 0.2, 1.4), fstop=8.0)
 
 
 # ============================================================ 35. Christmas living room (interior)

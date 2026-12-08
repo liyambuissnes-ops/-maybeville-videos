@@ -123,7 +123,7 @@ def sun(name, el, az, strength, col, angle=2.5):
     return o
 
 
-def sky_world(top, mid, horizon, strength=1.0, ground=None):
+def sky_world(top, mid, horizon, strength=1.0, ground=None, clouds=None):
     """gradient sky world (horizon -> mid -> top); below the horizon = ground colour"""
     sc = bpy.context.scene
     w = sc.world or bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
@@ -136,9 +136,51 @@ def sky_world(top, mid, horizon, strength=1.0, ground=None):
     for p, h in stops[1:-1]:
         e = cr.elements.new(p); e.color = (*MT.lin(h), 1)
     mp = nt.nodes.new('ShaderNodeMapRange'); mp.inputs['From Min'].default_value = -1.0; mp.inputs['From Max'].default_value = 1.0
-    nt.links.new(sp.outputs['Z'], mp.inputs['Value']); nt.links.new(mp.outputs['Result'], ramp.inputs[0]); nt.links.new(ramp.outputs[0], bg.inputs['Color'])
+    nt.links.new(sp.outputs['Z'], mp.inputs['Value']); nt.links.new(mp.outputs['Result'], ramp.inputs[0])
+    col = ramp.outputs[0]
+    if clouds:
+        col = _clouds(nt, tc, sp, col, *clouds)
+    nt.links.new(col, bg.inputs['Color'])
     bg.inputs['Strength'].default_value = strength
     return w
+
+
+def _clouds(nt, tc, sp, sky, ccol, cover=0.5, shade=None, scale=2.2):
+    """soft painted cumulus puffs: stretched, warped noise on the view direction, only above the horizon,
+    a lighter top and a shaded underside so they read as round puffs, not fog."""
+    N = nt.nodes.new; L = nt.links.new
+    stretch = N('ShaderNodeVectorMath'); stretch.operation = 'MULTIPLY'; stretch.inputs[1].default_value = (1.0, 1.0, 3.2)
+    L(tc.outputs['Generated'], stretch.inputs[0])
+    warp = N('ShaderNodeTexNoise'); warp.inputs['Scale'].default_value = scale; warp.inputs['Detail'].default_value = 3.0
+    warp.inputs['Distortion'].default_value = 0.35
+    L(stretch.outputs[0], warp.inputs['Vector'])
+    ramp = N('ShaderNodeValToRGB'); cr = ramp.color_ramp
+    lo = 0.62 - cover * 0.18
+    cr.elements[0].position = lo; cr.elements[0].color = (0, 0, 0, 1)
+    cr.elements[1].position = lo + 0.07; cr.elements[1].color = (1, 1, 1, 1)
+    L(warp.outputs['Fac'], ramp.inputs[0])
+    # horizon band: clouds from just above the horizon, thinning out high up
+    hz = N('ShaderNodeMapRange'); hz.inputs['From Min'].default_value = 0.015; hz.inputs['From Max'].default_value = 0.12
+    L(sp.outputs['Z'], hz.inputs['Value'])
+    hi = N('ShaderNodeMapRange'); hi.inputs['From Min'].default_value = 0.75; hi.inputs['From Max'].default_value = 0.35
+    L(sp.outputs['Z'], hi.inputs['Value'])
+    mk = N('ShaderNodeMath'); mk.operation = 'MULTIPLY'; mk.use_clamp = True
+    L(hz.outputs['Result'], mk.inputs[0]); L(hi.outputs['Result'], mk.inputs[1])
+    fac = N('ShaderNodeMath'); fac.operation = 'MULTIPLY'; fac.use_clamp = True
+    L(ramp.outputs[0], fac.inputs[0]); L(mk.outputs[0], fac.inputs[1])
+    # puff shading: second noise (offset up) -> darker underside
+    sh = N('ShaderNodeMix'); sh.data_type = 'RGBA'
+    up = N('ShaderNodeVectorMath'); up.operation = 'ADD'; up.inputs[1].default_value = (0, 0, -0.03)
+    L(stretch.outputs[0], up.inputs[0])
+    w2 = N('ShaderNodeTexNoise'); w2.inputs['Scale'].default_value = scale; w2.inputs['Detail'].default_value = 3.0; w2.inputs['Distortion'].default_value = 0.35
+    L(up.outputs[0], w2.inputs['Vector'])
+    r2 = N('ShaderNodeValToRGB'); r2.color_ramp.elements[0].position = lo; r2.color_ramp.elements[1].position = lo + 0.2
+    L(w2.outputs['Fac'], r2.inputs[0])
+    L(r2.outputs[0], sh.inputs[0])
+    sh.inputs[6].default_value = (*MT.lin(shade or ccol), 1); sh.inputs[7].default_value = (*MT.lin(ccol), 1)
+    mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'
+    L(fac.outputs[0], mx.inputs[0]); L(sky, mx.inputs[6]); L(sh.outputs[2], mx.inputs[7])
+    return mx.outputs[2]
 
 
 WARM_SUN = (1.0, 0.80, 0.58)
@@ -226,19 +268,19 @@ def apply(preset, L):
             kl, kt = L['key']; out.append(light('AREA', 'work_lamp', kl, L.get('key_w', 90), LAMP, size=0.4, target=kt))
         out.append(_fill(L, 14 * k, (1.0, 0.8, 0.6)))
     elif preset == 'outdoor_sun':
-        sky_world('#7fb0dc', '#bcd6e8', '#f2e4c8', 0.8, ground='#6a5a40')
+        sky_world('#6fa6dc', '#b4d2ea', '#f2e4c8', 0.8, ground='#6a5a40', clouds=('#fdfaf3', 0.62, '#cdd3dc'))
         out.append(sun('sun', L.get('sun_el', 38), L.get('sun_az', 225), L.get('sun_k', 3.6), WARM_SUN, angle=2))
         out.append(_fill(L, 120 * k, (1.0, 0.86, 0.7), size=5))
     elif preset == 'outdoor_golden':
-        sky_world('#7d8fc4', '#e79a8a', '#fcc98a', 0.85, ground='#5a4030')
+        sky_world('#7d8fc4', '#e79a8a', '#fcc98a', 0.85, ground='#5a4030', clouds=('#ffd2a8', 0.45, '#b77c86'))
         out.append(sun('sun', L.get('sun_el', 9), L.get('sun_az', 200), L.get('sun_k', 3.4), GOLD_SUN, angle=3))
         out.append(_fill(L, 110 * k, (1.0, 0.74, 0.55), size=5))
     elif preset == 'outdoor_night':
-        sky_world('#070b1c', '#0f1a3a', '#22325e', 0.35, ground='#05070d')
-        out.append(sun('moon', 35, L.get('sun_az', 140), 0.12, MOON, angle=4))
-        out.append(_fill(L, 6 * k, (0.7, 0.75, 1.0), size=5))
+        sky_world('#070b1c', '#0f1a3a', '#22325e', 0.35, ground='#05070d', clouds=('#26355e', 0.4, '#141c36'))
+        out.append(sun('moon', 35, L.get('sun_az', 140), 0.32, MOON, angle=4))
+        out.append(_fill(L, 13 * k, (0.7, 0.75, 1.0), size=5))
     elif preset == 'snow':
-        sky_world('#9fb3cc', '#c9d4e0', '#e8e6e2', 0.9, ground='#d8dde4')
+        sky_world('#9fb3cc', '#c9d4e0', '#e8e6e2', 0.9, ground='#d8dde4', clouds=('#f1f3f6', 0.65, '#b9c3d0'))
         out.append(sun('sun', L.get('sun_el', 18), L.get('sun_az', 210), 1.4, (1.0, 0.86, 0.72), angle=6))
         out.append(_fill(L, 120 * k, (0.92, 0.94, 1.0), size=6))
     else:

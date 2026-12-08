@@ -1365,3 +1365,317 @@ def hydrant(name, loc, coll=None):
 
 def mailbox(name, loc, rot=0, coll=None, col='#2f4f6f'):
     return P2.mailbox2(name, loc, rot, coll, colour=col)
+
+
+# ================================================================== OUTDOOR v2 (Dec 8 polish: grass, leaves, trees, backdrop, bus)
+import bmesh
+from mathutils import noise as _nz
+
+_OC = {}
+def _tone(h, k):
+    c = [min(255, int(int(h[i:i + 2], 16) * k)) for i in (1, 3, 5)]
+    return "#%02x%02x%02x" % tuple(c)
+
+
+def _node(nt, kind, **inp):
+    n = nt.nodes.new(kind)
+    for k, v in inp.items():
+        n.inputs[k].default_value = v
+    return n
+
+
+def _mix(nt, fac, a, b, blend='MIX'):
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = blend
+    for i, v in ((0, fac), (6, a), (7, b)):
+        if isinstance(v, (float, int)):
+            mx.inputs[i].default_value = v
+        elif isinstance(v, tuple):
+            mx.inputs[i].default_value = v
+        else:
+            nt.links.new(v, mx.inputs[i])
+    return mx.outputs[2]
+
+
+def _ramp(nt, src, stops):
+    r = nt.nodes.new('ShaderNodeValToRGB'); cr = r.color_ramp
+    cr.elements[0].position, cr.elements[0].color = stops[0][0], (*MT.lin(stops[0][1]), 1)
+    cr.elements[1].position, cr.elements[1].color = stops[-1][0], (*MT.lin(stops[-1][1]), 1)
+    for p, h in stops[1:-1]:
+        e = cr.elements.new(p); e.color = (*MT.lin(h), 1)
+    nt.links.new(src, r.inputs[0])
+    return r.outputs[0]
+
+
+def grass_mat(snow=False, base='#6f8c3c', stripes=True):
+    """lawn: big soft patches (two greens + a sun-dried tone), faint mowing stripes, fine blade speckle + bump.
+    Flat matte (rough 0.95, low spec)."""
+    key = ('grass', snow, base, stripes)
+    if key in _OC:
+        return _OC[key]
+    mat, nt, b = MT._new('grass_v2_%s%s' % (base.lstrip('#'), '_snow' if snow else ''), 0.95, spec=0.15)
+    pos = MT._posnode(nt)
+    if snow:
+        big = _node(nt, 'ShaderNodeTexNoise', Scale=0.4, Detail=3.0); nt.links.new(pos, big.inputs['Vector'])
+        col = _ramp(nt, big.outputs['Fac'], [(0.35, '#dfe6ee'), (0.65, '#f4f6f8')])
+        fine = _node(nt, 'ShaderNodeTexNoise', Scale=9.0, Detail=4.0); nt.links.new(pos, fine.inputs['Vector'])
+        bp = _node(nt, 'ShaderNodeBump', Strength=0.25, Distance=0.02); nt.links.new(fine.outputs['Fac'], bp.inputs['Height'])
+    else:
+        dk = _tone(base, 0.78); lt = _tone(base, 1.16)
+        big = _node(nt, 'ShaderNodeTexNoise', Scale=0.22, Detail=3.0, Distortion=0.4); nt.links.new(pos, big.inputs['Vector'])
+        col = _ramp(nt, big.outputs['Fac'], [(0.32, dk), (0.5, base), (0.7, lt)])
+        dry = _node(nt, 'ShaderNodeTexNoise', Scale=0.6, Detail=2.0); nt.links.new(pos, dry.inputs['Vector'])
+        dryf = _ramp(nt, dry.outputs['Fac'], [(0.6, '#000000'), (0.78, '#4d4d4d')])
+        col = _mix(nt, dryf, col, (*MT.lin('#9c9a4a'), 1))
+        if stripes:
+            wv = _node(nt, 'ShaderNodeTexWave', Scale=0.11, Distortion=0.0)
+            wv.wave_type = 'BANDS'; wv.bands_direction = 'X'; wv.wave_profile = 'SIN'
+            nt.links.new(pos, wv.inputs['Vector'])
+            sf = _ramp(nt, wv.outputs['Fac'], [(0.45, '#000000'), (0.55, '#141414')])
+            col = _mix(nt, sf, col, (*MT.lin(lt), 1))
+        # blade speckle
+        vor = _node(nt, 'ShaderNodeTexVoronoi', Scale=55.0); nt.links.new(pos, vor.inputs['Vector'])
+        bw = nt.nodes.new('ShaderNodeRGBToBW'); nt.links.new(vor.outputs['Color'], bw.inputs[0])
+        spk = _ramp(nt, bw.outputs[0], [(0.0, '#c9c9c9'), (1.0, '#ffffff')])
+        col = _mix(nt, 1.0, col, spk, 'MULTIPLY')
+        bp = _node(nt, 'ShaderNodeBump', Strength=0.35, Distance=0.01); nt.links.new(vor.outputs['Distance'], bp.inputs['Height'])
+    nt.links.new(col, b.inputs['Base Color']); nt.links.new(bp.outputs[0], b.inputs['Normal'])
+    _OC[key] = mat
+    return mat
+
+
+def leaf_mat(h="#5a8a40", snow=False, scale=8.0):
+    """foliage: voronoi leaf-clump cells (light/dark per clump) + clump bump; snow settles on up-facing parts."""
+    key = ('leaf', h, snow, scale)
+    if key in _OC:
+        return _OC[key]
+    mat, nt, b = MT._new('leaf_%s%s' % (h.lstrip('#'), '_s' if snow else ''), 0.9, spec=0.15)
+    pos = MT._posnode(nt)
+    vor = _node(nt, "ShaderNodeTexVoronoi", Scale=scale); vor.feature = "SMOOTH_F1"; nt.links.new(pos, vor.inputs["Vector"])
+    bw = nt.nodes.new("ShaderNodeRGBToBW"); nt.links.new(vor.outputs["Color"], bw.inputs[0])
+    col = _ramp(nt, bw.outputs[0], [(0.0, _tone(h, 0.92)), (0.5, h), (1.0, _tone(h, 1.08))])
+    big = _node(nt, "ShaderNodeTexNoise", Scale=0.8, Detail=2.0); nt.links.new(pos, big.inputs["Vector"])
+    col = _mix(nt, 0.5, col, _ramp(nt, big.outputs["Fac"], [(0.3, _tone(h, 0.85)), (0.7, _tone(h, 1.1))]))
+    edge = _ramp(nt, vor.outputs["Distance"], [(0.4, "#ffffff"), (0.8, "#e0e0e0")])   # faint gaps between leaf clusters
+    col = _mix(nt, 1.0, col, edge, 'MULTIPLY')
+    inv = _node(nt, 'ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+    nt.links.new(vor.outputs['Distance'], inv.inputs[1])
+    bp = _node(nt, 'ShaderNodeBump', Strength=0.4, Distance=0.03); nt.links.new(inv.outputs[0], bp.inputs['Height'])
+    if snow:
+        geo = nt.nodes.new('ShaderNodeNewGeometry'); sp = nt.nodes.new('ShaderNodeSeparateXYZ')
+        nt.links.new(geo.outputs['Normal'], sp.inputs[0])
+        sf = _ramp(nt, sp.outputs['Z'], [(0.2, '#000000'), (0.45, '#ffffff')])
+        col = _mix(nt, sf, col, (*MT.lin('#f2f4f7'), 1))
+    nt.links.new(col, b.inputs['Base Color']); nt.links.new(bp.outputs[0], b.inputs['Normal'])
+    _OC[key] = mat
+    return mat
+
+
+def clump(parent, name, r, mat, loc, scale=(1, 1, 1), seed=0, lumpy=0.18, sub=3):
+    """organic foliage clump: icosphere with noise-pushed verts (irregular silhouette), smooth shaded"""
+    me = bpy.data.meshes.new(name); bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)
+    off = Vector((seed * 3.17, seed * 1.31, seed * 2.07))
+    for v in bm.verts:
+        n = v.co.normalized()
+        d = _nz.noise(n * 1.6 + off) * 0.6 + _nz.noise(n * 4.0 + off) * 0.4
+        v.co = n * r * (1 + lumpy * d)
+    bm.to_mesh(me); bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    return G._obj(parent, name, me, mat, loc, (0, 0, 0), scale)
+
+
+def tree(name, loc=(0, 0, 0), rot=0, coll=None, h=5.0, leaf='#5a8a40', snow=False, kind='round', seed=None):
+    """storybook tree: tapered trunk with two forks, crown of 8-11 lumpy leaf clumps (darker inside/below,
+    lighter on top). kind 'round' | 'tall' (poplar) | 'bare' (winter branches)."""
+    rnd = random.Random(seed if seed is not None else (hash(name) & 0xffff))
+    R = G.root(name, loc, rot, coll)
+    bark = MT.noisy('#5e3d26', '#7a5236', 9.0, 0.9, name='bark')
+    tr = 0.1 + h * 0.022
+    G.cyl(R, 'trunk', tr, h * 0.55, bark, (0, 0, 0), r2=tr * 0.6, seg=12)
+    G.cyl(R, 'root_flare', tr * 1.5, 0.18, bark, (0, 0, 0), r2=tr, seg=12)
+    top = Vector((0, 0, h * 0.55))
+    for k in range(3 if kind != 'bare' else 5):
+        a = rnd.uniform(0, 6.28) + k * 2.1; ln = h * rnd.uniform(0.18, 0.28)
+        end = top + Vector((math.cos(a) * ln * 0.7, math.sin(a) * ln * 0.7, ln * 0.8))
+        G.tube(R, [tuple(top - Vector((0, 0, h * 0.08))), tuple(end)], tr * 0.45, bark, 'branch')
+        if kind == 'bare':
+            for j in range(3):
+                b2 = end + Vector((rnd.uniform(-0.6, 0.6), rnd.uniform(-0.6, 0.6), rnd.uniform(0.3, 0.8))) * h * 0.18
+                G.tube(R, [tuple(end), tuple(b2)], tr * 0.18, bark, 'twig')
+    if kind == 'bare':
+        return R
+    lm = leaf_mat(leaf, snow); lm_dk = leaf_mat(_tone(leaf, 0.8), snow); lm_lt = leaf_mat(_tone(leaf, 1.12), snow)
+    cz = h * (0.68 if kind == 'round' else 0.62)
+    rx, rz = (h * 0.24, h * 0.2) if kind == 'round' else (h * 0.13, h * 0.32)
+    cr = h * (0.17 if kind == 'round' else 0.12)
+    n = 11 if kind == 'round' else 9
+    clump(R, 'crown_core', cr * 1.35, lm_dk, (0, 0, cz), seed=rnd.randint(0, 99), lumpy=0.12)
+    for i in range(n):
+        a = i / n * 6.283 + rnd.uniform(-0.3, 0.3)
+        el = rnd.uniform(-0.55, 0.8)
+        p = Vector((math.cos(a) * math.cos(el) * rx, math.sin(a) * math.cos(el) * rx, math.sin(el) * rz + cz))
+        mat = lm_lt if el > 0.35 else (lm_dk if el < -0.2 else lm)
+        clump(R, "crown", cr * rnd.uniform(0.8, 1.1), mat, tuple(p), seed=rnd.randint(0, 999), lumpy=0.2, sub=4)
+    clump(R, 'crown_top', cr * 0.95, lm_lt, (rnd.uniform(-0.2, 0.2), 0, cz + rz * 0.95), seed=rnd.randint(0, 99))
+    return R
+
+
+def bush2(name, loc, r=0.45, col='#4f7a3a', coll=None, flowers=None, seed=0, snow=False):
+    """leafy shrub: 4-6 lumpy clumps + scattered flower heads (5-petal discs with a centre)"""
+    R = G.root(name, loc, 0, coll); rnd = random.Random(seed)
+    lm = leaf_mat(col, snow, scale=11.0); lt = leaf_mat(_tone(col, 1.12), snow, scale=11.0)
+    for k in range(5):
+        p = (rnd.uniform(-r * 0.55, r * 0.55), rnd.uniform(-r * 0.3, r * 0.3), r * rnd.uniform(0.45, 0.75))
+        clump(R, 'bush', r * rnd.uniform(0.55, 0.75), lt if p[2] > r * 0.62 else lm, p, scale=(1, 1, 0.85), seed=seed * 7 + k, lumpy=0.22, sub=3)
+    if flowers and not snow:
+        for k in range(14):
+            a = rnd.uniform(0, 6.28); e = rnd.uniform(0.0, 1.1)
+            p = Vector((math.cos(a) * math.cos(e) * r * 0.85, math.sin(a) * math.cos(e) * r * 0.6, r * 0.55 + math.sin(e) * r * 0.55))
+            fc = flowers[k % len(flowers)]
+            G.ball(R, 'flower', 0.04, m(fc, 0.75), tuple(p), scale=(1, 1, 0.6), seg=10, rings=6)
+            G.ball(R, 'flower_eye', 0.014, m('#f6d36b' if fc != '#f6c453' else '#c4532f', 0.7), tuple(p + p.normalized() * 0.02), seg=6, rings=4)
+    return R
+
+
+def blade_mat(col="#6f8c3c"):
+    """grass blade: ground green at the root -> sunlit yellow-green at the tip (by world height)"""
+    key = ("blade", col)
+    if key in _OC:
+        return _OC[key]
+    mat, nt, b = MT._new("blade_" + col.lstrip("#"), 0.9, spec=0.15)
+    sp = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(MT._posnode(nt), sp.inputs[0])
+    nt.links.new(_ramp(nt, sp.outputs["Z"], [(0.0, _tone(col, 0.85)), (0.07, _tone(col, 1.15)), (0.12, "#a8b860")]), b.inputs["Base Color"])
+    _OC[key] = mat
+    return mat
+
+
+def grass_tufts(x0, x1, y0, y1, n=2500, seed=1, col="#6f8c3c", h=(0.03, 0.08), snow=False, z=0.0):
+    """one mesh of thin grass blades (3-blade tufts) scattered over a patch, for foreground ground detail"""
+    rnd = random.Random(seed); verts = []; faces = []
+    for i in range(n):
+        x = rnd.uniform(x0, x1); y = rnd.uniform(y0, y1)
+        for j in range(3):
+            a = rnd.uniform(0, 3.14); hh = rnd.uniform(*h); w = rnd.uniform(0.006, 0.011)
+            lean = Vector((rnd.uniform(-0.35, 0.35), rnd.uniform(-0.35, 0.35), 1)) * hh
+            dx, dy = math.cos(a) * w, math.sin(a) * w
+            bx, by = x + rnd.uniform(-0.015, 0.015), y + rnd.uniform(-0.015, 0.015)
+            k = len(verts)
+            verts += [(bx - dx, by - dy, 0), (bx + dx, by + dy, 0), (bx + lean.x, by + lean.y, lean.z)]
+            faces.append((k, k + 1, k + 2))
+    me = bpy.data.meshes.new('grass_tufts'); me.from_pydata(verts, [], faces)
+    ob = bpy.data.objects.new('grass_tufts', me); bpy.context.scene.collection.objects.link(ob); ob.location.z = z
+    gm = MT.matte("#eef0f2", 0.9, 0.05) if snow else blade_mat(col)
+    me.materials.append(gm)
+    return ob
+
+
+def backdrop(y, x0=-30, x1=30, seed=4, snow=False, night=False, hills=True, n=16):
+    """far distance: soft rolling hill + a hazy treeline (bluer, lighter, less contrast = aerial perspective)"""
+    rnd = random.Random(seed)
+    haze = '#7f9a78' if not snow else '#cfd8e0'
+    if night:
+        haze = '#1a2630'
+    if hills:
+        hm = MT.matte('#8aa36a' if not snow else '#e4e9ee', 0.95, 0.04) if not night else m('#0e1418')
+        for k in range(3):
+            G.ball(None, 'hill', 1.0, hm, (x0 + (x1 - x0) * (k + 0.5) / 3 + rnd.uniform(-3, 3), y + 6 + k * 2, -2.0),
+                   scale=(rnd.uniform(14, 20), 6, rnd.uniform(3.2, 4.4)), seg=32, rings=16)
+    lm = leaf_mat(haze, snow, scale=1.6)
+    for k in range(n):
+        x = x0 + (x1 - x0) * k / (n - 1) + rnd.uniform(-1, 1)
+        s = rnd.uniform(1.6, 2.8)
+        clump(None, 'far_tree', s, lm, (x, y + rnd.uniform(-1, 1), s * 0.9 + rnd.uniform(-0.3, 0.3)), scale=(1, 0.8, 1.15), seed=k + seed * 11, lumpy=0.22, sub=2)
+
+
+# route the old helpers + the shared grass strip to the new look (rooms_v2 only)
+def lawn(snow=False):
+    return grass_mat(snow)
+
+
+def bush(name, loc, r=0.45, col='#4f7a3a', coll=None, flowers=None, seed=0):
+    return bush2(name, loc, r, col, coll, flowers, seed)
+
+
+P2.grass = lambda snow=False: grass_mat(snow, stripes=False)
+
+
+def school_bus(name, loc=(0, 0, 0), rot=0, coll=None, door_open=True, snow=False, number='27', lights_on=False):
+    """classic yellow school bus, front (engine hood) at +X, door on the +Y side behind the front wheel.
+    Rounded roof, 9 window bays a side with yellow pillars, 3 black rub rails, SCHOOL BUS lettering,
+    folding glass door (open = dark entry + steps), mirrors, amber/red warning lights, dual rear wheels."""
+    R = G.root(name, loc, rot, coll)
+    yel = MT.matte('#efb21a', 0.55, 0.03); blk = MT.matte('#1f1d1c', 0.6, 0.03); glass = MT.matte('#2c3a48', 0.55, 0.04)
+    chrome = MT.metal('#c7cacd', 0.35); tyre = MT.matte('#1b1a19', 0.85, 0.03); hub = MT.matte('#d8d4cc', 0.5)
+    L0, L1, Wd = -4.3, 3.0, 2.4
+    cx = (L0 + L1) / 2; Lb = L1 - L0
+    G.box(R, 'lower', (Lb, Wd, 1.3), yel, (cx, 0, 1.15), bevel=0.06, seg=2)
+    G.box(R, 'upper', (Lb, Wd - 0.06, 0.9), yel, (cx, 0, 2.2), bevel=0.04, seg=2)
+    G.box(R, 'roof', (Lb + 0.02, Wd - 0.04, 0.34), yel, (cx, 0, 2.72), bevel=0.15, seg=4)
+    G.box(R, 'roof_cap', (Lb - 0.3, Wd - 0.5, 0.06), MT.matte('#f4efe4', 0.6), (cx, 0, 2.9), bevel=0.03)
+    if snow:
+        G.box(R, 'roof_snow', (Lb - 0.2, Wd - 0.3, 0.1), MT.matte('#f4f6f8', 0.9, 0.03), (cx, 0, 2.93), bevel=0.05, seg=3)
+    for z in (0.78, 1.2, 1.62):
+        G.box(R, 'rub_rail', (Lb + 0.02, Wd + 0.03, 0.055), blk, (cx, 0, z), bevel=0.01)
+    G.box(R, 'skirt', (Lb - 0.2, Wd - 0.1, 0.25), blk, (cx, 0, 0.55))
+    # windows both sides
+    bay = (Lb - 1.4) / 9
+    for s in (-1, 1):
+        for k in range(9):
+            x = L0 + 0.5 + bay * (k + 0.5)
+            G.box(R, 'bus_window', (bay - 0.12, 0.03, 0.62), glass, (x, s * (Wd / 2 - 0.02), 2.2), bevel=0.02)
+            G.box(R, 'win_split', (bay - 0.12, 0.035, 0.03), yel, (x, s * (Wd / 2 - 0.015), 2.3))
+        G.box(R, 'sill_line', (Lb - 1.2, 0.04, 0.04), blk, (cx - 0.2, s * (Wd / 2), 1.86))
+        # lettering + number on the window band below
+        t = G.text(R, 'SCHOOL BUS', 0.3, blk, (cx - 0.3, s * (Wd / 2 + 0.003), 2.6), rot=(math.radians(90), 0, 0 if s < 0 else math.pi), font='C:/Windows/Fonts/arialbd.ttf')
+        G.text(R, number, 0.22, blk, (L0 + 0.6, s * (Wd / 2 + 0.003), 1.42), rot=(math.radians(90), 0, 0 if s < 0 else math.pi), font='C:/Windows/Fonts/arialbd.ttf')
+        G.box(R, 'side_reflector', (0.1, 0.02, 0.06), MT.emission('#ff9a2a', 1.5), (L1 - 0.3, s * (Wd / 2 + 0.01), 1.0))
+        G.box(R, 'side_reflector', (0.1, 0.02, 0.06), MT.emission('#ff3a2a', 1.5), (L0 + 0.2, s * (Wd / 2 + 0.01), 1.0))
+    # wheels with arches
+    for x, dual in ((L1 - 0.65, False), (L0 + 1.4, True)):
+        for s in (-1, 1):
+            G.cyl(R, 'wheel_arch', 0.6, 0.04, blk, (x, s * (Wd / 2 + 0.005), 0.6), rot=(math.radians(90), 0, 0), seg=28)
+            G.cyl(R, 'tyre', 0.5, 0.32 if not dual else 0.5, tyre, (x, s * (Wd / 2 - 0.22), 0.5), rot=(math.radians(90), 0, 0), seg=28)
+            G.cyl(R, 'hub', 0.26, 0.04, hub, (x, s * (Wd / 2 - 0.04 + 0.02), 0.5), rot=(math.radians(90), 0, 0), seg=20)
+            G.cyl(R, 'hub_cap', 0.1, 0.06, chrome, (x, s * (Wd / 2 - 0.02 + 0.03), 0.5), rot=(math.radians(90), 0, 0), seg=14)
+    # hood + front
+    G.box(R, 'hood', (1.35, Wd - 0.3, 0.95), yel, (L1 + 0.6, 0, 1.15), bevel=0.14, seg=3)
+    G.box(R, 'hood_top', (1.2, Wd - 0.5, 0.06), yel, (L1 + 0.6, 0, 1.64), bevel=0.03)
+    G.box(R, 'grille', (0.04, 1.0, 0.55), MT.stripes('#d8d4cc', '#5a5650', freq=24.0, axis='Z', name='grille'), (L1 + 1.28, 0, 1.15), bevel=0.01)
+    G.box(R, 'bumper', (0.2, Wd + 0.05, 0.24), blk, (L1 + 1.35, 0, 0.62), bevel=0.04)
+    for s in (-1, 1):
+        G.cyl(R, 'headlight', 0.12, 0.06, MT.emission('#fff1c8', 3.0 if lights_on else 0.6), (L1 + 1.29, s * 0.78, 1.2), rot=(0, math.radians(90), 0), seg=18)
+        G.cyl(R, 'headlight_rim', 0.15, 0.04, chrome, (L1 + 1.27, s * 0.78, 1.2), rot=(0, math.radians(90), 0), seg=18)
+        G.ball(R, 'fender', 0.55, yel, (L1 + 0.55, s * (Wd / 2 - 0.25), 0.75), scale=(1.3, 0.55, 0.7), seg=20, rings=10)
+        # mirror on a bent arm
+        G.tube(R, [(L1 + 0.05, s * (Wd / 2 - 0.05), 2.2), (L1 + 0.35, s * (Wd / 2 + 0.25), 2.25), (L1 + 0.4, s * (Wd / 2 + 0.3), 1.95)], 0.02, blk, 'mirror_arm')
+        G.box(R, 'mirror', (0.08, 0.22, 0.36), blk, (L1 + 0.42, s * (Wd / 2 + 0.32), 1.9), bevel=0.03)
+        for k, c in enumerate(('#ff9a2a', '#e8382a')):
+            for xx in (L1 + 0.02, L0 - 0.02):
+                G.cyl(R, 'warn_light', 0.09, 0.04, MT.emission(c, 4.0 if lights_on else 0.8), (xx, s * (0.55 + k * 0.25), 2.68), rot=(0, math.radians(90), 0), seg=14)
+                G.cyl(R, 'warn_hood', 0.12, 0.05, blk, (xx, s * (0.55 + k * 0.25), 2.68), rot=(0, math.radians(90), 0), seg=14)
+    G.box(R, 'windshield', (0.04, Wd - 0.3, 0.8), glass, (L1 + 0.01, 0, 2.2), bevel=0.02)
+    G.box(R, 'windshield_split', (0.05, 0.05, 0.8), yel, (L1 + 0.02, 0, 2.2))
+    G.box(R, 'dest_sign', (0.04, 1.2, 0.18), blk, (L1 + 0.02, 0, 2.72), bevel=0.01)
+    G.text(R, 'SCHOOL BUS', 0.11, MT.emission('#ffc84a', 1.6), (L1 + 0.05, 0, 2.72), rot=(math.radians(90), 0, math.radians(90)), font='C:/Windows/Fonts/arialbd.ttf')
+    # door on +Y behind the front wheel
+    dx0, dx1 = L1 - 1.25, L1 - 0.05
+    if door_open:
+        G.box(R, 'door_void', (dx1 - dx0, 0.05, 1.85), MT.matte('#2a2420', 0.9), ((dx0 + dx1) / 2, Wd / 2 + 0.005, 1.48))
+        G.box(R, 'step1', (dx1 - dx0 - 0.1, 0.35, 0.06), blk, ((dx0 + dx1) / 2, Wd / 2 - 0.12, 0.62))
+        G.box(R, 'step2', (dx1 - dx0 - 0.1, 0.35, 0.06), blk, ((dx0 + dx1) / 2, Wd / 2 - 0.4, 0.95))
+        G.box(R, 'step_edge', (dx1 - dx0 - 0.1, 0.04, 0.03), MT.matte('#f2c94c', 0.6), ((dx0 + dx1) / 2, Wd / 2 + 0.04, 0.66))
+        for k, x in enumerate((dx0 + 0.08, dx1 - 0.08)):
+            G.box(R, 'door_leaf', (0.06, 0.5, 1.8), glass, (x, Wd / 2 + 0.25, 1.5), rot=(0, 0, math.radians(80 if k else -80)), bevel=0.01)
+        G.rod(R, (dx0 + 0.25, Wd / 2 - 0.2, 0.7), (dx0 + 0.25, Wd / 2 - 0.2, 2.1), 0.02, chrome, 'grab_rail', seg=8)
+    else:
+        for k in range(2):
+            x = dx0 + (dx1 - dx0) * (0.25 + k * 0.5)
+            G.box(R, 'door_leaf', ((dx1 - dx0) / 2 - 0.04, 0.04, 1.8), glass, (x, Wd / 2 + 0.01, 1.5), bevel=0.01)
+    G.box(R, 'door_frame', (dx1 - dx0 + 0.1, 0.03, 0.08), blk, ((dx0 + dx1) / 2, Wd / 2 + 0.02, 2.42))
+    # rear: emergency door + tail lights
+    G.box(R, 'rear_door', (0.03, 1.0, 1.9), yel, (L0 - 0.01, 0, 1.55), bevel=0.01)
+    G.box(R, 'rear_glass', (0.04, 0.8, 0.7), glass, (L0 - 0.015, 0, 2.15), bevel=0.01)
+    for s in (-1, 1):
+        G.cyl(R, 'tail', 0.1, 0.04, MT.emission('#e8382a', 2.0), (L0 - 0.02, s * 0.95, 1.0), rot=(0, math.radians(90), 0), seg=16)
+    return R

@@ -22,9 +22,15 @@ sh kit/library/rooms_v2/cmp.sh stills/<still>.png <ref_stem> [ref_stem]         
 ```
 Render time: 8-14 s per still (RX 5500 XT, HIP, 56 samples + OIDN, 540x960).
 
+## Polish round (Dec 8, done)
+- Outdoor kit in `rk.py` (section "OUTDOOR v2"): `grass_mat` (patches, mowing stripes, blade speckle + bump), `grass_tufts`
+  (foreground blades), `leaf_mat` + `clump` + `tree` + `bush2` (leafy storybook trees/shrubs), `backdrop` (hill + hazy treeline),
+  `school_bus` (side-on bus, door open). `rk.lawn`/`rk.bush`/`P2.grass` now route to the new look.
+- Sky: `light_presets.sky_world(..., clouds=(col, cover, shade))` painted cumulus in all outdoor presets; outdoor night moon 0.32, fill 13.
+- Bus stop rebuilt (bus side-on at the curb). Cars: open sunroof (sky + branches by day, stars by night), visors, grab handles,
+  tablet + colouring book on seat backs.
+
 ## Left / weakest (next step)
-1. Outdoor sets (27-33) look flatter than the rooms: simple grass, sky and blob trees. Next: grass texture with blades/stripes,
-   cloud cards in the sky, layered tree crowns.
-2. Car interiors (36, 37): the roof liner fills the top of the frame. Next: lower the roof in shot (lens 26 + camera pitch down) or add sun visors.
-3. Bus stop (33): the bus reads only from the front. Next: put the bus side-on along the curb.
-4. Garage (22) is plainer than the garage reel; grandma's wingback "wings" look stuck on.
+1. Garage (22) is plainer than the garage reel; grandma's wingback "wings" look stuck on.
+2. Street: the big front tree crowds the top of the frame.
+3. Far treeline clumps can look faceted up close (reel_look facets everything at 16 deg).
