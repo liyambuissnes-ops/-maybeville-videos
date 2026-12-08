@@ -643,7 +643,8 @@ def plant(name, loc, coll=None, size=1.0, pot='#c4532f', seed=2):
 
 def rug(name, loc, rot=0, coll=None, w=1.6, d=1.1, kind='diamond', cols=('#7a2a2e', '#e9c46a', '#2f4f6f', '#3a2030')):
     if kind == 'braided':
-        return P.rug_braided(name, loc, rot, coll, rx=w / 2, ry=d / 2)
+        bc = cols if len(cols) >= 5 else ('#8a5a3e', '#d9bf8f', '#5f7a62', '#c98a5a', '#e9dcc0')
+        return P.rug_braided(name, loc, rot, coll, rx=w / 2, ry=d / 2, cols=bc)
     R = G.root(name, loc, rot, coll)
     if kind == 'diamond':
         mm = TX.rug_diamond(*cols, size=(w, d), name='rugd_%s_%d' % (cols[0].lstrip('#'), int(w * 100)))
@@ -977,3 +978,104 @@ def coat_rack(name, loc=(0, 0, 0), rot=0, coll=None, w=1.2, coats=(('#2f6b9a', '
         G.box(R, 'tote', (0.3, 0.05, 0.34), MT.weave('#d9c49a', 160.0), (x, -0.09, -0.3), bevel=0.01)
         G.tube(R, [(x - 0.08, -0.09, -0.13), (x, -0.08, 0.0), (x + 0.08, -0.09, -0.13)], 0.008, MT.weave('#d9c49a'), 'tote_handle')
     return R
+
+
+def turned_spindle(parent, x, y, z0, z1, r=0.014, mat=None, name='spindle'):
+    """a turned rail: rod + two beads + a ring (crib / chair spindles)"""
+    G.rod(parent, (x, y, z0), (x, y, z1), r, mat, name, seg=8)
+    for f in (0.22, 0.78):
+        G.ball(parent, name + '_bead', r * 1.7, mat, (x, y, z0 + (z1 - z0) * f), scale=(1, 1, 0.8), seg=8, rings=6)
+
+
+def crib2(name, loc=(0, 0, 0), rot=0, coll=None, wood_='#efe4cc', blanket='#9fc4a8', mobile=True, w=1.25, d=0.68, h=0.98):
+    """crib with turned rails, corner posts with finials, mattress, knitted blanket, plush; optional hanging mobile"""
+    R = G.root(name, loc, rot, coll); wm = m(wood_, 0.6)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            G.box(R, 'post', (0.05, 0.05, h), wm, (sx * w / 2, sy * d / 2, h / 2), bevel=0.006)
+            G.ball(R, 'finial', 0.035, wm, (sx * w / 2, sy * d / 2, h + 0.03), seg=10, rings=6)
+    for sy in (-1, 1):
+        G.box(R, 'rail_top', (w, 0.045, 0.04), wm, (0, sy * d / 2, h - 0.05), bevel=0.006)
+        G.box(R, 'rail_bot', (w, 0.045, 0.06), wm, (0, sy * d / 2, 0.3), bevel=0.006)
+        for k in range(11):
+            turned_spindle(R, -w / 2 + 0.09 + k * (w - 0.18) / 10, sy * d / 2, 0.33, h - 0.07, 0.011, wm)
+    for sx in (-1, 1):
+        G.box(R, 'end_panel', (0.03, d, h * 0.62), wm, (sx * w / 2, 0, 0.3 + h * 0.31), bevel=0.006)
+        G.box(R, 'end_arch', (0.035, d - 0.05, 0.1), wm, (sx * w / 2, 0, 0.3 + h * 0.62 + 0.03), bevel=0.02)
+    G.box(R, 'mattress', (w - 0.06, d - 0.06, 0.12), m('#f4efe4', 0.8), (0, 0, 0.39), bevel=0.02, seg=2)
+    G.box(R, 'blanket', (w * 0.55, d - 0.08, 0.04), MT.knit(blanket), (w * 0.17, 0, 0.47), bevel=0.015)
+    G.box(R, 'baby_pillow', (0.22, 0.32, 0.05), m('#fbf8f1', 0.8), (-w / 2 + 0.17, 0, 0.47), bevel=0.02)
+    G.ball(R, 'plush_head', 0.06, m('#b98a5a', 0.9), (-w / 2 + 0.2, d / 4, 0.55), seg=12, rings=8)
+    G.ball(R, 'plush_body', 0.075, m('#b98a5a', 0.9), (-w / 2 + 0.2, d / 4, 0.48), seg=12, rings=8)
+    if mobile:
+        G.rod(R, (w / 2 + 0.02, -d / 2, h), (w / 2 + 0.02, -d / 2, h + 0.55), 0.01, wm, 'mobile_pole', seg=8)
+        G.rod(R, (w / 2 + 0.02, -d / 2, h + 0.55), (w / 4, 0, h + 0.55), 0.008, wm, 'mobile_arm', seg=8)
+        for k, c in enumerate(('#e9c46a', '#f2b6c4', '#9fc4e0', '#c4532f')):
+            a = k * math.pi / 2
+            px, py = w / 4 + math.cos(a) * 0.15, math.sin(a) * 0.15
+            G.rod(R, (w / 4, 0, h + 0.55), (px, py, h + 0.42), 0.002, m('#efe6d2'), 'mobile_string', seg=4)
+            G.ball(R, 'mobile_star', 0.035, m(c, 0.8), (px, py, h + 0.39), seg=8, rings=6)
+    return R
+
+
+def rocker2(name, loc=(0, 0, 0), rot=0, coll=None, wood_='#7a4a2a', cushion='#c4532f'):
+    """crisp rocking chair facing -Y: curved rockers, spindle back, seat cushion"""
+    R = G.root(name, loc, rot, coll); wm = wood(wood_, 9)
+    for sx in (-1, 1):
+        pts = [(sx * 0.24, -0.42 + k * 0.84 / 8, 0.03 + 0.06 * ((k - 4) / 4) ** 2) for k in range(9)]
+        G.tube(R, pts, 0.018, wm, 'rocker')
+        for sy, hh in ((-0.2, 0.45), (0.2, 0.45)):
+            G.box(R, 'leg', (0.04, 0.04, hh), wm, (sx * 0.22, sy, 0.05 + hh / 2), bevel=0.004)
+        G.box(R, 'back_post', (0.045, 0.045, 0.62), wm, (sx * 0.22, 0.22, 0.78), rot=(math.radians(-8), 0, 0), bevel=0.005)
+        G.box(R, 'arm', (0.05, 0.46, 0.035), wm, (sx * 0.25, 0.0, 0.7), bevel=0.006)
+        G.box(R, 'arm_post', (0.035, 0.035, 0.22), wm, (sx * 0.25, -0.2, 0.59), bevel=0.004)
+    G.box(R, 'seat', (0.5, 0.46, 0.04), wm, (0, 0, 0.5), bevel=0.005)
+    G.box(R, 'cushion', (0.44, 0.4, 0.06), MT.weave(cushion, 200.0), (0, 0, 0.55), bevel=0.02, seg=2)
+    G.box(R, 'crest', (0.5, 0.05, 0.1), wm, (0, 0.26, 1.06), rot=(math.radians(-8), 0, 0), bevel=0.01)
+    for k in range(5):
+        G.rod(R, (-0.16 + k * 0.08, 0.22, 0.53), (-0.16 + k * 0.08, 0.265, 1.02), 0.011, wm, 'back_spindle', seg=8)
+    return R
+
+
+def letters(parent, word, u, z, size=0.16, cols=('#c4532f', '#e9c46a', '#3f7a46', '#2f6b9a')):
+    """painted wooden letters on a wall frame (nursery name)"""
+    n = len(word)
+    for i, ch in enumerate(word):
+        t = G.text(parent, ch, size, m(cols[i % len(cols)], 0.7), (u - (n - 1) * size * 0.4 + i * size * 0.8, -0.01, z), extrude=0.012)
+
+
+def pennant(parent, u, z, text='GO!', col='#c4322a'):
+    me = bpy.data.meshes.new('pennant')
+    me.from_pydata([(0, 0, 0.1), (0, 0, -0.1), (0.5, 0, 0)], [], [(0, 1, 2)])
+    ob = bpy.data.objects.new('pennant', me); bpy.context.scene.collection.objects.link(ob)
+    ob.parent = parent; ob.location = (u - 0.25, -0.005, z); me.materials.append(m(col, 0.8))
+    G.text(parent, text, 0.06, m('#f6e7c8', 0.7), (u - 0.08, -0.008, z - 0.005))
+
+
+def guitar(name, loc, rot=0, coll=None, col='#b8452e'):
+    R = G.root(name, loc, rot, coll)
+    G.ball(R, 'body_low', 0.19, m(col, 0.6), (0, 0, 0.28), scale=(1, 0.3, 1), seg=16, rings=8)
+    G.ball(R, 'body_up', 0.14, m(col, 0.6), (0, 0, 0.52), scale=(1, 0.3, 1), seg=16, rings=8)
+    G.cyl(R, 'hole', 0.05, 0.01, m('#2b1e16'), (0, -0.058, 0.44), rot=(math.radians(90), 0, 0), seg=16)
+    G.box(R, 'neck', (0.05, 0.03, 0.5), wood('#5a361e'), (0, -0.01, 0.88))
+    G.box(R, 'head', (0.08, 0.035, 0.14), wood('#3a2418'), (0, -0.01, 1.18), bevel=0.006)
+    return R
+
+
+def dollhouse(name, loc, rot=0, coll=None):
+    R = G.root(name, loc, rot, coll)
+    G.box(R, 'dh_body', (0.5, 0.3, 0.5), m('#f2b6c4', 0.7), (0, 0, 0.25), bevel=0.006)
+    me = bpy.data.meshes.new('dh_roof')
+    me.from_pydata([(-0.28, -0.17, 0.5), (0.28, -0.17, 0.5), (0, -0.17, 0.72), (-0.28, 0.17, 0.5), (0.28, 0.17, 0.5), (0, 0.17, 0.72)], [],
+                   [(0, 1, 2), (3, 5, 4), (0, 2, 5, 3), (1, 4, 5, 2), (0, 3, 4, 1)])
+    ob = bpy.data.objects.new('dh_roof', me); bpy.context.scene.collection.objects.link(ob); ob.parent = R; me.materials.append(m('#c4532f', 0.7))
+    for (x, z) in ((-0.12, 0.35), (0.12, 0.35), (0.12, 0.12)):
+        G.box(R, 'dh_win', (0.1, 0.01, 0.1), m('#9fc4e0', 0.5), (x, -0.152, z))
+    G.box(R, 'dh_door', (0.09, 0.01, 0.16), m('#3f7a46', 0.6), (-0.12, -0.152, 0.08))
+    return R
+
+
+def stars_ceiling(R, x0, x1, y0, y1, z, n=30, seed=3, glow=True):
+    rnd = random.Random(seed)
+    for _ in range(n):
+        G.ball(R, 'star', 0.015, MT.emission('#e9f0a8', 3.0) if glow else m('#e9e6b8'), (rnd.uniform(x0, x1), rnd.uniform(y0, y1), z - 0.005), scale=(1, 1, 0.2), seg=6, rings=4)
