@@ -3,9 +3,10 @@
 # usage: sh checks/build_kit.sh OUT.blend      (parts go to out/kitparts/<scene>.blend, then joined)
 cd "$(dirname "$0")/.." || exit 1
 B="/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"
-CLIPS="idle look_turn walk walkside walkfront hand_in_hand talk reach sit lean carry hug asleep kneel wave point jump turn cry laugh tuck kiss pat photo pickup controller drink crouch crawl run crossleg rock give highfive shrug clap stretch peek cart door climb liefloor toss piggy swing"
+CLIPS="idle look_turn walk walkside walkfront hand_in_hand talk reach sit lean carry hug asleep kneel wave point jump turn cry laugh tuck kiss pat photo pickup controller drink crouch crawl run crossleg rock give highfive shrug clap stretch peek cart door climb liefloor toss piggy swing phone eat read laptop brush stir boxcarry catch dance cheer facepalm think sneak slip"
 ROOMS="living kitchen bedroom nursery bathroom hallway parents bunk grandma garage driveway porch backyard backyard_snow carseat backpack diner supermarket doctor fair christmas halloween"
 PROPS="lights furniture decor small"
+EXTRA="props_hand faces"
 P="$PWD/out/kitparts"; rm -rf "$P"; mkdir -p "$P"; NAMES=""
 save() {  # $1 scene name, rest = blender args
   n=$1; shift
@@ -19,5 +20,7 @@ for g in $PROPS; do save "props_$g" -P checks/props_sheet.py -- $g; done
 save holding -P checks/hold_twist.py -- x.png hold      # Dec 6: props in hands (hand_prop sockets + grips)
 save twist -P checks/hold_twist.py -- x.png twist       # Dec 6: palm down / in / up with the twist bones
 save controller_5s -P ../scene_controller_5s.py
+save props_hand -P checks/props3_sheet.py -- x.png        # Dec 8: hand-held items (props3)
+save faces -P checks/faces_scene.py -- x.png            # Dec 8: every expression in turn (markers = names)
 NAMES=$(echo $NAMES | sed 's/_people//')
 "$B" -b --factory-startup -P checks/join_kit.py -- "$1" "$P" $NAMES 2>&1 | grep -E "^KIT|Error|Traceback"

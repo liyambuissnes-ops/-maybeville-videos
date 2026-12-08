@@ -29,6 +29,9 @@ rd.from_string('''MAYBEVILLE KIT
 - Every person has TWIST bones (upperarm_twist_01, lowerarm_twist_01, thigh_twist_01 - they move by themselves,
   following the hand / limb twist) and HOLD sockets hand_prop_l / hand_prop_r: parent any item to them.
   Helpers: pose.grip, pose.hand_orient, pose.twist, motions.hold_item (see D:/Maybevillevideos/kit_characters/README.txt).
+- Dec 8 moves: phone, eat, read, laptop, brush, stir, boxcarry, catch, dance, cheer, facepalm, think, sneak, slip.
+- Scene "props_hand": book, laptop, bowl, spoon, wooden spoon, toothbrush, box, ball, sandwich, ice cream, apple,
+  gift, backpack, umbrella (props3.py). Scene "faces": every expression in turn - the timeline markers are the names.
 - Faces (expressions, blinks, eyes) need Python: when Blender shows "Auto-run disabled", click Allow Execution, or
   Preferences > Save & Load > Auto Run Python Scripts.
 - Built from C:/Users/sisso/maybeville-videos/kit/library (people.py, pose.py, motions.py). Rebuild: sh checks/build_kit.sh OUT.blend
