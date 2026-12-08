@@ -1,0 +1,19 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Renders, outputs and big media (rebuilt by the scripts, kept on disk only)
+kit/library/out/
+*.png
+*.mp4
+*.wav
+*.blend
+*.blend1
+*.log
+
+# Downloaded 3D assets (big, third-party licences) and saved reel screenshots
+assets/
+kit/library/refs/
+
+# Backups
+*.old-backup.md
