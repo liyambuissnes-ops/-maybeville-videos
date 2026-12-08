@@ -17,3 +17,7 @@ kit/library/refs/
 
 # Backups
 *.old-backup.md
+
+# rooms_v2: saved reel frames + logs stay on disk
+kit/library/rooms_v2/refs/
+kit/library/rooms_v2/logs/

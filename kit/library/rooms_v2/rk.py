@@ -1,0 +1,979 @@
+"""Room kit for rooms_v2: shells with real openings, wall frames, windows with painted outside views, doors,
+wall decor, surface dressing, cast (two kit characters) and camera.
+Coordinates: floor z=0, back wall face at y=WY, left wall face x=-W/2, right wall face x=+W/2, camera looks +Y.
+Every wall has a frame (root Empty) so wall decor uses (u along the wall, z height); -Y local = into the room.
+    import rk; r = rk.Room('living', W=4.4, D=4.0, H=2.7, WY=1.5, wall=..., floor=...)
+    r.window('back', u=1.2, z=1.45, w=1.0, h=1.1, view='garden', night=False)
+    r.frame('back', -1.1, 1.6, w=0.4, h=0.5, picture='family')"""
+import math, os, sys, random
+import numpy as np
+import bpy
+from mathutils import Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__)); LIB = os.path.dirname(HERE)
+for p in (LIB, HERE):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+import geo as G, mats as MT, tex2 as TX, props as P, props2 as P2, props3 as P3
+
+BEV = 0.005
+TRIM = '#efe4cc'
+
+
+def m(h, r=0.85):
+    return MT.matte(h, r)
+
+
+def wood(h, seed=0):
+    return TX.grain(h, 0.9, seed)
+
+
+def floor_wood(light='#b07a46', dark='#7c4f2c', board=0.14):
+    return TX.floor_boards(light, dark, board=board)
+
+
+def parent_to(ob, par, loc=(0, 0, 0), rot_z=0.0):
+    ob.parent = par; ob.matrix_parent_inverse.identity()
+    ob.location = loc; ob.rotation_euler = (0, 0, math.radians(rot_z))
+    return ob
+
+
+# ------------------------------------------------------------------ painted outside views (numpy images)
+def _rgb(h):
+    return TX._rgb(h)
+
+
+def view_image(kind='garden', night=False, W=256, H=256, seed=0):
+    """what you see through a window: sky gradient + trees/hedge/houses (day) or night blue with lit windows"""
+    rnd = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:H, 0:W] / np.array([H, W])[:, None, None]
+    if night:
+        top, hor = _rgb('#0e1838'), _rgb('#2a3c6e')
+    elif kind == 'golden':
+        top, hor = _rgb('#e7a27a'), _rgb('#fcd59a')
+    elif kind == 'dawn':
+        top, hor = _rgb('#8ea6cf'), _rgb('#f3c7a8')
+    elif kind == 'snow':
+        top, hor = _rgb('#b9c6d6'), _rgb('#e9e6e0')
+    else:
+        top, hor = _rgb('#8fbfe6'), _rgb('#e8eef0')
+    t = yy[..., None]
+    img = top * (1 - t) + hor * t
+    gy = 0.62                                                     # horizon line (fraction from top)
+    if kind in ('garden', 'golden', 'dawn', 'snow', 'street'):
+        # far trees: blobby band
+        band = gy - 0.12 - 0.08 * np.abs(np.sin(xx[0] * 9 + seed)) - 0.05 * np.abs(np.sin(xx[0] * 23 + 1))
+        tc = _rgb('#4f7a46') if not night else _rgb('#0b1424')
+        if kind == 'golden':
+            tc = _rgb('#6a6a3a')
+        if kind == 'snow':
+            tc = _rgb('#7d8f86')
+        img[yy > band[None, :]] = tc * 0.85
+        if kind == 'street' or kind == 'garden':
+            # a neighbour house: wall + roof + 2 windows
+            hx0, hx1 = 0.15 + 0.2 * rnd.random(), 0.0
+            hx1 = hx0 + 0.38
+            wall_c = _rgb('#e3c9a0') if not night else _rgb('#1c2238')
+            roof_c = _rgb('#8a4a36') if not night else _rgb('#141a2c')
+            hw = (xx > hx0) & (xx < hx1) & (yy > gy - 0.2) & (yy < gy + 0.1)
+            img[hw] = wall_c
+            roof = (yy < gy - 0.2) & (yy > gy - 0.2 - (0.12 - np.abs(xx - (hx0 + hx1) / 2) * 0.6)) & (xx > hx0 - 0.03) & (xx < hx1 + 0.03)
+            img[roof] = roof_c
+            for wx in (hx0 + 0.07, hx1 - 0.13):
+                win = (xx > wx) & (xx < wx + 0.06) & (yy > gy - 0.15) & (yy < gy - 0.07)
+                img[win] = _rgb('#ffd88a') if night else _rgb('#9fb8c8')
+        # ground: lawn / snow / dark
+        gc = _rgb('#7aa64e') if not night else _rgb('#0d1626')
+        if kind == 'snow':
+            gc = _rgb('#f2f1ee')
+        if kind == 'golden':
+            gc = _rgb('#9aa04e')
+        img[yy > gy + 0.1] = gc
+        # fence line
+        if kind != 'street':
+            fc = _rgb('#efe6d2') if not night else _rgb('#2a3040')
+            for k in range(0, W, 10):
+                img[int(H * (gy + 0.02)):int(H * (gy + 0.12)), k:k + 6] = fc
+            img[int(H * (gy + 0.05)):int(H * (gy + 0.065)), :] = fc
+    if night:
+        for _ in range(18):
+            sx, sy = rnd.integers(0, W), rnd.integers(0, int(H * 0.4))
+            img[sy:sy + 2, sx:sx + 2] = _rgb('#dfe6ff')
+    if kind == 'city' or kind == 'runway':
+        sky = img.copy()
+        for k in range(8):
+            bx = rnd.uniform(0, 1); bw = rnd.uniform(0.08, 0.16); bh = rnd.uniform(0.15, 0.4)
+            sel = (xx > bx) & (xx < bx + bw) & (yy > gy - bh)
+            img[sel] = (_rgb('#6f7d92') if not night else _rgb('#141b30')) * rnd.uniform(0.85, 1.1)
+        img[yy > gy] = _rgb('#8a8f8c') if not night else _rgb('#1a1f2a')
+    return np.clip(img, 0, 1)
+
+
+def view_mat(kind, night, seed=0, strength=None):
+    key = 'view_%s_%d_%d' % (kind, int(night), seed)
+    if key in bpy.data.materials:
+        return bpy.data.materials[key]
+    img = view_image(kind, night, seed=seed)
+    arr = np.concatenate([img, np.ones(img.shape[:2] + (1,))], 2)[::-1]
+    e = strength if strength is not None else (0.5 if night else 1.6)
+    mm = MT.image_mat(key, arr, arr.shape[1], arr.shape[0], 0.9, alpha=False, emit=e)
+    mm.name = key
+    return mm
+
+
+def no_shadow(ob):
+    for a in ('visible_shadow',):
+        try:
+            setattr(ob, a, False)
+        except Exception:
+            pass
+    return ob
+
+
+# ------------------------------------------------------------------ walls with holes
+def wall_with_holes(parent, name, length, height, holes, mat, thick=0.1, u0=None):
+    """wall in the parent's local XZ plane, face at y=0, thickness towards +y. holes = [(u_centre, w, z0, z1)]"""
+    u0 = -length / 2 if u0 is None else u0
+    u1 = u0 + length
+    cuts = sorted({u0, u1} | {h[0] - h[1] / 2 for h in holes} | {h[0] + h[1] / 2 for h in holes})
+    cuts = [c for c in cuts if u0 <= c <= u1]
+    for a, b in zip(cuts[:-1], cuts[1:]):
+        if b - a < 1e-4:
+            continue
+        mid = (a + b) / 2
+        inside = [h for h in holes if h[0] - h[1] / 2 <= mid <= h[0] + h[1] / 2]
+        spans = [(0.0, height)]
+        for h in inside:
+            ns = []
+            for (s0, s1) in spans:
+                if h[3] <= s0 or h[2] >= s1:
+                    ns.append((s0, s1)); continue
+                if h[2] > s0:
+                    ns.append((s0, h[2]))
+                if h[3] < s1:
+                    ns.append((h[3], s1))
+            spans = ns
+        for (s0, s1) in spans:
+            if s1 - s0 > 1e-4:
+                G.box(parent, name, (b - a, thick, s1 - s0), mat, (mid, thick / 2, (s0 + s1) / 2))
+
+
+class Room:
+    def __init__(self, name, W=4.4, D=4.2, H=2.7, WY=1.5, wall=None, floor=None, ceiling='#e9dcc2',
+                 walls=('back', 'left', 'right'), wall_mats=None, ceiling_on=True):
+        self.name, self.W, self.D, self.H, self.WY = name, W, D, H, WY
+        self.R = G.root(name)
+        self.x0, self.x1 = -W / 2, W / 2
+        self.yf = WY - D                                           # front (camera side) of the room
+        self.wall_mat = wall or MT.painted_wall('#c8774a')
+        self.wall_mats = wall_mats or {}
+        self.floor_mat = floor or floor_wood()
+        self.ceiling = ceiling
+        self.which = walls
+        self.holes = {k: [] for k in ('back', 'left', 'right')}
+        self.F = {}
+        self.F['back'] = G.root(name + '_back', (0, WY, 0), 0)
+        self.F['left'] = G.root(name + '_left', (self.x0, 0, 0), 90)
+        self.F['right'] = G.root(name + '_right', (self.x1, 0, 0), -90)
+        for f in self.F.values():
+            f.parent = self.R
+        self.ceiling_on = ceiling_on
+        self.lamps = []
+        self.window_info = None
+        self._built = False
+
+    # u-range of each wall (local x)
+    def span(self, wall):
+        if wall == 'back':
+            return (self.x0, self.x1)
+        if wall == 'left':
+            return (self.yf, self.WY)                             # local x = world y
+        return (-self.WY, -self.yf)                               # right: local x = -world y
+
+    def world(self, wall, u, off, z):
+        """local wall coords -> world point (off = distance out from the wall into the room)"""
+        if wall == 'back':
+            return Vector((u, self.WY - off, z))
+        if wall == 'left':
+            return Vector((self.x0 + off, u, z))
+        return Vector((self.x1 - off, -u, z))
+
+    def build(self):
+        """call once after all holes (windows/doors) are declared"""
+        if self._built:
+            return
+        self._built = True
+        for wname in ('back', 'left', 'right'):
+            if wname not in self.which:
+                continue
+            a, b = self.span(wname)
+            ext = 0.12
+            mat = self.wall_mats.get(wname, self.wall_mat)
+            wall_with_holes(self.F[wname], 'wall_' + wname, (b - a) + 2 * ext, self.H + 0.05, self.holes[wname], mat, u0=a - ext)
+        G.box(self.R, 'floor', (self.W + 0.6, self.D + 3.0, 0.04), self.floor_mat, (0, self.WY - self.D / 2 - 1.0, -0.02))
+        if self.ceiling_on:
+            G.box(self.R, 'ceiling', (self.W + 0.6, self.D + 3.0, 0.06), m(self.ceiling, 0.95), (0, self.WY - self.D / 2 - 1.0, self.H + 0.03))
+        return self
+
+    # ------------------------------------------------ trims
+    def baseboard(self, walls=None, h=0.11, colour=TRIM):
+        for w in walls or self.which:
+            a, b = self.span(w)
+            segs = [(a, b)]
+            for (uc, hw, z0, z1) in self.holes[w]:
+                if z0 < 0.05:                                    # doors cut the baseboard
+                    ns = []
+                    for (s0, s1) in segs:
+                        if uc + hw / 2 <= s0 or uc - hw / 2 >= s1:
+                            ns.append((s0, s1)); continue
+                        if uc - hw / 2 - 0.09 > s0:
+                            ns.append((s0, uc - hw / 2 - 0.09))
+                        if uc + hw / 2 + 0.09 < s1:
+                            ns.append((uc + hw / 2 + 0.09, s1))
+                    segs = ns
+            for (s0, s1) in segs:
+                L = s1 - s0
+                G.box(self.F[w], 'baseboard', (L, 0.02, h), m(colour, 0.6), ((s0 + s1) / 2, -0.01, h / 2), bevel=0.003)
+                G.box(self.F[w], 'baseboard_cap', (L, 0.028, 0.016), m(colour, 0.6), ((s0 + s1) / 2, -0.014, h), bevel=0.003)
+
+    def crown(self, walls=None, colour=TRIM):
+        for w in walls or self.which:
+            a, b = self.span(w)
+            G.box(self.F[w], 'crown', (b - a, 0.05, 0.07), m(colour, 0.6), ((a + b) / 2, -0.025, self.H - 0.035), bevel=0.006)
+            G.box(self.F[w], 'crown_lip', (b - a, 0.075, 0.02), m(colour, 0.6), ((a + b) / 2, -0.0375, self.H - 0.08), bevel=0.004)
+
+    def wainscot(self, colour='#3a2a22', h=0.95, kind='panel', walls=None, rail=TRIM):
+        """lower wall band: 'panel' (raised panels), 'bead' (beadboard), 'flat' (paint band)"""
+        for w in walls or self.which:
+            a, b = self.span(w)
+            segs = [(a, b)]
+            for (uc, hw, z0, z1) in self.holes[w]:
+                if z0 < h:
+                    ns = []
+                    for (s0, s1) in segs:
+                        if uc + hw / 2 + 0.08 <= s0 or uc - hw / 2 - 0.08 >= s1:
+                            ns.append((s0, s1)); continue
+                        if uc - hw / 2 - 0.08 > s0:
+                            ns.append((s0, uc - hw / 2 - 0.08))
+                        if uc + hw / 2 + 0.08 < s1:
+                            ns.append((uc + hw / 2 + 0.08, s1))
+                    segs = ns
+            if kind == 'bead':
+                mat = MT.stripes(colour, TX._darker(colour, 0.86), freq=1 / 0.07, axis='X', width=0.88, name='bead_' + colour.lstrip('#'))
+            else:
+                mat = m(colour, 0.75)
+            dark = m(TX._darker(colour, 0.8), 0.75)
+            for (s0, s1) in segs:
+                L = s1 - s0
+                if L < 0.05:
+                    continue
+                G.box(self.F[w], 'wainscot', (L, 0.015, h), mat, ((s0 + s1) / 2, -0.0075, h / 2))
+                G.box(self.F[w], 'chair_rail', (L, 0.04, 0.045), m(rail, 0.6), ((s0 + s1) / 2, -0.02, h + 0.01), bevel=0.005)
+                if kind == 'panel':
+                    n = max(1, int(L / 0.62)); pw = L / n
+                    for i in range(n):
+                        uc = s0 + pw * (i + 0.5)
+                        G.box(self.F[w], 'panel', (pw - 0.14, 0.012, h - 0.3), dark, (uc, -0.017, h / 2 + 0.03), bevel=0.004)
+                        G.box(self.F[w], 'panel_in', (pw - 0.2, 0.01, h - 0.36), mat, (uc, -0.022, h / 2 + 0.03), bevel=0.003)
+
+    def border(self, mat, z, h=0.16, walls=None):
+        """wallpaper border strip (nursery) at height z (bottom)"""
+        for w in walls or self.which:
+            a, b = self.span(w)
+            G.box(self.F[w], 'border', (b - a, 0.006, h), mat, ((a + b) / 2, -0.003, z + h / 2))
+
+    # ------------------------------------------------ openings
+    def window(self, wall, u, z, w=1.0, h=1.15, view='garden', night=False, trim=TRIM, panes=(2, 2), curtain=None,
+               curtain_kind='gingham', blinds=False, seed=0, sill_props=True, depth=0.16, view_dist=1.6):
+        """window hole + casing + sash + sill; a painted view plane outside (casts no shadow so the sun comes in)"""
+        self.holes[wall].append((u, w, z - h / 2, z + h / 2))
+        F = self.F[wall]; tm = m(trim, 0.6)
+        vw, vh = w * 3.2, h * 3.2
+        pl = G.plane(F, 'view', vw, vh, view_mat(view, night, seed), (u, view_dist, z + 0.15))
+        no_shadow(pl)
+        for sx in (-1, 1):
+            G.box(F, 'casing', (0.075, 0.03, h + 0.15), tm, (u + sx * (w / 2 + 0.037), -0.015, z), bevel=0.004)
+            G.box(F, 'jamb', (0.025, depth, h), tm, (u + sx * (w / 2 - 0.0125), depth / 2 - 0.01, z))
+        G.box(F, 'head', (w + 0.22, 0.04, 0.09), tm, (u, -0.02, z + h / 2 + 0.07), bevel=0.004)
+        G.box(F, 'head_cap', (w + 0.26, 0.06, 0.02), tm, (u, -0.025, z + h / 2 + 0.12), bevel=0.003)
+        G.box(F, 'jamb_top', (w, depth, 0.025), tm, (u, depth / 2 - 0.01, z + h / 2 - 0.0125))
+        G.box(F, 'sill', (w + 0.24, 0.14, 0.035), tm, (u, -0.05, z - h / 2 - 0.018), bevel=0.005)
+        G.box(F, 'apron', (w + 0.1, 0.02, 0.08), tm, (u, -0.012, z - h / 2 - 0.08), bevel=0.003)
+        sy = depth * 0.6                                         # sash plane inside the jamb
+        nx, nz = panes
+        G.box(F, 'sash_meet', (w, 0.035, 0.05), tm, (u, sy, z))
+        for sx in (-1, 1):
+            G.box(F, 'sash_side', (0.045, 0.03, h), tm, (u + sx * (w / 2 - 0.035), sy, z))
+        G.box(F, 'sash_top', (w, 0.03, 0.045), tm, (u, sy, z + h / 2 - 0.035)); G.box(F, 'sash_bot', (w, 0.03, 0.06), tm, (u, sy, z - h / 2 + 0.04))
+        for i in range(1, nx):
+            G.box(F, 'muntin', (0.022, 0.02, h), tm, (u - w / 2 + w * i / nx, sy, z))
+        for j in range(1, nz):
+            if j * 2 != nz:
+                G.box(F, 'muntin_h', (w, 0.02, 0.022), tm, (u, sy, z - h / 2 + h * j / nz))
+        if blinds:
+            for k in range(int(h / 0.05)):
+                G.box(F, 'slat', (w - 0.04, 0.03, 0.006), m('#efe6d2', 0.6), (u, 0.01, z + h / 2 - 0.05 - k * 0.05), rot=(math.radians(35), 0, 0))
+        if curtain:
+            self.curtains(wall, u, z + h / 2 + 0.12, w + 0.5, h + 0.45, curtain, curtain_kind)
+        self.window_info = (tuple(self.world(wall, u, -0.3, z)), tuple(self.world(wall, u, 1.0, z) - self.world(wall, u, 0.0, z)))
+        return self.window_info
+
+    def curtains(self, wall, u, ztop, w, h, col, kind='gingham', open_=0.62):
+        F = self.F[wall]
+        if kind == 'gingham':
+            cm = MT.gingham('#f4efe4', col, freq=26.0, name='ging_' + col.lstrip('#'))
+        elif kind == 'stripes':
+            cm = MT.stripes('#f4efe4', col, freq=14.0, axis='X', name='cstripe_' + col.lstrip('#'))
+        else:
+            cm = MT.weave(col, 260.0, bump=0.12)
+        G.rod(F, (u - w / 2 - 0.06, -0.12, ztop), (u + w / 2 + 0.06, -0.12, ztop), 0.012, MT.metal('#b08a4a', 0.4), 'curtain_rod', seg=10)
+        for sx in (-1, 1):
+            G.ball(F, 'finial', 0.025, MT.metal('#b08a4a', 0.4), (u + sx * (w / 2 + 0.07), -0.12, ztop), seg=10, rings=6)
+            pw = w * (1 - open_) / 2 + 0.12
+            cx = u + sx * (w / 2 - pw / 2 + 0.05)
+            n = 5
+            for k in range(n):                                   # folded panel: alternating pleats
+                px = cx - pw / 2 + pw * (k + 0.5) / n
+                G.box(F, 'curtain', (pw / n + 0.01, 0.035 if k % 2 else 0.02, h), cm, (px, -0.14 + (0.012 if k % 2 else 0), ztop - h / 2 - 0.02), bevel=0.006)
+            G.box(F, 'tieback', (pw + 0.02, 0.05, 0.03), m(TX._darker(col, 0.8)), (cx, -0.15, ztop - h * 0.55), bevel=0.008)
+
+    def door(self, wall, u, w=0.86, h=2.04, colour='#efe4cc', trim=TRIM, open_deg=0, beyond='hall', night=False,
+             panels=4, knob='#c9a45a', glass=False, hinge=-1, beyond_col='#e8cf9e', beyond_light=True, slab=True):
+        """interior/front door: hole, casing, panel slab (open_deg swings into the room around the hinge side),
+        and a lit space behind (hall | outside | dark)"""
+        self.holes[wall].append((u, w, -0.05, h))
+        F = self.F[wall]; tm = m(trim, 0.6)
+        for sx in (-1, 1):
+            G.box(F, 'casing', (0.085, 0.035, h + 0.05), tm, (u + sx * (w / 2 + 0.042), -0.017, (h + 0.05) / 2), bevel=0.004)
+            G.box(F, 'jamb', (0.02, 0.12, h), tm, (u + sx * (w / 2 - 0.01), 0.05, h / 2))
+            G.box(F, 'plinth', (0.1, 0.045, 0.16), tm, (u + sx * (w / 2 + 0.042), -0.02, 0.08), bevel=0.003)
+        G.box(F, 'head', (w + 0.24, 0.04, 0.11), tm, (u, -0.02, h + 0.055), bevel=0.004)
+        G.box(F, 'jamb_top', (w, 0.12, 0.02), tm, (u, 0.05, h - 0.01))
+        # slab, hinged at u + hinge*w/2, swinging into the room (towards -y local)
+        hx = u + hinge * w / 2
+        hr = G.root('door_hinge', (0, 0, 0)); parent_to(hr, F, (hx, 0.02, 0), 0)
+        hr.rotation_euler = (0, 0, math.radians(open_deg) * (-hinge))
+        sm = m(colour, 0.7); dk = m(TX._darker(colour, 0.85), 0.7)
+        sx = -hinge
+        if not slab:
+            hr.scale = (0.0001, 0.0001, 0.0001); hr.location.z = -5
+        G.box(hr, 'slab', (w - 0.01, 0.04, h - 0.01), sm, (sx * w / 2, 0, h / 2), bevel=0.004)
+        rows = [(0.25, 0.62), (0.78, 0.62)] if panels == 4 else [(0.5, 1.2)]
+        for (zf, ph) in rows:
+            for cx in ((-0.2, 0.2) if panels == 4 else (0,)):
+                pw = (w - 0.26) / (2 if panels == 4 else 1) - (0.04 if panels == 4 else 0)
+                if glass and zf > 0.5:
+                    gl = G.box(hr, 'door_glass', (pw, 0.045, ph * 0.8), m('#f6e2b0', 0.3), (sx * w / 2 + cx * w * 0.9, 0, h * zf))
+                    continue
+                G.box(hr, 'door_panel', (pw, 0.012, ph), dk, (sx * w / 2 + cx * w * 0.9, -0.022, h * zf), bevel=0.004)
+                G.box(hr, 'door_panel_in', (pw - 0.05, 0.01, ph - 0.05), sm, (sx * w / 2 + cx * w * 0.9, -0.027, h * zf), bevel=0.003)
+        km = MT.metal(knob, 0.35)
+        kx = sx * (w - 0.08)
+        G.cyl(hr, 'rose', 0.028, 0.01, km, (kx, -0.025, 0.98), rot=(math.radians(90), 0, 0), seg=14)
+        G.ball(hr, 'knob', 0.03, km, (kx, -0.06, 0.98), seg=12, rings=8)
+        G.rod(hr, (kx, -0.025, 0.98), (kx, -0.05, 0.98), 0.008, km, 'knob_neck', seg=8)
+        if beyond == 'hall':
+            hall = TX.plaster(beyond_col, amount=0.08)
+            G.box(F, 'beyond_back', (w + 1.6, 0.05, h + 0.6), hall, (u, 1.5, (h + 0.6) / 2))
+            G.box(F, 'beyond_side', (0.05, 1.36, h + 0.6), hall, (u - w / 2 - 0.5, 0.82, (h + 0.6) / 2))
+            G.box(F, 'beyond_side2', (0.05, 1.36, h + 0.6), hall, (u + w / 2 + 0.5, 0.82, (h + 0.6) / 2))
+            G.box(F, 'beyond_floor', (w + 1.6, 1.6, 0.02), floor_wood('#a87442', '#7c4f2c'), (u, 0.75, -0.008))
+            G.box(F, 'beyond_base', (w + 1.6, 0.02, 0.1), tm, (u, 1.47, 0.05))
+            fr = P2.frame2('beyond_frame', (0, 0, 0), 0, None, w_=0.3, h_=0.38, picture='flowers', seed=5)
+            parent_to(fr, F, (u + 0.15, 1.47, 1.45))
+            if beyond_light:
+                if night:
+                    G.point_light(F, 'beyond_lamp', (u + 0.2, 1.0, 2.2), 30, (1.0, 0.72, 0.45), 0.1)
+                else:
+                    G.area_light(F, 'beyond_sun', (u + 0.4, 0.8, h + 0.4), 140, 0.8, (1.0, 0.84, 0.62), rot=(math.radians(-30), 0, 0))
+        elif beyond == 'outside':
+            pl = G.plane(F, 'view', w * 3, h * 2.2, view_mat('street' if not night else 'garden', night), (u, 1.4, h * 0.75))
+            no_shadow(pl)
+        return hr
+
+    # ------------------------------------------------ wall decor (u, z on a wall)
+    def _on(self, wall, ob, u, z, off=0.0):
+        return parent_to(ob, self.F[wall], (u, -off, z))
+
+    def frame(self, wall, u, z, w=0.4, h=0.3, picture='landscape', moulding='#6a4024', seed=0, mat_border=True):
+        fr = P2.frame2('frame', (0, 0, 0), 0, None, w_=w, h_=h, picture=picture, moulding=moulding, seed=seed, mat_border=mat_border)
+        return self._on(wall, fr, u, z)
+
+    def drawing(self, wall, u, z, seed=0, w=0.24, tilt=0.0):
+        """kid crayon drawing taped to the wall"""
+        img = TX.kid_drawing(seed)
+        F = self.F[wall]
+        mm = MT.image_mat('kid_draw_%d' % seed, img, img.shape[1], img.shape[0], 0.9, alpha=False)
+        hgt = w * 256 / 192
+        pl = G.plane(F, 'drawing', w, hgt, mm, (u, -0.004, z), rot=(0, math.radians(tilt), 0))
+        for (dx, dz) in ((-w / 2 + 0.02, hgt / 2 - 0.01), (w / 2 - 0.02, hgt / 2 - 0.01)):
+            G.box(F, 'tape', (0.05, 0.002, 0.018), m('#efe3b8', 0.6), (u + dx, -0.006, z + dz), rot=(0, math.radians(20 if dx < 0 else -20), 0))
+        return pl
+
+    def clock(self, wall, u, z, r=0.15, rim='#6a4024', hour=4.0, minute=10.0):
+        P2.wall_clock2(self.F[wall], u, z, 0.0, r=r, rim=rim, hour=hour, minute=minute)
+
+    def switch(self, wall, u, z=1.15):
+        P2.switch2(self.F[wall], u, z, 0.0)
+
+    def outlet(self, wall, u, z=0.3):
+        P2.outlet2(self.F[wall], u, z, 0.0)
+
+    def shelf(self, wall, u, z, w=0.8, books=6, seed=3, wood_='#7a4a2a'):
+        sh = P2.wall_shelf2('shelf', (0, 0, 0), 0, None, w=w, books=books, seed=seed, wood=wood_)
+        return self._on(wall, sh, u, z)
+
+    def sconce(self, wall, u, z, on=True, power=14, shade='#f0dfbd'):
+        sc = P.wall_lamp('sconce', (0, 0, 0), 0, None, on=on, power=power, shade=shade)
+        if on:
+            self.lamps.append(self.world(wall, u, 0.16, z))
+        return self._on(wall, sc, u, z)
+
+    def mirror(self, wall, u, z, w=0.5, h=0.75, frame='#b08a4a', oval=False):
+        P2.mirror2(self.F[wall], u, z, 0.0, w=w, h=h, frame=frame, oval=oval)
+
+    def poster(self, wall, u, z, w=0.42, h=0.58, kind='planet', seed=0, pins=True):
+        img = poster_image(kind, seed)
+        mm = MT.image_mat('poster_%s_%d' % (kind, seed), img, img.shape[1], img.shape[0], 0.9, alpha=False)
+        G.plane(self.F[wall], 'poster', w, h, mm, (u, -0.004, z))
+        if pins:
+            for dx in (-w / 2 + 0.025, w / 2 - 0.025):
+                G.ball(self.F[wall], 'pin', 0.008, m('#c4322a', 0.5), (u + dx, -0.008, z + h / 2 - 0.025), seg=8, rings=4)
+
+    def board(self, wall, u, z, w=0.9, h=0.6, kind='cork', notes=8, seed=1):
+        """cork board with pinned notes, or a chalk/white board"""
+        F = self.F[wall]; rnd = random.Random(seed)
+        fm = wood('#8a5a34', 2)
+        surf = {'cork': MT.weave('#b98a5a', 400.0, bump=0.3), 'chalk': m('#2f4a3c', 0.9), 'white': m('#f2efe6', 0.4)}[kind]
+        G.box(F, 'board', (w, 0.02, h), surf, (u, -0.012, z))
+        for (dx, dz, ww, hh) in ((0, h / 2, w + 0.05, 0.025), (0, -h / 2, w + 0.05, 0.025), (w / 2, 0, 0.025, h), (-w / 2, 0, 0.025, h)):
+            G.box(F, 'board_frame', (ww, 0.035, hh), fm, (u + dx, -0.018, z + dz), bevel=0.003)
+        if kind == 'cork':
+            cols = ['#f6e27a', '#f2b6c4', '#9fd0e8', '#fbf8f1', '#bfe3a8']
+            for i in range(notes):
+                nx = u + rnd.uniform(-w / 2 + 0.08, w / 2 - 0.08); nz = z + rnd.uniform(-h / 2 + 0.08, h / 2 - 0.08)
+                G.box(F, 'note', (0.08, 0.002, 0.08 if i % 3 else 0.11), m(rnd.choice(cols), 0.8), (nx, -0.024, nz), rot=(0, math.radians(rnd.uniform(-8, 8)), 0))
+                G.ball(F, 'pin', 0.007, m(rnd.choice(['#c4322a', '#2f6b9a', '#e8b23a']), 0.5), (nx, -0.028, nz + 0.03), seg=8, rings=4)
+        elif kind == 'chalk':
+            G.box(F, 'ledge', (w, 0.05, 0.02), fm, (u, -0.03, z - h / 2 - 0.01))
+            for k in range(3):
+                G.box(F, 'chalk_line', (rnd.uniform(0.2, 0.5), 0.002, 0.012), m('#e9e6dc', 0.9), (u - 0.15 + k * 0.05, -0.023, z + 0.15 - k * 0.12))
+        else:
+            G.box(F, 'ledge', (w, 0.05, 0.02), m('#b9bcc0', 0.5), (u, -0.03, z - h / 2 - 0.01))
+            for k in range(3):
+                G.box(F, 'marker_line', (rnd.uniform(0.2, 0.5), 0.002, 0.012), m(['#2f6b9a', '#c4322a', '#2f7a46'][k], 0.9), (u - 0.15 + k * 0.05, -0.023, z + 0.15 - k * 0.12))
+
+    def calendar(self, wall, u, z):
+        F = self.F[wall]
+        G.box(F, 'cal_top', (0.28, 0.006, 0.2), MT.image_mat('cal_pic', _calpic(), 64, 48, 0.9, alpha=False), (u, -0.004, z + 0.11))
+        G.box(F, 'cal_grid', (0.28, 0.006, 0.22), MT.image_mat('cal_grid', _calgrid(), 64, 48, 0.9, alpha=False), (u, -0.004, z - 0.11))
+        G.ball(F, 'cal_nail', 0.006, m('#5a4a3a'), (u, -0.008, z + 0.22), seg=6, rings=4)
+
+    def gallery(self, wall, u, z, seed=0, n=4, spread=1.0, pictures=('family', 'landscape', 'flowers', 'sunset'), moulding='#6a4024'):
+        """a tidy cluster of frames around (u, z): sizes vary, edges aligned on a grid (not random clutter)"""
+        layouts = [[(-0.28, 0.16, 0.34, 0.26), (0.18, 0.2, 0.3, 0.38), (-0.3, -0.2, 0.28, 0.34), (0.16, -0.22, 0.36, 0.26)],
+                   [(-0.36, 0.0, 0.3, 0.4), (0.06, 0.13, 0.36, 0.26), (0.06, -0.17, 0.36, 0.24), (0.42, 0.0, 0.22, 0.3)]]
+        lay = layouts[seed % 2][:n]
+        for i, (dx, dz, w, h) in enumerate(lay):
+            pic = pictures[(i + seed) % len(pictures)]
+            if pic == 'drawing':
+                self.drawing(wall, u + dx * spread, z + dz, seed=seed * 7 + i, w=w * 0.85)
+            else:
+                self.frame(wall, u + dx * spread, z + dz, w=w, h=h, picture=pic, seed=seed * 10 + i, moulding=moulding if i % 2 == 0 else '#2b2522')
+
+    def hooks(self, wall, u, z, n=3, coats=('#c4532f', '#3f6b9a', '#e8b23a')):
+        hk = P2.coat_hooks2('hooks', (0, 0, 0), 0, None, w=0.25 * n + 0.2, coats=coats)
+        return self._on(wall, hk, u, z)
+
+    # ------------------------------------------------ floor furniture against a wall
+    def place(self, wall, ob, u, off, rot=0.0, z=0.0):
+        """put a prop root (built facing -Y) against a wall: u along the wall, off = distance of its centre from the wall"""
+        return parent_to(ob, self.F[wall], (u, -off, z), rot)
+
+
+# ------------------------------------------------------------------ small images
+def _calpic():
+    a = np.ones((48, 64, 4)); a[..., :3] = _rgb('#8fbfe6'); a[30:, :, :3] = _rgb('#6a9a4e')
+    a[10:20, 40:50, :3] = _rgb('#f6e27a'); return a
+
+
+def _calgrid():
+    a = np.ones((48, 64, 4)); a[..., :3] = _rgb('#fbf8f1')
+    a[4:9, :, :3] = _rgb('#c4322a')
+    for k in range(0, 64, 9):
+        a[10:, k:k + 1, :3] = _rgb('#9a9086')
+    for k in range(10, 48, 8):
+        a[k:k + 1, :, :3] = _rgb('#9a9086')
+    a[27:33, 20:27, :3] = _rgb('#f2b6c4'); return a
+
+
+def poster_image(kind='planet', seed=0, W=192, H=264):
+    rnd = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:H, 0:W]
+    pal = {'planet': ('#1f2a52', '#e9573f', '#f6c453'), 'band': ('#c4322a', '#f6e7c8', '#2b2522'), 'dino': ('#7ab8a0', '#3f6b45', '#f6e7c8'),
+           'alphabet': ('#f6e7c8', '#c4322a', '#2f6b9a'), 'map': ('#9fd0e8', '#7aa64e', '#e9c46a'), 'food': ('#f6e7c8', '#c4532f', '#3f7a46'),
+           'sport': ('#2f6b9a', '#f6e7c8', '#e8b23a'), 'heart': ('#f2b6c4', '#c4322a', '#fbf8f1'), 'rainbow': ('#fbf8f1', '#e9573f', '#2f6b9a'),
+           'safety': ('#f6e7c8', '#2f7a46', '#c4322a'), 'menu': ('#2b2522', '#f6e7c8', '#e8b23a'), 'body': ('#f6efe2', '#c4532f', '#3f6b9a')}
+    bg, c1, c2 = (_rgb(c) for c in pal.get(kind, pal['planet']))
+    img = np.ones((H, W, 4)); img[..., :3] = bg
+    if kind == 'planet':
+        for _ in range(40):
+            img[rnd.integers(0, H), rnd.integers(0, W), :3] = 1
+        img[((xx - W * 0.5) ** 2 + (yy - H * 0.45) ** 2) < (W * 0.28) ** 2, :3] = c1
+        ring = np.abs(((xx - W * 0.5) / 1.0) ** 2 + ((yy - H * 0.45) * 3.2) ** 2 - (W * 0.42) ** 2) < W * 9
+        img[ring, :3] = c2
+    elif kind in ('band', 'sport', 'menu', 'safety', 'food'):
+        img[int(H * 0.08):int(H * 0.22), int(W * 0.1):int(W * 0.9), :3] = c1
+        img[((xx - W * 0.5) ** 2 + (yy - H * 0.55) ** 2) < (W * 0.25) ** 2, :3] = c2
+        for k in range(3):
+            img[int(H * (0.8 + k * 0.05)):int(H * (0.82 + k * 0.05)), int(W * 0.15):int(W * 0.85), :3] = c1
+    elif kind == 'dino':
+        img[int(H * 0.75):, :, :3] = c1
+        img[((xx - W * 0.45) / 1.6) ** 2 + (yy - H * 0.55) ** 2 < (W * 0.2) ** 2, :3] = c1 * 0.8
+        img[(np.abs(xx - W * 0.72) < W * 0.05) & (yy > H * 0.25) & (yy < H * 0.55), :3] = c1 * 0.8
+        img[((xx - W * 0.75) ** 2 + (yy - H * 0.25) ** 2) < (W * 0.07) ** 2, :3] = c1 * 0.8
+    elif kind == 'alphabet':
+        cols = [_rgb(c) for c in ('#c4322a', '#2f6b9a', '#e8b23a', '#3f7a46', '#7a3b52')]
+        for i in range(4):
+            for j in range(3):
+                img[int(H * (0.08 + i * 0.22)):int(H * (0.25 + i * 0.22)), int(W * (0.08 + j * 0.3)):int(W * (0.32 + j * 0.3)), :3] = cols[(i + j) % 5]
+    elif kind == 'map':
+        for _ in range(6):
+            cx, cy, r = rnd.uniform(0.1, 0.9) * W, rnd.uniform(0.1, 0.9) * H, rnd.uniform(0.08, 0.2) * W
+            img[((xx - cx) ** 2 + ((yy - cy) * 1.4) ** 2) < r * r, :3] = c1
+    elif kind == 'heart':
+        x, y = (xx - W / 2) / (W * 0.3), -(yy - H * 0.45) / (W * 0.3)
+        img[(x * x + y * y - 1) ** 3 - x * x * y ** 3 < 0, :3] = c1
+    elif kind == 'rainbow':
+        r = np.sqrt((xx - W / 2) ** 2 + (yy - H * 0.75) ** 2)
+        for k, c in enumerate(('#e9573f', '#e8b23a', '#f6e27a', '#7aa64e', '#2f6b9a', '#7a3b52')):
+            img[(r > W * (0.42 - k * 0.05)) & (r < W * (0.47 - k * 0.05)) & (yy < H * 0.75), :3] = _rgb(c)
+    elif kind == 'body':
+        img[((xx - W * 0.5) ** 2 + (yy - H * 0.2) ** 2) < (W * 0.1) ** 2, :3] = c1
+        img[(np.abs(xx - W * 0.5) < W * 0.12) & (yy > H * 0.3) & (yy < H * 0.62), :3] = c2
+        img[(np.abs(xx - W * 0.44) < W * 0.04) & (yy > H * 0.62) & (yy < H * 0.9), :3] = c2
+        img[(np.abs(xx - W * 0.56) < W * 0.04) & (yy > H * 0.62) & (yy < H * 0.9), :3] = c2
+    img[:6, :, :3] *= 0.9; img[-6:, :, :3] *= 0.9
+    return img[::-1]
+
+
+# ------------------------------------------------------------------ small props (surface dressing)
+def vase_flowers(name, loc, coll=None, vase='#3f6b9a', flowers=('#e9573f', '#f6c453', '#f2b6c4'), n=5, seed=0):
+    R = G.root(name, loc, 0, coll); rnd = random.Random(seed)
+    G.cyl(R, 'vase', 0.05, 0.16, m(vase, 0.6), (0, 0, 0), r2=0.035, seg=16)
+    for i in range(n):
+        a = i * 2 * math.pi / n + rnd.uniform(-0.3, 0.3); r = rnd.uniform(0.02, 0.07)
+        top = (math.cos(a) * r, math.sin(a) * r, 0.3 + rnd.uniform(-0.03, 0.05))
+        G.rod(R, (0, 0, 0.15), top, 0.004, m('#4f7a3a'), 'stem', seg=5)
+        G.ball(R, 'bloom', 0.026, m(flowers[i % len(flowers)], 0.8), top, seg=8, rings=6)
+    for a in (0.6, 2.6):
+        G.ball(R, 'leaf', 0.03, m('#4f7a3a'), (math.cos(a) * 0.05, math.sin(a) * 0.05, 0.2), scale=(1, 0.4, 0.25), seg=8, rings=4)
+    return R
+
+
+def candle(name, loc, coll=None, col='#f2e8d2', h=0.12, lit=False):
+    R = G.root(name, loc, 0, coll)
+    G.cyl(R, 'holder', 0.04, 0.015, MT.metal('#b08a4a', 0.4), (0, 0, 0), seg=14)
+    G.cyl(R, 'candle', 0.018, h, m(col, 0.7), (0, 0, 0.015), seg=12)
+    if lit:
+        G.ball(R, 'flame', 0.009, MT.emission('#ffcf7a', 12), (0, 0, 0.015 + h + 0.014), scale=(1, 1, 1.8), seg=8, rings=6)
+        G.point_light(R, name + '_l', (0, 0, h + 0.05), 3, (1.0, 0.7, 0.4), 0.02)
+    return R
+
+
+def jar(name, loc, coll=None, col='#e9c46a', lid='#c4532f', h=0.14, r=0.045):
+    R = G.root(name, loc, 0, coll)
+    G.cyl(R, 'jar', r, h, m(col, 0.6), (0, 0, 0), seg=16)
+    G.cyl(R, 'lid', r * 1.05, 0.025, m(lid, 0.6), (0, 0, h), seg=16)
+    return R
+
+
+def basket(name, loc, coll=None, col='#b98a4a', w=0.36, d=0.26, h=0.18, fill=None):
+    R = G.root(name, loc, 0, coll)
+    mm = MT.weave(col, 120.0, bump=0.4)
+    G.box(R, 'basket', (w, d, h), mm, (0, 0, h / 2), bevel=0.015)
+    G.box(R, 'rim', (w + 0.01, d + 0.01, 0.02), m(TX._darker(col, 0.8)), (0, 0, h), bevel=0.006)
+    if fill:
+        for i, c in enumerate(fill):
+            G.ball(R, 'thing', 0.06, m(c), (-w / 3 + i * w / 3, 0, h), seg=10, rings=6)
+    return R
+
+
+def standing_frame(name, loc, rot=0, coll=None, picture='family', seed=0, w=0.14, h=0.18):
+    R = G.root(name, loc, rot, coll)
+    fm = wood('#6a4024', 1)
+    G.box(R, 'sframe', (w + 0.03, 0.02, h + 0.03), fm, (0, 0, (h + 0.03) / 2), rot=(math.radians(-10), 0, 0), bevel=0.003)
+    img = P._paint(picture, 96, int(96 * h / w), seed)
+    G.plane(R, 'spic', w, h, MT.image_mat('spic_%s_%d' % (picture, seed), img, img.shape[1], img.shape[0], 0.9, alpha=False),
+            (0, -0.012, (h + 0.03) / 2 + 0.002), rot=(math.radians(-10), 0, 0))
+    return R
+
+
+def radio(name, loc, rot=0, coll=None, col='#c4532f'):
+    R = G.root(name, loc, rot, coll)
+    G.box(R, 'radio', (0.26, 0.1, 0.15), m(col, 0.7), (0, 0, 0.075), bevel=0.012)
+    G.cyl(R, 'speaker', 0.045, 0.01, MT.weave('#3a302a', 300.0), (-0.06, -0.05, 0.075), rot=(math.radians(90), 0, 0), seg=16)
+    G.box(R, 'dial', (0.08, 0.01, 0.04), m('#f2e8d2', 0.6), (0.06, -0.05, 0.09))
+    G.cyl(R, 'knob', 0.012, 0.015, m('#2b2522'), (0.06, -0.055, 0.045), rot=(math.radians(90), 0, 0), seg=10)
+    G.rod(R, (0.1, 0.02, 0.15), (0.16, 0.04, 0.32), 0.003, MT.metal('#b9bcc0'), 'antenna', seg=5)
+    return R
+
+
+def stack_books(name, loc, rot=0, coll=None, n=3, seed=0):
+    R = G.root(name, loc, rot, coll); rnd = random.Random(seed); z = 0
+    cols = ['#b8322a', '#2f4f6f', '#e9c46a', '#5c8f55', '#7a3b52', '#efe3c8']
+    for i in range(n):
+        t = rnd.uniform(0.025, 0.045)
+        G.box(R, 'book', (rnd.uniform(0.17, 0.24), rnd.uniform(0.13, 0.17), t), m(rnd.choice(cols), 0.8), (rnd.uniform(-0.01, 0.01), 0, z + t / 2),
+              rot=(0, 0, math.radians(rnd.uniform(-10, 10))), bevel=0.003)
+        z += t
+    return R
+
+
+def table_lamp(name, loc, coll=None, body='#3f6b45', shade='#f3e6c9', on=True, power=16, lamps=None):
+    R = P.table_lamp(name, loc, 0, coll, body=body, shade=shade, on=on, power=power)
+    if on and lamps is not None:
+        lamps.append(Vector(loc) + Vector((0, 0, 0.35)))
+    return R
+
+
+def plant(name, loc, coll=None, size=1.0, pot='#c4532f', seed=2):
+    return P.plant(name, loc, 0, coll, size=size, pot=pot, seed=seed)
+
+
+def rug(name, loc, rot=0, coll=None, w=1.6, d=1.1, kind='diamond', cols=('#7a2a2e', '#e9c46a', '#2f4f6f', '#3a2030')):
+    if kind == 'braided':
+        return P.rug_braided(name, loc, rot, coll, rx=w / 2, ry=d / 2)
+    R = G.root(name, loc, rot, coll)
+    if kind == 'diamond':
+        mm = TX.rug_diamond(*cols, size=(w, d), name='rugd_%s_%d' % (cols[0].lstrip('#'), int(w * 100)))
+    else:
+        mm = TX.rug_stripes(cols, size=(w, d), name='rugs_%s_%d' % (cols[0].lstrip('#'), int(w * 100)))
+    G.box(R, 'rug', (w, d, 0.012), mm, (0, 0, 0.006))
+    for sx in (-1, 1):
+        for k in range(int(d / 0.03)):
+            G.box(R, 'fringe', (0.04, 0.006, 0.003), m('#efe6d2', 0.9), (sx * (w / 2 + 0.02), -d / 2 + 0.015 + k * 0.03, 0.002))
+    return R
+
+
+def toys(name, loc, rot=0, coll=None, which=('truck', 'bear', 'ball', 'blocks', 'duck')):
+    return P.toys(name, loc, rot, coll, which=which)
+
+
+def mug(name, loc, col='#c4532f'):
+    return P.mug(name, loc, 0, None, col=col)
+
+
+def lamp_bulb_world(R):
+    return R
+
+
+# ------------------------------------------------------------------ cast: two kit characters for scale
+CAST = {
+    'dad': dict(kind='man', hair='short', outfit='tartan_shirt', skin='tan', colors=dict(tartan_base='#1f4a2c', bottom='#3f5a86', shoes='dark'), hair_col='dark_brown'),
+    'mom': dict(kind='woman', hair='bun', outfit='sweater', skin='light', colors=dict(top='#c4532f', print='none', bottom='#3f5a86', shoes='dark'), hair_col='brown'),
+    'boy': dict(kind='kid', hair='short', outfit='tshirt', skin='tan', colors=dict(top='#3f7fc8', print='none', bottom='#2a3550', shoes='kid', shoe='#f2efe8'), hair_col='black'),
+    'girl': dict(kind='kid', hair='pigtails', outfit='sweater', skin='light', colors=dict(top='#c8261e', print='star', print_col='#f4efe6', bottom='#b8c0cc', shoes='kid', shoe='#d9a52a', tie='#e8b23a'), hair_col='brown'),
+    'teen': dict(kind='teen', hair='short', outfit='hoodie', skin='olive', colors=dict(top='#3f6b45', bottom='#2a3550', shoes='kid', shoe='#f2efe8'), hair_col='dark_brown'),
+    'teen_girl': dict(kind='teen', hair='ponytail', outfit='sweater', skin='brown', colors=dict(top='#5a2f9a', print='none', bottom='#3f5a86', shoes='kid', shoe='#f2efe8'), hair_col='black'),
+    'grandma': dict(kind='grandma', hair='bun', outfit='cardigan', skin='light', colors=dict(top='#8a4fb0', bottom='#6b4a2e', shoes='dark'), hair_col='white', glasses=True),
+    'grandpa': dict(kind='grandpa', hair='bald_fringe', outfit='sweater', skin='tan', colors=dict(top='#3f6b45', print='none', bottom='#6b4a2e', shoes='dark'), hair_col='gray', glasses=True),
+    'toddler': dict(kind='toddler', hair='curly', outfit='overalls', skin='tan', colors=dict(top='#e8b23a', bottom='#3f5a86', shoes='kid', shoe='#c8261e'), hair_col='brown'),
+    'baby': dict(kind='baby', hair='baby', outfit='onesie', skin='light', colors=dict(top='#f2b6c4'), hair_col='brown'),
+    'kid_pj': dict(kind='kid', hair='short', outfit='pajamas', skin='tan', colors=dict(pj1='#3f6b9a', pj2='#f2efe8', shoes='socks', sock='#efe6d2'), hair_col='black'),
+    'girl_pj': dict(kind='kid', hair='bob', outfit='pajamas', skin='light', colors=dict(pj1='#f2b6c4', pj2='#fbf8f1', shoes='socks', sock='#efe6d2'), hair_col='auburn'),
+    'kid_winter': dict(kind='kid', hair='short', outfit='puffer', skin='tan', colors=dict(top='#c8261e', bottom='#2a3550', shoes='kid', shoe='#2b2522'), hair_col='black', wear=('beanie', 'scarf', 'mittens')),
+    'dad_winter': dict(kind='man', hair='short', outfit='puffer', skin='tan', colors=dict(top='#2a3550', bottom='#3f5a86', shoes='dark'), hair_col='dark_brown', wear=('beanie', 'scarf')),
+    'nurse': dict(kind='woman', hair='ponytail', outfit='tshirt', skin='brown', colors=dict(top='#5fa8a0', print='none', bottom='#5fa8a0', shoes='kid', shoe='#f2efe8'), hair_col='black'),
+    'doctor': dict(kind='man', hair='short', outfit='cardigan', skin='light', colors=dict(top='#f2efe8', bottom='#2a3550', shoes='dark'), hair_col='brown', glasses=True),
+    'clerk': dict(kind='teen', hair='ponytail', outfit='tshirt', skin='tan', colors=dict(top='#c4322a', print='none', bottom='#2a3550', shoes='dark'), hair_col='dark_brown', wear=('cap',)),
+    'teacher': dict(kind='woman', hair='bob', outfit='cardigan', skin='olive', colors=dict(top='#3f6b45', bottom='#6b4a2e', shoes='dark'), hair_col='auburn', glasses=True),
+}
+
+
+def person(who, loc, yaw=0.0, expr="soft", name=None, **over):
+    """kit character; OFF unless env PEOPLE=1 (Liyams Dec 8: rooms only, people only when needed)"""
+    if os.environ.get("PEOPLE", "0") != "1":
+        return None
+    import people as PP, pose as PO
+    from palette import SKIN, HAIR
+    c = dict(CAST[who]); c.update(over)
+    kw = dict(kind=c['kind'], hair=c['hair'], outfit=c['outfit'], skin=SKIN.get(c['skin'], c['skin']), colors=dict(c['colors']),
+              hair_col=HAIR.get(c['hair_col'], c['hair_col']), expr=expr, loc=loc, yaw_deg=yaw)
+    if c.get('glasses'):
+        kw['glasses'] = True
+    if c.get('wear'):
+        kw['wear'] = tuple(c['wear'])
+    p = PP.build_person(name or who, **kw)
+    PO.relax(p)
+    return p
+
+
+def sit(p, seat, yaw=0.0):
+    if p is None:
+        return
+    import motions as MO
+    MO.sit_chair(p, 1, seat, yaw=yaw, dur=1)
+
+
+def look(p, pt):
+    if p is None:
+        return
+    import motions as MO
+    MO.look_at(p, 1, pt, dur=1)
+
+
+def finish_pose():
+    bpy.context.scene.frame_set(3)
+
+
+def camera(loc, aim, lens=30, fstop=4.0, focus=None):
+    import render_util as RU
+    return RU.camera(loc, aim, lens=lens, fstop=fstop, focus=focus or aim)
+
+
+# ------------------------------------------------------------------ furniture made for rooms_v2
+def bookcase(name, loc=(0, 0, 0), rot=0, coll=None, w=0.8, h=1.9, d=0.32, wood_='#7a4a2a', shelves=5, seed=0, extras=True):
+    """open bookcase facing -Y: carcass with shelf lips, rows of books (some leaning), a plant / frame / box per row"""
+    R = G.root(name, loc, rot, coll); wm = wood(wood_, seed); rnd = random.Random(seed)
+    t = 0.025
+    for sx in (-1, 1):
+        G.box(R, 'side', (t, d, h), wm, (sx * (w / 2 - t / 2), 0, h / 2), bevel=0.003)
+    G.box(R, 'top', (w + 0.03, d + 0.02, t), wm, (0, -0.01, h - t / 2), bevel=0.004)
+    G.box(R, 'back', (w - 2 * t, 0.012, h - 0.1), m(TX._darker(wood_, 0.7)), (0, d / 2 - 0.006, h / 2 + 0.03))
+    G.box(R, 'kick', (w - 2 * t, 0.02, 0.08), wm, (0, -d / 2 + 0.03, 0.04))
+    cols = ['#b8322a', '#c94a3c', '#2f4f6f', '#e9c46a', '#5c8f55', '#efe3c8', '#7a3b52', '#c4532f', '#3f6b45']
+    sh = (h - 0.12) / shelves
+    for i in range(shelves):
+        z = 0.08 + i * sh
+        G.box(R, 'shelf', (w - 2 * t, d - 0.02, t), wm, (0, 0, z + t / 2), bevel=0.003)
+        if i == shelves:
+            continue
+        x = -w / 2 + t + 0.02; stop = w / 2 - t - (0.2 if (extras and i % 2 == 0) else 0.02)
+        while x < stop:
+            bt = rnd.uniform(0.025, 0.045); bh = min(sh - 0.05, rnd.uniform(0.17, 0.26))
+            if rnd.random() < 0.08 and x + bh < stop:              # one leaning book now and then
+                G.box(R, 'book', (bt, d * 0.7, bh), m(rnd.choice(cols), 0.8), (x + 0.04, -0.02, z + t + bh / 2 - 0.02), rot=(0, math.radians(-18), 0), bevel=0.003)
+                x += 0.08; continue
+            G.box(R, 'book', (bt, d * 0.7, bh), m(rnd.choice(cols), 0.8), (x + bt / 2, -0.02, z + t + bh / 2), bevel=0.003)
+            G.box(R, 'band', (bt + 0.001, 0.002, 0.012), m('#e9d9a8', 0.7), (x + bt / 2, -0.02 - d * 0.35 - 0.001, z + t + bh * 0.78))
+            x += bt + 0.004
+        if extras and i % 2 == 0 and i < shelves - 1:
+            ex = w / 2 - t - 0.1
+            k = (i // 2 + seed) % 3
+            if k == 0:
+                P.plant('shelf_plant', (ex, -0.02, z + t), 0, None, size=0.45, pot='#c4532f', seed=i).parent = R
+            elif k == 1:
+                standing_frame('shelf_frame', (ex, -0.02, z + t), 0, None, picture='family', seed=i).parent = R
+            else:
+                G.box(R, 'shelf_box', (0.15, 0.15, 0.11), m('#c79a62', 0.8), (ex, -0.02, z + t + 0.055), bevel=0.006)
+    return R
+
+
+def coffee_table(name, loc=(0, 0, 0), rot=0, coll=None, w=1.0, d=0.55, h=0.42, wood_='#6a4024'):
+    R = G.root(name, loc, rot, coll); wm = wood(wood_, 3)
+    G.box(R, 'top', (w, d, 0.04), wm, (0, 0, h - 0.02), bevel=0.006)
+    G.box(R, 'apron', (w - 0.08, d - 0.08, 0.06), wm, (0, 0, h - 0.07), bevel=0.003)
+    G.box(R, 'low_shelf', (w - 0.1, d - 0.1, 0.02), wm, (0, 0, 0.1))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            G.box(R, 'leg', (0.045, 0.045, h - 0.04), wm, (sx * (w / 2 - 0.05), sy * (d / 2 - 0.05), (h - 0.04) / 2), bevel=0.004)
+    for k, c in enumerate(('#c4532f', '#2f4f6f', '#e9c46a')):
+        G.box(R, 'magazine', (0.24, 0.3, 0.008), m(c, 0.8), (-w / 4 + k * 0.02, 0.01 * k, 0.115 + k * 0.009), rot=(0, 0, math.radians(8 * k - 6)))
+    return R
+
+
+def radiator(name, loc=(0, 0, 0), rot=0, coll=None, w=0.9, h=0.6, col='#efe4cc'):
+    R = G.root(name, loc, rot, coll); mm = m(col, 0.55)
+    n = int(w / 0.06)
+    for i in range(n):
+        G.box(R, 'fin', (0.045, 0.1, h), mm, (-w / 2 + 0.03 + i * w / n, 0, h / 2 + 0.1), bevel=0.012, seg=2)
+    G.rod(R, (-w / 2, 0, 0.14), (w / 2, 0, 0.14), 0.012, mm, 'pipe', seg=8)
+    for sx in (-1, 1):
+        G.box(R, 'foot', (0.05, 0.12, 0.1), mm, (sx * (w / 2 - 0.08), 0, 0.05))
+    return R
+
+
+def throw_blanket(name, loc, rot=0, coll=None, col='#e9c46a', w=0.5, d=0.6):
+    R = G.root(name, loc, rot, coll)
+    G.box(R, 'throw', (w, d, 0.03), MT.knit(col), (0, 0, 0.015), rot=(0, math.radians(4), 0), bevel=0.012)
+    for k in range(int(w / 0.03)):
+        G.box(R, 'tassel', (0.006, 0.04, 0.004), m(col), (-w / 2 + 0.015 + k * 0.03, -d / 2 - 0.02, 0.01))
+    return R
+
+
+def checker(c1, c2, size=0.3):
+    return P2._checker(c1, c2, size)
+
+
+def bunting(R_parent, p0, p1, n=11, cols=('#c4322a', '#e9c46a', '#2f6b9a', '#3f7a46', '#f2b6c4'), droop=0.12):
+    """string of triangle flags between two world points"""
+    pts = G.sag(Vector(p0), Vector(p1), n + 1, droop)
+    G.tube(None, [tuple(p) for p in pts], 0.003, m('#efe6d2'), 'bunting_string')
+    for i in range(n):
+        a, b = Vector(pts[i]), Vector(pts[i + 1]); c = (a + b) / 2
+        d = (b - a); ang = math.atan2(d.y, d.x)
+        me = bpy.data.meshes.new('flag'); L = d.length * 0.45
+        me.from_pydata([(-L, 0, 0), (L, 0, 0), (0, 0, -L * 1.6)], [], [(0, 1, 2)])
+        ob = bpy.data.objects.new('flag', me); bpy.context.scene.collection.objects.link(ob)
+        ob.location = c; ob.rotation_euler = (0, 0, ang)
+        me.materials.append(m(cols[i % len(cols)], 0.85))
+
+
+def bench(name, loc=(0, 0, 0), rot=0, coll=None, w=1.1, wood_='#8a5530', cushion='#2f4f55', cubbies=True):
+    R = G.root(name, loc, rot, coll); wm = wood(wood_, 5)
+    G.box(R, 'seat', (w, 0.4, 0.04), wm, (0, 0, 0.44), bevel=0.004)
+    for sx in (-1, 1):
+        G.box(R, 'side', (0.03, 0.38, 0.42), wm, (sx * (w / 2 - 0.015), 0, 0.21), bevel=0.003)
+    G.box(R, 'cushion', (w - 0.08, 0.36, 0.06), MT.weave(cushion, 200.0), (0, 0, 0.49), bevel=0.02, seg=2)
+    if cubbies:
+        n = 3
+        G.box(R, 'shelf', (w - 0.06, 0.36, 0.02), wm, (0, 0, 0.12))
+        for i in range(1, n):
+            G.box(R, 'divider', (0.02, 0.36, 0.3), wm, (-w / 2 + w * i / n, 0, 0.28))
+        sc = ['#c4532f', '#2f4f6f', '#e9c46a', '#3f7a46', '#7a3b52', '#2b2522']
+        for i in range(n):
+            cx = -w / 2 + w * (i + 0.5) / n
+            for k in (-1, 1):                                   # a pair of shoes per cubby
+                G.box(R, 'shoe', (0.08, 0.22, 0.07), m(sc[(i * 2 + (k > 0)) % len(sc)], 0.7), (cx + k * 0.06, -0.02, 0.17), bevel=0.025, seg=2)
+    return R
+
+
+def shoes_pair(name, loc, rot=0, coll=None, col='#c4532f', size=1.0):
+    R = G.root(name, loc, rot, coll)
+    for k in (-1, 1):
+        G.box(R, 'shoe', (0.09 * size, 0.24 * size, 0.08 * size), m(col, 0.7), (k * 0.06 * size, 0, 0.04 * size), rot=(0, 0, math.radians(k * 6)), bevel=0.03 * size, seg=2)
+        G.box(R, 'sole', (0.095 * size, 0.245 * size, 0.02 * size), m('#f2efe8', 0.7), (k * 0.06 * size, 0, 0.01 * size), rot=(0, 0, math.radians(k * 6)), bevel=0.006)
+    return R
+
+
+def umbrella_stand(name, loc, coll=None):
+    R = G.root(name, loc, 0, coll)
+    G.cyl(R, 'stand', 0.12, 0.5, m('#2f4f55', 0.7), (0, 0, 0), seg=18, cap=True)
+    for k, (c, a) in enumerate((('#c4322a', 0.2), ('#2b2522', -0.25), ('#e9c46a', 0.05))):
+        G.rod(R, (0.03 * k - 0.03, 0, 0.1), (0.03 * k - 0.03 + math.sin(a) * 0.2, 0, 0.85), 0.03, m(c, 0.7), 'brolly', seg=8)
+        G.tube(R, [(0.03 * k - 0.03 + math.sin(a) * 0.2, 0, 0.85), (0.03 * k - 0.03 + math.sin(a) * 0.2, 0, 0.95), (0.03 * k + 0.03 + math.sin(a) * 0.2, 0, 0.95)], 0.008, m('#5a3a22', 0.6), 'handle')
+    return R
+
+
+def beanbag(name, loc, coll=None, col='#c4532f'):
+    R = G.root(name, loc, 0, coll)
+    G.ball(R, 'beanbag', 0.42, MT.weave(col, 200.0, bump=0.2), (0, 0, 0.24), scale=(1, 1, 0.6), seg=16, rings=10)
+    G.ball(R, 'beanbag_back', 0.32, MT.weave(col, 200.0, bump=0.2), (0, 0.2, 0.42), scale=(1.1, 0.6, 0.8), seg=14, rings=8)
+    return R
+
+
+def toaster(name, loc, rot=0, coll=None, col='#c4322a'):
+    R = G.root(name, loc, rot, coll)
+    G.box(R, 'toaster', (0.26, 0.15, 0.18), m(col, 0.5), (0, 0, 0.09), bevel=0.03, seg=2)
+    for sx in (-0.05, 0.05):
+        G.box(R, 'slot', (0.03, 0.11, 0.005), m('#2b2522'), (sx, 0, 0.181))
+    G.box(R, 'lever', (0.02, 0.02, 0.04), m('#2b2522'), (0.135, 0, 0.12))
+    return R
+
+
+def glass_milk(name, loc, coll=None, full=True):
+    R = G.root(name, loc, 0, coll)
+    G.cyl(R, 'glass', 0.035, 0.12, m('#f6f4ee', 0.3), (0, 0, 0), seg=18)
+    return R
+
+
+def cereal_box(name, loc, rot=0, coll=None, col='#e9c46a', band='#c4322a'):
+    R = G.root(name, loc, rot, coll)
+    G.box(R, 'cbox', (0.2, 0.07, 0.28), m(col, 0.7), (0, 0, 0.14), bevel=0.004)
+    G.box(R, 'cband', (0.201, 0.071, 0.07), m(band, 0.7), (0, 0, 0.19))
+    G.ball(R, 'cbowl_pic', 0.04, m('#f6efe2'), (0, -0.036, 0.09), scale=(1, 0.1, 0.6), seg=10, rings=6)
+    return R
+
+
+def party_hat(name, loc, coll=None, col='#2f6b9a'):
+    R = G.root(name, loc, 0, coll)
+    G.cyl(R, 'hat', 0.06, 0.16, MT.stripes(col, '#f6e7c8', freq=40.0, axis='Z'), (0, 0, 0), r2=0.004, seg=14)
+    G.ball(R, 'pom', 0.018, m('#e9c46a'), (0, 0, 0.165), seg=8, rings=6)
+    return R
+
+
+def tv_set(name, loc=(0, 0, 0), rot=0, coll=None, on=True, night=False, console=True):
+    """low wood media cabinet + flat TV (screen glows when on) + console + game boxes"""
+    R = G.root(name, loc, rot, coll); wm = wood('#6a4024', 6)
+    G.box(R, 'cabinet', (1.4, 0.42, 0.5), wm, (0, 0, 0.3), bevel=0.006)
+    for sx in (-1, 1):
+        G.box(R, 'cab_door', (0.44, 0.01, 0.36), m('#5a361e', 0.7), (sx * 0.45, -0.215, 0.3), bevel=0.004)
+        G.cyl(R, 'cab_knob', 0.012, 0.016, MT.metal('#c9a45a'), (sx * 0.3, -0.225, 0.3), rot=(math.radians(90), 0, 0), seg=10)
+    G.box(R, 'open_shelf', (0.42, 0.38, 0.2), m('#2b1e16', 0.8), (0, -0.02, 0.38))
+    for sx in (-1, 1):
+        G.box(R, 'leg', (0.04, 0.04, 0.05), wm, (sx * 0.65, 0, 0.025))
+    G.box(R, 'tv_frame', (1.1, 0.05, 0.64), m('#1d1d20', 0.5), (0, 0.05, 0.92 + 0.32), bevel=0.01)
+    scr = MT.emission('#7fb6e0', 2.2 if night else 1.4) if on else m('#141416', 0.35)
+    if on:
+        img = P._paint('cartoon', 256, 150, 3)
+        scr = MT.image_mat('tv_screen', img, img.shape[1], img.shape[0], 0.4, alpha=False, emit=2.0 if night else 1.2)
+    G.plane(R, 'tv_screen', 1.04, 0.58, scr, (0, 0.022, 1.24))
+    G.box(R, 'tv_stand', (0.3, 0.18, 0.02), m('#1d1d20'), (0, 0.05, 0.56))
+    G.box(R, 'tv_neck', (0.06, 0.04, 0.1), m('#1d1d20'), (0, 0.06, 0.6))
+    if console:
+        G.box(R, 'console', (0.32, 0.22, 0.07), m('#e8e4dc', 0.5), (0, -0.02, 0.31), bevel=0.012)
+        G.ball(R, 'console_led', 0.006, MT.emission('#5fd36a', 8), (0.12, -0.132, 0.32), seg=6, rings=4)
+        for k, c in enumerate(('#c4322a', '#2f6b9a', '#3f7a46', '#e9c46a')):
+            G.box(R, 'game_box', (0.015, 0.13, 0.17), m(c, 0.7), (0.56 + k * 0.02, -0.02, 0.64), bevel=0.002)
+    if on:
+        G.area_light(R, 'tv_glow', (0, -0.1, 1.24), 25 if night else 8, 1.0, (0.6, 0.75, 1.0), rot=(math.radians(90), 0, 0), sy=0.55)
+    return R
+
+
+def pouf(name, loc, coll=None, col='#2f6b9a', r=0.3, h=0.36):
+    R = G.root(name, loc, 0, coll)
+    G.cyl(R, 'pouf', r, h, MT.knit(col), (0, 0, 0), seg=24)
+    G.torus(R, 'pouf_seam', r, 0.012, m(TX._darker(col, 0.8)), (0, 0, h), seg=24, rseg=6)
+    return R
+
+
+def floor_cushion(name, loc, rot=0, coll=None, col='#c4532f', s=0.5):
+    R = G.root(name, loc, rot, coll)
+    G.box(R, 'cushion', (s, s, 0.12), MT.weave(col, 200.0), (0, 0, 0.06), bevel=0.04, seg=3)
+    G.cyl(R, 'button', 0.015, 0.01, m(TX._darker(col, 0.7)), (0, 0, 0.12), seg=10)
+    return R
+
+
+def coat(parent, x, y, z_hook, col, length=0.78, kind='coat'):
+    """hanging coat that reads as clothing: narrow shoulders, wider hem, sleeves, collar, buttons, pocket"""
+    cm = MT.weave(col, 180.0, bump=0.2); dk = m(TX._darker(col, 0.78))
+    top = z_hook - 0.08
+    me = bpy.data.meshes.new('coat_body')
+    sw, hw, d = 0.15, 0.2, 0.07
+    vs = [(-sw, -d, top), (sw, -d, top), (hw, -d, top - length), (-hw, -d, top - length),
+          (-sw, d, top), (sw, d, top), (hw, d, top - length), (-hw, d, top - length)]
+    fs = [(0, 1, 2, 3), (5, 4, 7, 6), (1, 5, 6, 2), (4, 0, 3, 7), (4, 5, 1, 0), (3, 2, 6, 7)]
+    me.from_pydata(vs, [], fs)
+    ob = bpy.data.objects.new('coat_body', me); bpy.context.scene.collection.objects.link(ob)
+    ob.parent = parent; ob.location = (x, y, 0); me.materials.append(cm)
+    bv = ob.modifiers.new('bev', 'BEVEL'); bv.width = 0.02; bv.segments = 2
+    for sx in (-1, 1):
+        G.box(parent, 'sleeve', (0.07, 0.1, length * 0.72), cm, (x + sx * (sw + 0.03), y, top - length * 0.38), rot=(0, math.radians(sx * 5), 0), bevel=0.025, seg=2)
+        G.box(parent, 'cuff', (0.075, 0.105, 0.05), dk, (x + sx * (sw + 0.045), y, top - length * 0.72), bevel=0.01)
+    if kind == 'hood':
+        G.ball(parent, 'hood', 0.11, cm, (x, y + 0.02, top - 0.04), scale=(1.1, 0.6, 0.9), seg=12, rings=8)
+    else:
+        for sx in (-1, 1):
+            G.box(parent, 'collar', (0.11, 0.02, 0.12), dk, (x + sx * 0.06, y - d - 0.005, top - 0.06), rot=(0, math.radians(sx * 28), 0), bevel=0.006)
+    G.box(parent, 'placket', (0.012, 0.006, length - 0.1), dk, (x, y - d - 0.004, top - length / 2 - 0.04))
+    for k in range(4):
+        G.cyl(parent, 'button', 0.011, 0.006, m('#2b2522', 0.6), (x + 0.025, y - d - 0.006, top - 0.15 - k * 0.15), rot=(math.radians(90), 0, 0), seg=10)
+    for sx in (-1, 1):
+        G.box(parent, 'pocket', (0.09, 0.006, 0.012), dk, (x + sx * 0.1, y - d - 0.004, top - length * 0.62))
+
+
+def coat_rack(name, loc=(0, 0, 0), rot=0, coll=None, w=1.2, coats=(('#2f6b9a', 'coat'), ('#e9c46a', 'hood'), ('#3f7a46', 'coat')), wood_='#6a4024', bag=True):
+    R = G.root(name, loc, rot, coll); wm = wood(wood_, 8); brass = MT.metal('#c9a45a', 0.35)
+    G.box(R, 'board', (w, 0.025, 0.13), wm, (0, -0.0125, 0), bevel=0.004)
+    n = len(coats) + (1 if bag else 0)
+    for i in range(n):
+        x = -w / 2 + w * (i + 0.5) / n
+        G.tube(R, [(x, -0.025, 0.01), (x, -0.07, 0.0), (x, -0.08, 0.04)], 0.006, brass, 'hook')
+        if i < len(coats):
+            coat(R, x, -0.1, 0.0, coats[i][0], kind=coats[i][1], length=0.72 if i % 2 else 0.8)
+    if bag:
+        x = -w / 2 + w * (n - 0.5) / n
+        G.box(R, 'tote', (0.3, 0.05, 0.34), MT.weave('#d9c49a', 160.0), (x, -0.09, -0.3), bevel=0.01)
+        G.tube(R, [(x - 0.08, -0.09, -0.13), (x, -0.08, 0.0), (x + 0.08, -0.09, -0.13)], 0.008, MT.weave('#d9c49a'), 'tote_handle')
+    return R
