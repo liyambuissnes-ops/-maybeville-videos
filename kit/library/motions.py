@@ -2449,7 +2449,7 @@ def facepalm(per, f0, hold=26, side='r'):
         Mh = (per.arm.matrix_world @ PO.pb(per, 'Head').matrix).to_3x3().normalized()
         hu = (Mh @ Vector((0, 1, 0))).normalized()
         hf = (fwd - hu * fwd.dot(hu)).normalized()                       # face forward of the (dropped) head
-        face = hc + hf * hr * 1.0 + hu * hr * 0.2
+        face = hc + hf * hr * 0.9 + hu * hr * 1.45                    # palm on the forehead (Head bone starts at the jaw)
         F = hu * 0.85 - sd * 0.35; P = -hf
         Fq, Tq, Pq = _basis(side, F=F, P=P)
         Wend = face - Fq * 0.05 * hs - Pq * 0.02 * hs

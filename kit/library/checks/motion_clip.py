@@ -237,7 +237,7 @@ elif CLIP == 'laptop':
     import props3 as P3
     NF = 100; m = mom((0.2, -1.15, 0), yaw=180); lt = P3.laptop('laptop', (0.2, -0.47, 0.76), 0)
     MO.sit_chair(m, -3, (0.2, -0.85, 0.45), yaw=180, dur=2); MO.type_laptop(m, 4, NF - 2, lt)
-    cam = ((1.25, 0.35, 1.4), (0.2, -0.75, 0.95), 32)
+    cam = ((1.45, -1.25, 1.35), (0.2, -0.62, 0.95), 32)   # side-front: hands on the keys, no chair in the way
 elif CLIP == 'brush':
     import props3 as P3
     NF = 84; k = kid((0, 0.3, 0)); tb = P3.toothbrush('brush'); MO.idle(k, 1, NF, head=False); MO.brush_teeth(k, 4, tb)
