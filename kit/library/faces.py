@@ -114,7 +114,7 @@ TEAR = '#8fc6ee'
 EX, EY = 19.0, -4.0
 
 
-def paint_eyes(state='open', brow=BROW):
+def paint_eyes(state='open', brow_col=BROW):
     """REMODEL Dec 4 from a tinyplanetlab channel scan: solid black ovals (a bit taller than wide), WHITE eyes with a
     black pupil for nervous / surprised, thin ^^ arcs for happy, thin short brows set a little higher."""
     c = Canvas()
@@ -128,11 +128,26 @@ def paint_eyes(state='open', brow=BROW):
         tilt, by = -18, 12.5
     elif state in ('sleepy', 'blink', 'happy', 'cry'):
         by = 13.5
+    elif state == 'scared':
+        tilt, by = 20, 17.0
+    elif state == 'annoyed':
+        tilt, by = -6, 12.8
+    elif state == 'squint':
+        tilt, by = -14, 12.3
+    elif state == 'proud':
+        tilt, by = -2, 16.0
+    elif state == 'heart':
+        tilt, by = 4, 16.5
+    elif state == 'determined':
+        tilt, by = -16, 12.8
+    brow = {-1: (by, tilt), 1: (by, tilt)}
+    if state == 'confused':                                   # one brow up, one brow down
+        brow = {-1: (17.2, 10), 1: (12.6, -12)}
     for sx in (-1, 1):
         cx = sx * EX
         c.X = cx + (X0 - cx) / EYE_K; c.Y = EY + (Y0 - EY) / EYE_K
-        if state in ('open', 'sad', 'angry', 'teary', 'look'):
-            ry = 1.55 if state == 'angry' else 2.0
+        if state in ('open', 'sad', 'angry', 'teary', 'look', 'confused', 'determined'):
+            ry = 1.55 if state == 'angry' else 1.75 if state == 'determined' else 2.0
             c.put(c.sell(cx, EY, 1.55, ry, n=2.0, soft=0.12), EYE)                # solid black oval
             if state == 'teary':
                 c.put(c.ell(cx, EY - 2.6, 1.9, 0.6, soft=0.4), TEAR, 0.9)
@@ -152,13 +167,31 @@ def paint_eyes(state='open', brow=BROW):
         elif state == 'cry':
             c.put(c.arc(cx, EY - 0.2, 2.0, 0.8, 0.55, soft=0.25), EYE)
             c.put(c.ell(cx, EY - 7.5, 0.6, 5.5, soft=0.5), TEAR, 0.75)
+        elif state == 'annoyed':                                   # half-closed: flat lid across the top of the eye
+            c.put(c.sell(cx, EY, 1.55, 2.0, n=2.0, soft=0.12) * _sm(0.35, -0.05, c.Y - (EY + 0.2)), EYE)
+            c.put(c.arc(cx, EY + 0.25, 2.0, 0.0, 0.5, soft=0.2), EYE)
+        elif state == 'scared':                                    # white eyes, tiny pupils
+            c.put(c.ell(cx, EY + 0.3, 2.3, 2.5, soft=0.15), '#fbf8f2')
+            c.put(c.ell(cx, EY + 0.3, 2.55, 2.75, soft=0.15) * (1 - c.ell(cx, EY + 0.3, 2.3, 2.5, soft=0.15)), EYE)
+            c.put(c.ell(cx, EY + 0.2, 0.55, 0.65, soft=0.12), EYE)
+        elif state == 'squint':                                    # screwed-up > < eyes
+            c.put(c.arc(cx, EY - 0.1, 1.9, -0.2 * sx, 0.55, soft=0.25), EYE)
+            c.put(c.arc(cx, EY + 0.45, 1.6, 0.9, 0.45, soft=0.25) * (np.abs(c.X - cx) < 1.4), EYE)
+        elif state == 'proud':                                     # content closed eyes (flat-bottomed arcs)
+            c.put(c.arc(cx, EY + 0.2, 2.0, -1.0, 0.55, soft=0.25), EYE)
+        elif state == 'heart':                                     # heart eyes
+            HC = '#d9334a'
+            lobes = np.maximum(c.ell(cx - 0.8, EY + 0.55, 1.05, 1.0, soft=0.15), c.ell(cx + 0.8, EY + 0.55, 1.05, 1.0, soft=0.15))
+            tri = _sm(-0.15, 0.15, (c.Y - (EY - 2.2)) * 0.82 - np.abs(c.X - cx)) * _sm(0.15, -0.15, c.Y - (EY + 0.6))
+            c.put(np.maximum(lobes, tri), HC)
         elif state == 'wink':
             if sx < 0:
                 c.put(c.sell(cx, EY, 1.55, 2.0, n=2.0, soft=0.12), EYE)
             else:
                 c.put(c.arc(cx, EY + 0.4, 2.0, -1.4, 0.55, soft=0.25), EYE)
         c.X, c.Y = X0, Y0
-        c.put(c.sell(sx * 19.5, by, brx, bth, n=4.0, rot=-sx * tilt, soft=0.15), brow)   # thin short brow
+        bby, btl = brow[sx]
+        c.put(c.sell(sx * 19.5, bby, brx, bth, n=4.0, rot=-sx * btl, soft=0.15), brow_col)   # thin short brow
     return c.rgba()
 
 
@@ -170,8 +203,15 @@ MY = -33.0
 MOUTH_K = 2.0   # tinyplanetlab mouths are small thin lines
 
 
+BLUSH = '#ee8a86'
+
+
 def paint_mouth(state='soft'):
     c = Canvas()
+    if state.endswith('_blush'):                              # Dec 8: rosy cheeks under the eyes (soft, flat)
+        state = state[:-6]
+        for sx in (-1, 1):
+            c.put(c.ell(sx * 24.0, -15.5, 5.6, 3.3, soft=1.4), BLUSH, 0.85)
     c.X = c.X / MOUTH_K; c.Y = MY + (c.Y - MY) / MOUTH_K
     if state == 'flat':
         c.put(c.arc(0, MY, 3.4, 0.2, 0.85), MOUTH)                 # short thin line
@@ -206,13 +246,40 @@ def paint_mouth(state='soft'):
         reg = c.ell(0, MY, 5.8, 1.9); c.put(reg, INSIDE); c.put(reg * (c.Y > MY), TEETH)
     elif state == 'talk_o':
         c.put(c.ell(0, MY, 2.4, 2.8), INSIDE)
+    elif state == 'smirk':                                     # one-sided half smile
+        dx = c.X - 1.2
+        yc = MY + 0.28 * dx + 1.3 * (dx / 4.6) ** 2
+        band = 1 - _sm(0.45, 0.9, np.abs(c.Y - yc)); ends = 1 - _sm(4.2, 4.8, np.abs(dx))
+        c.put(band * ends, MOUTH)
+    elif state == 'side':                                      # short line pushed to one side (unsure)
+        c.put(c.arc(1.8, MY + 0.3, 2.6, -0.35, 0.85), MOUTH)
+    elif state == 'scream':
+        reg = c.ell(0, MY - 1.6, 5.6, 7.6); c.put(reg, INSIDE)
+        c.put(reg * c.ell(0, MY - 6.2, 3.6, 2.2, soft=0.6), TONGUE)
+        c.put(reg * _sm(-0.8, -0.3, c.Y - (MY + 4.3)), TEETH)
+    elif state == 'yawn':
+        reg = c.ell(0, MY - 0.8, 3.4, 5.0); c.put(reg, INSIDE)
+        c.put(reg * c.ell(0, MY - 3.8, 2.4, 1.5, soft=0.6), TONGUE)
+    elif state == 'pout':                                      # lips pushed out, corners down
+        c.put(c.ell(0, MY + 0.4, 4.2, 2.8, soft=0.7), LIP)
+        c.put(c.arc(0, MY + 0.8, 3.2, -1.2, 0.8), MOUTH)
+    elif state == 'yuck':                                      # wavy grimace, tongue out
+        c.put(c.ell(1.2, MY - 2.2, 2.4, 2.4, soft=0.5) * _sm(0.2, -0.2, c.Y - MY), '#d9707a')
+        c.put(c.arc(0, MY, 6.0, -0.8, 0.9, wob=0.5), MOUTH)
+    elif state == 'grit':                                      # clenched teeth
+        reg = c.sell(0, MY, 5.6, 1.7, n=4.0, soft=0.25)
+        c.put(c.sell(0, MY, 6.1, 2.2, n=4.0, soft=0.25), MOUTH)
+        c.put(reg, TEETH)
+        c.put(reg * (1 - _sm(0.12, 0.35, np.abs(c.Y - MY))), '#c9bfb2')
     elif state == 'talk_m':
         c.put(c.arc(0, MY, 4.0, 0.4, 1.4), MOUTH)
     return c.rgba()
 
 
-EYES = ('open', 'blink', 'happy', 'sad', 'worried', 'surprised', 'sleepy', 'angry', 'teary', 'cry', 'wink')
-MOUTHS = ('flat', 'soft', 'smile', 'grin', 'laugh', 'frown', 'wobble', 'cry_open', 'O', 'whistle', 'talk_a', 'talk_e', 'talk_o', 'talk_m')
+EYES = ('open', 'blink', 'happy', 'sad', 'worried', 'surprised', 'sleepy', 'angry', 'teary', 'cry', 'wink',
+        'confused', 'annoyed', 'scared', 'squint', 'proud', 'heart', 'determined')
+MOUTHS = ('flat', 'soft', 'smile', 'grin', 'laugh', 'frown', 'wobble', 'cry_open', 'O', 'whistle', 'talk_a', 'talk_e', 'talk_o', 'talk_m',
+          'smirk', 'side', 'scream', 'yawn', 'pout', 'yuck', 'grit')   # any mouth + '_blush' = rosy cheeks
 EXPR = {
     'neutral': ('open', 'flat'), 'soft': ('open', 'soft'), 'smile': ('open', 'smile'), 'grin': ('open', 'grin'),
     'laugh': ('open', 'laugh'), 'laugh_closed': ('happy', 'laugh'), 'joy': ('happy', 'smile'),
@@ -221,6 +288,12 @@ EXPR = {
     'sleepy': ('sleepy', 'flat'), 'eyes_closed': ('blink', 'soft'), 'asleep': ('blink', 'flat'),
     'whistle': ('open', 'whistle'), 'wink': ('wink', 'smile'),
     'talk_a': ('open', 'talk_a'), 'talk_e': ('open', 'talk_e'), 'talk_o': ('open', 'talk_o'),
+    # Dec 8
+    'smirk': ('open', 'smirk'), 'confused': ('confused', 'side'), 'annoyed': ('annoyed', 'flat'),
+    'scared': ('scared', 'wobble'), 'scream': ('scared', 'scream'), 'disgusted': ('squint', 'yuck'),
+    'embarrassed': ('happy', 'wobble_blush'), 'shy': ('open', 'soft_blush'), 'blush': ('open', 'smile_blush'),
+    'proud': ('proud', 'smile'), 'love': ('heart', 'smile_blush'), 'yawn': ('blink', 'yawn'),
+    'pout': ('sad', 'pout'), 'determined': ('determined', 'grit'),
 }
 
 _cache = {}

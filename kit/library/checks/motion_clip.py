@@ -43,10 +43,13 @@ def baby(loc=(0, 0, 0)):
 cam = None
 if CLIP == 'carry':
     st = ST.build('hallway', 'night')
+elif CLIP in ('stir', 'laptop'):
+    st = ST.build('kitchen', 'golden_hour')
 elif CLIP in ('tuck', 'kiss', 'asleep'):
     st = ST.build('kid_bedroom', 'night')
 elif CLIP in ('idle', 'look_turn', 'talk', 'walk', 'walkside', 'walkfront', 'hand_in_hand', 'wave', 'point', 'jump', 'turn', 'cry', 'laugh', 'kneel', 'hug', 'reach',
-              'pat', 'photo', 'pickup', 'controller', 'drink', 'crouch', 'crawl', 'run', 'crossleg', 'rock', 'give', 'highfive', 'shrug', 'clap', 'stretch', 'peek', 'cart', 'door', 'climb', 'liefloor', 'toss', 'piggy', 'swing'):
+              'pat', 'photo', 'pickup', 'controller', 'drink', 'crouch', 'crawl', 'run', 'crossleg', 'rock', 'give', 'highfive', 'shrug', 'clap', 'stretch', 'peek', 'cart', 'door', 'climb', 'liefloor', 'toss', 'piggy', 'swing',
+              'phone', 'eat', 'read', 'brush', 'boxcarry', 'catch', 'dance', 'cheer', 'facepalm', 'think', 'sneak', 'slip'):
     st = ST.build('living_room', 'golden_hour')
 else:
     st = ST.build('nursery', 'night')
@@ -217,6 +220,61 @@ elif CLIP == 'piggy':
 elif CLIP == 'swing':
     NF = 84; d = dad((0, 0.3, 0)); k = kid((0, 0.0, 0), yaw=180); MO.swing_round(d, k, 1, turns=1.25, spin=44)   # slower spin: feet don't whip; room for the set-down
     cam = ((0.2, -2.6, 1.3), (0, 0.2, 1.0), 30)
+
+# ---- Dec 8 batch H: everyday moves with items
+elif CLIP == 'phone':
+    NF = 100; m = mom((0, 0.3, 0)); ph = PR.phone('ph', (0, 0, 0), 0); MO.idle(m, 1, NF, head=False); MO.phone_call(m, 6, ph)
+    cam = ((0.55, -1.5, 1.45), (0, 0.3, 1.3), 35)
+elif CLIP == 'eat':
+    import props3 as P3
+    NF = 108; d = dad((0, 0.3, 0)); bw = P3.bowl('bowl'); sp = P3.spoon('spoon'); MO.idle(d, 1, NF, head=False); MO.eat_spoon(d, 4, bw, sp, scoops=3)
+    cam = ((0.55, -1.45, 1.45), (0, 0.3, 1.25), 35)
+elif CLIP == 'read':
+    import props3 as P3
+    NF = 110; m = mom((0, 0.3, 0)); bk = P3.book('book', col='#5c8f55'); MO.idle(m, 1, NF, head=False); MO.read_book(m, 4, NF - 4, bk)
+    cam = ((0.6, -1.5, 1.4), (0, 0.3, 1.2), 35)
+elif CLIP == 'laptop':
+    import props3 as P3
+    NF = 100; m = mom((0.2, -1.15, 0), yaw=180); lt = P3.laptop('laptop', (0.2, -0.47, 0.76), 0)
+    MO.sit_chair(m, -3, (0.2, -0.85, 0.45), yaw=180, dur=2); MO.type_laptop(m, 4, NF - 2, lt)
+    cam = ((1.25, 0.35, 1.4), (0.2, -0.75, 0.95), 32)
+elif CLIP == 'brush':
+    import props3 as P3
+    NF = 84; k = kid((0, 0.3, 0)); tb = P3.toothbrush('brush'); MO.idle(k, 1, NF, head=False); MO.brush_teeth(k, 4, tb)
+    cam = ((0.45, -1.35, 1.05), (0, 0.3, 0.92), 35)
+elif CLIP == 'stir':
+    import props3 as P3, props2 as P2
+    NF = 96; d = dad((0.4, 1.18, 0), yaw=180); pt = P2.pot2('pot', (0.4, 1.55, 0.92), 0)
+    for o in [o for o in pt.children if 'lid' in o.name or 'knob' in o.name]:
+        o.hide_render = True
+    sp = P3.wooden_spoon('wspoon'); MO.idle(d, 1, NF, head=False); MO.stir_pot(d, 4, NF - 2, pt, sp)
+    cam = ((1.45, 0.45, 1.65), (0.35, 1.4, 1.0), 32)
+elif CLIP == 'boxcarry':
+    import props3 as P3
+    NF = 84; d = dad((-1.4, 0.2, 0), yaw=-90); bx = P3.box('box'); MO.carry_box(d, 1, NF - 8, [(-1.4, 0.2), (1.3, 0.2)], bx)
+    cam = ((0.0, -2.8, 1.0), (0, 0.3, 0.9), 30)
+elif CLIP == 'catch':
+    import props3 as P3
+    NF = 100; k = kid((0, 0.3, 0)); bl = P3.ball('ball', r=0.08); MO.idle(k, 1, NF, head=False); MO.throw_catch(k, 4, bl, tosses=2, r=0.08)
+    cam = ((0.3, -2.3, 1.2), (0, 0.3, 1.05), 32)
+elif CLIP == 'dance':
+    NF = 96; k = kid((0, 0.3, 0)); MO.dance(k, 4, NF - 4)
+    cam = ((0.2, -2.0, 0.9), (0, 0.3, 0.7), 35)
+elif CLIP == 'cheer':
+    NF = 78; d = dad((0, 0.3, 0)); MO.idle(d, 1, NF, head=False); MO.cheer(d, 6)
+    cam = ((0.3, -2.3, 1.3), (0, 0.3, 1.15), 32)
+elif CLIP == 'facepalm':
+    NF = 70; d = dad((0, 0.3, 0)); MO.idle(d, 1, NF, head=False); MO.facepalm(d, 6)
+    cam = ((0.35, -1.5, 1.55), (0, 0.3, 1.4), 35)
+elif CLIP == 'think':
+    NF = 86; m = mom((0, 0.3, 0)); MO.idle(m, 1, NF, head=False); MO.think_scratch(m, 6)
+    cam = ((0.35, -1.5, 1.45), (0, 0.3, 1.3), 35)
+elif CLIP == 'sneak':
+    NF = 96; k = kid((-1.2, 0.3, 0), yaw=-90); MO.sneak(k, 1, NF - 8, [(-1.2, 0.3), (1.0, 0.3)])
+    cam = ((0.0, -2.6, 0.9), (0, 0.3, 0.7), 30)
+elif CLIP == 'slip':
+    NF = 76; k = kid((0.2, 0.3, 0), yaw=90); MO.idle(k, 1, 8, head=False); MO.slip_fall(k, 8)
+    cam = ((0.5, -2.0, 0.85), (0.1, 0.3, 0.45), 35)
 
 if not os.environ.get('NOFEET'):
     MO.feet_on_floor(1, NF)

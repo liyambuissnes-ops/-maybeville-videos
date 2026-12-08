@@ -886,10 +886,11 @@ HOLD_STYLES = {
     'phone':   dict(map=('-T', '-P', 'F'), free='X', along='Z', at=0.42, grip='phone', palm=True),  # screen away from palm
     'bag':     dict(map=('T', '-P', '-F'), free='Y', along='Z', at=1.0, grip='hook', palm=False),   # by the top handle, hanging
     'flat':    dict(map=('F', 'T', 'P'), free='Y', along='Z', at=0.0, grip='flat', palm=True),      # plate / tray / book on palm
+    'stir':    dict(map=('F', 'P', '-T'), free='Y', along='Z', at=0.15, grip='power', palm=False),  # Dec 8: spoon / brush out of the PINKY side (thumb up)
 }
 
 
-def _hold_matrix(per, side, obj, style, offset=(0, 0, 0), spin=0.0):
+def _hold_matrix(per, side, obj, style, offset=(0, 0, 0), spin=0.0, lean=0.0):
     """prop matrix in socket space: grip point on the socket, prop turned per style, resting on the palm.
     socket bone axes: X = fingers on the left hand / -fingers on the right, Y = thumb side, Z = palm (people.py)."""
     st = HOLD_STYLES[style]
@@ -903,6 +904,8 @@ def _hold_matrix(per, side, obj, style, offset=(0, 0, 0), spin=0.0):
         i = 'XYZ'.index(st['free']); cols[i] = -cols[i]
         R3 = Matrix((cols[0], cols[1], cols[2])).transposed()
     R = Matrix.Rotation(math.radians(spin), 4, 'Y') @ R3.to_4x4()
+    if lean:                                                     # Dec 8: tip the item from the thumb axis toward the fingers (pencil grip)
+        R = Matrix.Rotation(math.radians(lean if side == 'r' else -lean), 4, 'Z') @ R
     L = R @ Matrix.Translation(-gp)
     if st['palm']:
         hs = per.arm.data.bones['hand_' + side].length / 0.075       # hand scale (people.py: palm length 0.075 * hs)
@@ -912,13 +915,13 @@ def _hold_matrix(per, side, obj, style, offset=(0, 0, 0), spin=0.0):
     return Matrix.Translation(Vector(offset)) @ L
 
 
-def hold_item(per, side, obj, style='upright', f_on=None, f_off=None, grip=None, offset=(0, 0, 0), spin=0.0):
+def hold_item(per, side, obj, style='upright', f_on=None, f_off=None, grip=None, offset=(0, 0, 0), spin=0.0, lean=0.0):
     """put a prop IN the hand: snapped to the hand_prop socket (no guessing offsets), fingers closed in the right grip.
     f_on None: held the whole clip (bone parent - the FBX export keeps this too). With f_on / f_off: keyed Child Of
     (grab at f_on, let go at f_off; before / after it stays where it was). spin: turn the prop around the handle (deg)."""
     PO.upd()
     bone = 'hand_prop_' + side
-    L = _hold_matrix(per, side, obj, style, offset, spin)
+    L = _hold_matrix(per, side, obj, style, offset, spin, lean)
     gshape = grip or HOLD_STYLES[style]['grip']
     if f_on is None:
         from people import bone_child
@@ -1902,3 +1905,680 @@ def bake_faces_for_save():
             m['face_tl'] = json.dumps(data)
     tx = bpy.data.texts.get('kit_faces.py') or bpy.data.texts.new('kit_faces.py')
     tx.from_string(KIT_FACES_SCRIPT); tx.use_module = True; tx.use_fake_user = True
+
+
+# ============================================================ BATCH H (Dec 8): everyday moves with items
+# Every hand is steered EVERY frame (no euler in-betweens), the item sits in the hand_prop socket (hold_item),
+# and the hand is turned by naming where the fingers (F), the thumb (T) or the palm (P) point.
+def _fr(per, side):
+    """world helpers at the current frame: forward, out-to-this-side, up, shoulder point, arm length"""
+    M = per.arm.matrix_world.to_3x3(); sx = 1 if side == 'l' else -1
+    return ((M @ Vector((0, -1, 0))).normalized(), (M @ Vector((sx, 0, 0))).normalized(), Vector((0, 0, 1)),
+            per.arm.matrix_world @ PO.pb(per, 'upperarm_' + side).head, _arm_len(per, side))
+
+
+def _hd(per):
+    return per.arm.matrix_world @ PO.pb(per, 'Head').head, per.head_r
+
+
+def _hsc(per, side):
+    return per.arm.data.bones['hand_' + side].length / 0.075 * per.arm.matrix_world.to_scale().x
+
+
+def _basis(side, F=None, T=None, P=None):
+    """complete the hand frame from two of fingers F / thumb T / palm P (left: T = P x F, right: T = F x P)"""
+    if F is not None and P is not None:
+        F = Vector(F).normalized(); P = Vector(P); P = (P - F * P.dot(F)).normalized()
+        T = P.cross(F) if side == 'l' else F.cross(P)
+    elif T is not None and P is not None:
+        T = Vector(T).normalized(); P = Vector(P); P = (P - T * P.dot(T)).normalized()
+        F = T.cross(P) if side == 'l' else P.cross(T)
+    else:
+        F = Vector(F).normalized(); T = Vector(T); T = (T - F * T.dot(F)).normalized()
+        P = F.cross(T) if side == 'l' else T.cross(F)
+    return F, T, P
+
+
+def _turn(side, F1, P1, F2, P2, k):
+    """blend two hand orientations by ROTATION (slerp), not by mixing vectors (that can collapse and flip)"""
+    A = _basis(side, F=F1, P=P1); B = _basis(side, F=F2, P=P2)
+    qa = Matrix((A[0], A[1], A[2])).transposed().to_quaternion()
+    qb = Matrix((B[0], B[1], B[2])).transposed().to_quaternion()
+    if qa.dot(qb) < 0:
+        qb = -qb
+    M = qa.slerp(qb, k).to_matrix()
+    return M.col[0].copy(), M.col[2].copy()
+
+
+def _wrist_for(per, side, sock, F=None, T=None, P=None):
+    F, T, P = _basis(side, F, T, P); hs = _hsc(per, side)
+    return sock - F * 0.045 * hs - P * 0.036 * hs
+
+
+_LASTF = {}
+
+
+def _put(per, side, f, wrist=None, sock=None, F=None, T=None, P=None, pole=None, w=1.0, shoulder=True):
+    """one frame: wrist (or the hand_prop socket) to a world point, the hand turned to F/T/P (blend w)"""
+    given = sum(x is not None for x in (F, T, P))
+    if given == 1:                                                   # only the item axis is set: fingers follow the forearm
+        bpy.context.view_layer.update()
+        el = per.arm.matrix_world @ PO.pb(per, 'lowerarm_' + side).head
+        wr = per.arm.matrix_world @ PO.pb(per, 'hand_' + side).head
+        fa = (wr - el).normalized()
+        ax = Vector(T if T is not None else P).normalized()
+        F = (fa - ax * fa.dot(ax)).normalized()                     # keep the item axis exact, bend the wrist least
+    if given == 0:
+        PO.hand_to(per, side, wrist, pole_world=pole, frame=f, shoulder=shoulder)
+        PO.pb(per, 'hand_' + side).keyframe_insert('rotation_euler', frame=f)
+        return wrist
+    given_t = given == 1 and T is not None
+    F, T, P = _basis(side, F, T, P)
+    if sock is not None:
+        hs = _hsc(per, side); wrist = sock - F * 0.045 * hs - P * 0.036 * hs
+    PO.hand_to(per, side, wrist, pole_world=pole, frame=f, shoulder=shoulder)
+    if given == 1:                                                   # re-aim with the solved forearm
+        el = per.arm.matrix_world @ PO.pb(per, 'lowerarm_' + side).head
+        fa = (wrist - el).normalized(); ax = T if T is not None else P
+        F = fa - ax * fa.dot(ax)
+        lk = (per.arm.name, side); last = _LASTF.get(lk)
+        if last is not None and last[0] == f - 1:                    # stay continuous when the item axis runs along the forearm
+            F = F + (last[1] - ax * last[1].dot(ax)) * 0.6
+        F = F.normalized(); _LASTF[lk] = (f, F.copy())
+        F, T, P = _basis(side, F=F, T=T) if given_t else _basis(side, F=F, P=P)
+    if w > 0.001:
+        PO.palm_to(per, side, P, frame=f, amount=min(1.0, w))           # the FOREARM takes the roll (no wrung wrist)
+        PO.hand_orient(per, side, F, P, frame=f, w=min(1.0, w))
+    else:
+        PO.pb(per, 'hand_' + side).keyframe_insert('rotation_euler', frame=f)
+    return wrist
+
+
+def _arm_keys(per, side, f):
+    PO.key(per, ['clavicle_' + side, 'upperarm_' + side, 'lowerarm_' + side, 'hand_' + side], f)
+
+
+def _hands0(per):
+    return {s: per.arm.matrix_world @ PO.pb(per, 'hand_' + s).head for s in ('l', 'r')}
+
+
+def phone_call(per, f0, phone, side='r', talk_frames=56, seed=4):
+    """phone call: the phone is in the hand, it comes up IN FRONT of the chest to the ear (screen to the cheek),
+    the head tilts into it, talking with small nods and a laugh, then the phone comes back down the same way"""
+    sc = bpy.context.scene; sx = 1 if side == 'l' else -1
+    r1 = f0 + 13; t1 = r1 + talk_frames; e1 = t1 + 13
+    hold_item(per, side, phone, 'phone')
+    sc.frame_set(f0); PO.upd()
+    H0 = _hands0(per)[side]
+    _arm_keys(per, side, f0); PO.key(per, ['Head', 'neck_01'], f0)
+    for f in range(f0 + 1, e1 + 1):
+        sc.frame_set(f); PO.upd()
+        fwd, sd, up, S, L = _fr(per, side); hc, hr = _hd(per)
+        F = up * 0.82 + fwd * 0.5; P = -sd
+        sock = hc + sd * hr * 1.22 + fwd * hr * 0.3 - up * hr * 0.2       # phone middle against the cheek / ear
+        Pend = _wrist_for(per, side, sock, F=F, P=P)
+        Mid = S + fwd * 0.42 * L + sd * 0.02 * L - up * 0.3 * L
+        if f <= r1:
+            t = ss(0, 1, (f - f0) / (r1 - f0)); W = _bez(H0, Mid, Pend, t); w = ss(0.15, 0.8, t)
+        elif f <= t1:
+            W = Pend; w = 1.0
+        else:
+            t = ss(0, 1, (f - t1) / (e1 - t1)); W = _bez(Pend, Mid, H0, t); w = 1 - ss(0.2, 0.85, t)
+        _put(per, side, f, wrist=W, F=F, P=P, pole=S + sd * 0.22 - up * 0.5 + fwd * 0.22, w=w)
+    PO.setr(per, 'Head', z=sx * 7, frame=r1 + 2); PO.setr(per, 'neck_01', z=sx * 3, frame=r1 + 2)
+    PO.setr(per, 'Head', z=sx * 7, frame=t1); PO.setr(per, 'neck_01', z=sx * 3, frame=t1)
+    PO.setr(per, 'Head', z=0, frame=e1 + 2); PO.setr(per, 'neck_01', z=0, frame=e1 + 2)
+    expr(per, f0, 'soft')
+    talk(per, r1 + 3, t1 - 2, seed=seed, end='smile', nod=True, rate=3.0)
+    m = (r1 + t1) // 2
+    expr(per, m, eyes='happy'); expr(per, m + 10, eyes='open')
+    rest(per, e1 + 4, ['upperarm_' + side, 'lowerarm_' + side, 'hand_' + side])
+
+
+def eat_spoon(per, f0, bowl, spoon, scoops=3, cyc=26):
+    """eat from a bowl held on the LEFT palm in front of the belly, spoon in the right hand held like a pencil (it
+    leaves the hand between thumb and index): dip, scoop, up to the mouth (head meets it, mouth opens, closes on
+    the spoon), chew, and again"""
+    sc = bpy.context.scene
+    sc.frame_set(f0); PO.upd()
+    fwd, sdl, up, Sl, L = _fr(per, 'l')
+    bw = Sl + fwd * 0.5 * L - up * 0.56 * L - sdl * 0.18 * L           # left wrist under the bowl
+    for f in (f0, f0 + 1):
+        _put(per, 'l', f, wrist=bw, F=fwd * 0.75 - sdl * 0.55, P=up, pole=Sl + sdl * 0.3 - up * 0.5)
+    hold_item(per, 'l', bowl, 'flat')
+    hold_item(per, 'r', spoon, 'handle', grip='pinch', lean=45)
+    H0 = _hands0(per)['r']
+    _arm_keys(per, 'r', f0); PO.key(per, ['Head', 'neck_01'], f0)
+    s0 = f0 + 10; e0 = s0 + scoops * cyc; e1 = e0 + 12
+    tipd = 0.105
+
+    def at_bowl(u, up, fwd):                                            # spoon tip in the food, scraping toward him
+        return bowl.matrix_world.translation + up * 0.045 + fwd * (0.02 - 0.04 * u)
+
+    def place(f, tip, F, P, pole, w=1.0, start=None):
+        """palm direction only (the wrist follows the forearm), then two passes that slide the hand until the
+        spoon tip is on the target"""
+        W = tip - up * 0.08 - fwd * 0.05
+        for _ in range(3):
+            Wk = start.lerp(W, w) if start is not None else W
+            _put(per, 'r', f, wrist=Wk, P=P, pole=pole, w=w)
+            bpy.context.view_layer.update()
+            Mw = per.arm.matrix_world @ PO.pb(per, 'hand_prop_r').matrix
+            st = spoon.matrix_world @ Vector((0, 0, 0.128))                 # spoon bowl
+            W = W + (tip - st)
+    for f in range(f0 + 1, e1 + 1):
+        sc.frame_set(f); PO.upd()
+        fwd, sd, up, S, L = _fr(per, 'r'); hc, hr = _hd(per)
+        mouth = hc + fwd * hr * 1.02 - up * hr * 0.38
+        Fm = None; Pm = -sd * 0.9 + up * 0.15 + fwd * 0.1          # at the mouth: fingers point back-in
+        Fb = None; Pb = -sd * 0.8 - up * 0.35          # in the bowl: fingers forward-down
+        pole = S + sd * 0.3 - up * 0.55 - fwd * 0.05
+        if f <= s0:
+            t = ss(0, 1, (f - f0) / (s0 - f0))
+            place(f, at_bowl(0, up, fwd) + up * 0.08, Fb, Pb, pole, w=t, start=H0)
+            continue
+        if f > e0:
+            place(f, at_bowl(0, up, fwd) + up * 0.06, Fb, Pb, pole)
+            continue
+        u = ((f - s0) % cyc) / cyc
+        if u < 0.22:                                                    # down into the food, scoop
+            k = ss(0, 1, u / 0.22); tip = (at_bowl(0, up, fwd) + up * 0.07).lerp(at_bowl(k, up, fwd), k); F = Fb; P = Pb
+        elif u < 0.55:                                                  # up to the mouth in an arc
+            k = ss(0, 1, (u - 0.22) / 0.33)
+            a = at_bowl(1, up, fwd); tip = _bez(a, a + up * 0.22 + fwd * 0.04, mouth, k)
+            F = None; P = Pb.lerp(Pm, k)
+        elif u < 0.72:                                                  # in the mouth
+            tip = mouth; F = Fm; P = Pm
+        else:                                                           # back down
+            k = ss(0, 1, (u - 0.72) / 0.28)
+            tip = _bez(mouth, mouth - up * 0.12 + fwd * 0.06, at_bowl(0, up, fwd) + up * 0.07, k)
+            F = None; P = Pm.lerp(Pb, k)
+        place(f, tip, F, P, pole)
+    for k in range(scoops):                                             # head + face per scoop
+        b = s0 + k * cyc
+        PO.setr(per, 'Head', x=14, frame=b + int(cyc * 0.15)); PO.setr(per, 'neck_01', x=6, frame=b + int(cyc * 0.15))
+        PO.setr(per, 'Head', x=4, frame=b + int(cyc * 0.52)); PO.setr(per, 'neck_01', x=3, frame=b + int(cyc * 0.52))
+        expr(per, b + int(cyc * 0.42), mouth='O'); expr(per, b + int(cyc * 0.62), mouth='talk_m')
+        for j, mm in enumerate(('soft', 'talk_m', 'soft', 'talk_m')):
+            expr(per, b + int(cyc * 0.75) + j * 3, mouth=mm)
+    PO.setr(per, 'Head', x=6, frame=e1); PO.setr(per, 'neck_01', x=3, frame=e1)
+    expr(per, f0, 'soft'); expr(per, e0 + 2, 'joy')
+
+
+def read_book(per, f0, f1, book, turn_at=None):
+    """reading: the open book is held in front of the chest with both hands on its outer edges (thumbs on the
+    pages), head bowed, eyes running along the lines, one page turn with the right hand, a smile at a good bit"""
+    sc = bpy.context.scene
+    sc.frame_set(f0); PO.upd()
+    fwd, sdl, up, Sl, L = _fr(per, 'l'); Sr = per.arm.matrix_world @ PO.pb(per, 'upperarm_r').head
+    c = (Sl + Sr) * 0.5 + fwd * 0.62 * L - up * 0.52 * L
+    M3 = per.arm.matrix_world.to_3x3().normalized() @ Matrix.Rotation(math.pi, 3, 'Z') @ Matrix.Rotation(math.radians(-28), 3, 'X')
+    from people import bone_child
+    bone_child(book, per.arm, 'spine_03', Matrix.Translation(c) @ M3.to_4x4())
+    bpy.context.view_layer.update()
+    _arm_keys(per, 'l', f0); _arm_keys(per, 'r', f0)
+    turn_at = turn_at if turn_at is not None else (f0 + f1) // 2
+    r1 = f0 + 12
+    H0 = _hands0(per)
+    for f in range(f0 + 1, f1 + 1):
+        sc.frame_set(f); PO.upd()
+        Mb = book.matrix_world.to_3x3().normalized(); cb = book.matrix_world.translation
+        Xb, Yb, Zb = Mb.col[0], Mb.col[1], Mb.col[2]                     # Xb = his right, Yb = away from him, Zb = book up
+        for s, sx in (('l', 1), ('r', -1)):
+            fwd, sd, up, S, L = _fr(per, s)
+            out = -Xb * sx
+            edge = cb + out * 0.145 - Yb * 0.035 - Zb * 0.03
+            W = edge + out * 0.03 + Yb * 0.01 - Zb * 0.035
+            F = Yb * 0.75 - out * 0.45 + Zb * 0.25; P = -out
+            if s == 'r' and turn_at <= f <= turn_at + 16:                # page turn: sweep over the pages and back
+                k = (f - turn_at) / 16.0; a = math.sin(math.pi * k)
+                W = W.lerp(cb - Yb * 0.05 + Zb * 0.02, a * 0.85) + Zb * 0.04 * a
+                F = F.lerp(-Xb * 0.6 + Zb * 0.4 + Yb * 0.2, a); P = P.lerp(-Yb, a)
+            w = ss(f0, r1, f)
+            _put(per, s, f, wrist=H0[s].lerp(W, w), F=F, P=P, pole=S + sd * 0.25 - up * 0.55 - fwd * 0.05, w=w)
+    PO.key(per, ['Head', 'neck_01'], f0)
+    PO.setr(per, 'Head', x=16, frame=r1); PO.setr(per, 'neck_01', x=8, frame=r1)
+    PO.setr(per, 'Head', x=16, frame=f1); PO.setr(per, 'neck_01', x=8, frame=f1)
+    for s in ('l', 'r'):
+        PO.grip(per, s, 'pinch', frame=r1, amount=0.7)
+    f = r1 + 2                                                          # eyes read along the lines
+    while f < f1 - 10:
+        gaze(per, f, -7, -2); gaze(per, f + 14, 7, -3); f += 17
+    gaze(per, f1, 0, 0)
+    expr(per, f0, 'soft'); expr(per, turn_at + 20, 'smile'); expr(per, turn_at + 34, 'soft')
+    blinks(per, f0, f1, 7, every=(40, 70))
+
+
+def type_laptop(per, f0, f1, laptop, pause=True):
+    """typing (seated): both hands on the keyboard, fingers tap in an uneven rhythm, wrists bob a touch,
+    eyes on the screen; a short pause to think halfway, then a happy last 'enter' with the right hand"""
+    sc = bpy.context.scene; rnd = random.Random(11)
+    mid = (f0 + f1) // 2; p0, p1 = mid - 8, mid + 10
+    ent = f1 - 12
+    _arm_keys(per, 'l', f0); _arm_keys(per, 'r', f0)
+    sc.frame_set(f0); PO.upd()
+    H0 = _hands0(per)
+    for f in range(f0 + 1, f1 + 1):
+        sc.frame_set(f); PO.upd()
+        kb = laptop.matrix_world @ Vector((0, 0.02, 0.018))
+        for s, sx in (('l', 1), ('r', -1)):
+            fwd, sd, up, S, L = _fr(per, s); hs = _hsc(per, s)
+            W = kb + sd * 0.07 - fwd * 0.07 * hs + up * 0.03
+            lift = math.sin(math.pi * (f - p0) / (p1 - p0)) if (pause and p0 <= f <= p1) else 0.0
+            W = W + up * (0.004 * math.sin(f * 1.7 + sx) + 0.05 * lift) - fwd * 0.03 * lift
+            F = fwd * 0.92 - up * 0.32 - sd * 0.12; P = -up
+            if s == 'r' and ent - 6 <= f <= ent + 8:                     # big happy ENTER
+                a = math.sin(math.pi * (f - (ent - 6)) / 14)
+                W = W + up * 0.09 * a + sd * 0.03 * a
+            w = ss(f0, f0 + 10, f)
+            _put(per, s, f, wrist=H0[s].lerp(W, w), F=F, P=P, pole=S + sd * 0.25 - up * 0.5 - fwd * 0.15, w=w)
+    for s in ('l', 'r'):                                                # finger taps
+        for f in range(f0 + 10, f1, 2):
+            typing = not (pause and p0 - 2 <= f <= p1 + 2)
+            for fn in ('index', 'middle', 'ring', 'pinky'):
+                v = 26 + (22 if typing and rnd.random() < 0.3 else 0)
+                PO.setr(per, f'{fn}_01_{s}', x=v, frame=f); PO.setr(per, f'{fn}_02_{s}', x=v * 0.8, frame=f)
+            PO.setr(per, 'thumb_01_' + s, x=15, frame=f)
+    PO.key(per, ['Head', 'neck_01'], f0)
+    PO.setr(per, 'Head', x=10, frame=f0 + 8); PO.setr(per, 'Head', x=10, frame=p0)
+    PO.setr(per, 'Head', x=-6, z=5, frame=mid); PO.setr(per, 'Head', x=10, z=0, frame=p1 + 4); PO.setr(per, 'Head', x=10, frame=f1)
+    gaze(per, f0 + 6, 0, -4); gaze(per, mid - 4, 8, 6); gaze(per, p1 + 2, 0, -4)
+    expr(per, f0, 'soft'); expr(per, mid - 4, eyes='open', mouth='flat'); expr(per, p1 + 2, 'soft'); expr(per, ent, 'grin')
+    blinks(per, f0, f1, 9)
+
+
+def brush_teeth(per, f0, brush, side='r', scrub=44):
+    """brush teeth: the brush comes up in front, bristles go in at the corner of the mouth (big toothy grin),
+    quick side-to-side scrubs that slowly travel across, the head bobs a little with it, then back down"""
+    sc = bpy.context.scene; sx = 1 if side == 'l' else -1
+    r1 = f0 + 12; s1 = r1 + scrub; e1 = s1 + 12
+    hold_item(per, side, brush, 'handle', grip='pinch')
+    sc.frame_set(f0); PO.upd()
+    H0 = _hands0(per)[side]
+    _arm_keys(per, side, f0); PO.key(per, ['Head', 'neck_01'], f0)
+    tipd = 0.142
+    for f in range(f0 + 1, e1 + 1):
+        sc.frame_set(f); PO.upd()
+        fwd, sd, up, S, L = _fr(per, side); hc, hr = _hd(per)
+        mouth = hc + fwd * hr * 1.03 - up * hr * 0.36
+        T = (-sd * 0.55 - fwd * 0.8 + up * 0.08).normalized(); P = -fwd * 0.3 + up * 0.9
+        u = (f - r1) / max(1, scrub)
+        travel = sd * hr * 0.22 * math.cos(math.pi * min(1, max(0, u)))      # works its way across the teeth
+        scr = sd * 0.016 * math.sin(2 * math.pi * (f - r1) / 5.0) if r1 < f < s1 else Vector()
+        tip = mouth + fwd * 0.004 + travel + scr
+        Wend = _wrist_for(per, side, tip - T * tipd, T=T, P=P)
+        Mid = S + fwd * 0.42 * L - up * 0.35 * L
+        pole = S + sd * 0.25 - up * 0.55 + fwd * 0.1
+        if f <= r1:
+            t = ss(0, 1, (f - f0) / (r1 - f0)); _put(per, side, f, wrist=_bez(H0, Mid, Wend, t), T=T, pole=pole, w=ss(0.2, 0.85, t))
+        elif f <= s1:
+            _put(per, side, f, wrist=Wend, T=T, pole=pole)
+        else:
+            t = ss(0, 1, (f - s1) / (e1 - s1)); _put(per, side, f, wrist=_bez(Wend, Mid, H0, t), T=T, pole=pole, w=1 - ss(0.15, 0.8, t))
+    for f in range(r1, s1, 5):                                          # head bobs against the scrubbing a little
+        PO.setr(per, 'Head', y=sx * 2.5, x=4, frame=f); PO.setr(per, 'Head', y=-sx * 1.5, x=4, frame=f + 2)
+    PO.setr(per, 'Head', x=0, y=0, frame=e1)
+    expr(per, f0, 'soft'); expr(per, r1 - 2, eyes='open', mouth='grin'); expr(per, r1 + 16, eyes='sleepy', mouth='grin')
+    expr(per, s1 + 2, 'smile')
+    rest(per, e1 + 4, ['upperarm_' + side, 'lowerarm_' + side, 'hand_' + side])
+
+
+def stir_pot(per, f0, f1, pot, spoon, r=0.11, side='r'):
+    """stirring a pot on the counter: wooden spoon held thumb-up, the spoon end circles inside the pot, the body
+    sways with it a little, the free hand rests on the counter beside the pot, a happy sniff halfway"""
+    sc = bpy.context.scene; o = 'l' if side == 'r' else 'r'
+    hold_item(per, side, spoon, 'stir')
+    sc.frame_set(f0); PO.upd()
+    H0 = _hands0(per)
+    _arm_keys(per, 'l', f0); _arm_keys(per, 'r', f0)
+    bpy.context.view_layer.update()
+    pc = pot.matrix_world.translation + Vector((0, 0, r * 0.75)); ztop = pot.matrix_world.translation.z
+    period = 22.0; spd = 0.17
+    for f in range(f0 + 1, f1 + 1):
+        sc.frame_set(f); PO.upd()
+        fwd, sd, up, S, L = _fr(per, side)
+        a = 2 * math.pi * (f - f0) / period
+        e = ss(f0, f0 + 14, f)
+        tip = pc + (sd * math.cos(a) + fwd * math.sin(a)) * 0.035 * e - fwd * 0.02
+        T = up; F = -sd * 0.75 + fwd * 0.45
+        W = _wrist_for(per, side, tip + up * spd, F=F, T=T)
+        w = ss(f0, f0 + 12, f)
+        _put(per, side, f, wrist=H0[side].lerp(W, w), F=F, T=T, pole=S + sd * 0.35 - up * 0.45 - fwd * 0.05, w=w)
+        fo, so, uo, So, Lo = _fr(per, o)                                # other hand: flat on the counter
+        Wo = Vector((pc.x, pc.y, ztop)) + so * (r + 0.13) - fo * 0.2 + uo * 0.06
+        _put(per, o, f, wrist=H0[o].lerp(Wo, w), F=fo * 0.9 - so * 0.3, P=-uo, pole=So + so * 0.35 - uo * 0.5, w=w)
+        if f % 2 == 0:
+            PO.setr(per, 'spine_02', z=2.0 * math.sin(a) * e, frame=f)
+    PO.grip(per, o, 'flat', frame=f0 + 12)
+    PO.key(per, ['Head', 'neck_01', 'spine_01'], f0)
+    PO.setr(per, 'spine_01', x=7, frame=f0 + 12); PO.setr(per, 'spine_01', x=7, frame=f1)
+    PO.setr(per, 'Head', x=20, frame=f0 + 12); PO.setr(per, 'neck_01', x=8, frame=f0 + 12)
+    m = (f0 + f1) // 2
+    PO.setr(per, 'Head', x=20, frame=m - 6); PO.setr(per, 'Head', x=4, frame=m + 2)          # sniff: head comes up
+    PO.setr(per, 'Head', x=4, frame=m + 14); PO.setr(per, 'Head', x=20, frame=m + 24); PO.setr(per, 'Head', x=20, frame=f1)
+    expr(per, f0, 'soft'); expr(per, m, 'eyes_closed'); expr(per, m + 10, 'joy'); expr(per, m + 24, 'smile')
+
+
+def carry_box(per, f0, f1, path, box, w=0.42, d=0.3, h=0.3):
+    """walk carrying a big box in front of the belly: hands flat on its sides (low half), elbows bent, the upper
+    body leans back against the weight, the box moves with the chest"""
+    walk(per, f0, f1, path, amp=12, arms=0.0)
+    sc = bpy.context.scene
+    sc.frame_set(f0); PO.upd()
+    fwd, sdl, up, Sl, L = _fr(per, 'l'); Sr = per.arm.matrix_world @ PO.pb(per, 'upperarm_r').head
+    c = (Sl + Sr) * 0.5 + fwd * (0.1 + d / 2 + 0.06) - up * (0.62 * L)
+    M3 = per.arm.matrix_world.to_3x3().normalized()
+    from people import bone_child
+    bone_child(box, per.arm, 'spine_03', Matrix.Translation(c - up * h / 2) @ M3.to_4x4())
+    for f in range(f0, f1 + 9):
+        PO.setr(per, 'spine_01', x=-3, frame=f); PO.setr(per, 'spine_02', x=-4, frame=f)
+    for f in range(f0, f1 + 9):
+        sc.frame_set(f); PO.upd()
+        Mb = box.matrix_world.to_3x3().normalized(); cb = box.matrix_world.translation + Mb.col[2] * (h * 0.4)
+        for s, sx in (('l', 1), ('r', -1)):
+            fwd, sd, up, S, L = _fr(per, s)
+            out = Mb.col[0] * sx
+            W = cb + out * (w / 2 + 0.03) + fwd * 0.02
+            _put(per, s, f, wrist=W, F=fwd * 0.7 - up * 0.55 - out * 0.15, P=-out, pole=S + sd * 0.3 - up * 0.5 - fwd * 0.1)
+    for s in ('l', 'r'):
+        PO.grip(per, s, 'flat', frame=f0, amount=1.0)
+    expr(per, f0, eyes='worried', mouth='flat'); expr(per, f1 - 6, 'smile')
+
+
+def throw_catch(per, f0, ball, tosses=2, height=0.45, r=0.09):
+    """toss a ball up with both hands and catch it: dip, push up, the ball flies (real arc), hands wait open,
+    catch with a soft give; head and eyes follow the ball"""
+    sc = bpy.context.scene
+    air = max(10, int(round(FPS * 2 * math.sqrt(2 * height / 9.81))))
+    cyc = 6 + 5 + air + 8
+    e1 = f0 + 6 + tosses * cyc + 8
+    sc.frame_set(f0); PO.upd()
+    H0 = _hands0(per)
+    _arm_keys(per, 'l', f0); _arm_keys(per, 'r', f0); PO.key(per, ['Head', 'neck_01'], f0)
+    rel = {}
+    for f in range(f0, e1 + 1):
+        sc.frame_set(f); PO.upd()
+        fwd, sdl, up, Sl, L = _fr(per, 'l'); Sr = per.arm.matrix_world @ PO.pb(per, 'upperarm_r').head
+        Hp = (Sl + Sr) * 0.5 + fwd * 0.5 * L - up * 0.4 * L
+        k = f - f0 - 6
+        flying = False
+        if k < 0:
+            bc = Hp; wgt = ss(f0, f0 + 6, f)
+        else:
+            wgt = 1.0
+            i, u = divmod(k, cyc)
+            if i >= tosses:
+                bc = Hp
+            elif u < 6:                                                 # dip
+                bc = Hp - up * 0.07 * ss(0, 1, u / 6.0)
+            elif u < 11:                                                # push up, let go
+                bc = Hp - up * 0.07 + up * 0.19 * ss(0, 1, (u - 6) / 5.0)
+                if u == 10:
+                    rel[i] = bc.copy()
+            elif u < 11 + air:                                          # flight
+                flying = True
+                p0 = rel.get(i, Hp + up * 0.12); p1 = Hp + up * 0.05
+                t = (u - 11 + 1) / (air + 1)
+                bc = p0.lerp(p1, t) + up * (4 * height * t * (1 - t))
+            else:                                                       # catch, give, come back
+                t = (u - 11 - air) / 8.0
+                bc = Hp + up * 0.05 - up * 0.08 * math.sin(math.pi * min(1, t * 1.3))
+        ball.location = bc; ball.keyframe_insert('location', frame=f)
+        ball.rotation_euler = (0.25 * f, 0.1 * f, 0); ball.keyframe_insert('rotation_euler', frame=f)
+        hc_ = Hp + up * 0.1 if flying else bc
+        for s in ('l', 'r'):
+            fw, sd, upv, S, Ls = _fr(per, s)
+            g = r + 0.03 + (0.05 if flying else 0.0)
+            W = H0[s].lerp(hc_ + sd * g - upv * 0.05 - fw * 0.03, wgt)
+            _put(per, s, f, wrist=W, F=fw * 0.55 + upv * 0.45 - sd * 0.25, P=-sd * 0.85 + upv * 0.4,
+                 pole=S + sd * 0.25 - upv * 0.55 - fw * 0.05, w=wgt)
+        hc, hr = _hd(per)
+        dv = bc - hc; pitch = math.degrees(math.atan2(dv.z, max(0.15, dv.xy.length)))
+        PO.setr(per, 'Head', x=-pitch * 0.55, frame=f); PO.setr(per, 'neck_01', x=-pitch * 0.25, frame=f)
+    for s in ('l', 'r'):
+        PO.grip(per, s, 'cup', frame=f0 + 6, amount=0.6)
+    expr(per, f0, 'grin')
+    for i in range(tosses):
+        b = f0 + 6 + i * cyc
+        expr(per, b + 11 + air // 2, eyes='open', mouth='O'); expr(per, b + 11 + air + 1, 'laugh_closed')
+    expr(per, e1 - 2, 'grin')
+    rest(per, e1 + 12, ARM_BONES)
+
+
+def dance(per, f0, f1, bpm=112):
+    """happy little dance: knees bounce on every beat, hips sway, shoulders bob; first half the fists pump in front
+    of the chest (alternating), second half both hands go up and sway side to side; head bobs with the beat"""
+    sc = bpy.context.scene; beat = FPS * 60.0 / bpm
+    base = per.arm.location.copy(); mid = (f0 + f1) // 2
+    sc.frame_set(f0); PO.upd()
+    side_x = per.arm.matrix_world.to_3x3() @ Vector((1, 0, 0))
+    H0 = _hands0(per)
+    _arm_keys(per, 'l', f0); _arm_keys(per, 'r', f0)
+    rest(per, f0, LEG_BONES + SPINE)
+    for f in range(f0, f1 + 1):
+        t = (f - f0) / beat; ph = 2 * math.pi * t
+        e = ss(f0, f0 + 8, f) * (1 - ss(f1 - 8, f1, f))
+        k = 0.5 + 0.5 * math.cos(ph)                                    # 1 = down on the beat
+        _crouch(per, f, base + side_x * 0.025 * math.sin(ph / 2) * e, (8 + 16 * k) * e, (14 + 30 * k) * e)
+        PO.setr(per, 'pelvis', z=7 * math.sin(ph / 2) * e, y=3 * math.sin(ph / 2) * e, frame=f)
+        PO.setr(per, 'spine_02', z=-4 * math.sin(ph / 2) * e, y=-2 * math.sin(ph / 2) * e, frame=f)
+        PO.setr(per, 'Head', x=(6 * k - 2) * e, z=4 * math.sin(ph / 2) * e, frame=f)
+        sc.frame_set(f); PO.upd()
+        hi = ss(mid - 6, mid + 6, f)                                     # 0 = pumps, 1 = hands up
+        for s in ('l', 'r'):
+            fwd, sd, up, S, L = _fr(per, s)
+            pump = 0.5 + 0.5 * math.sin(ph / 2 + (0 if s == 'l' else math.pi))
+            A = S + fwd * 0.38 * L - up * 0.42 * L + sd * 0.12 * L + up * 0.26 * L * pump
+            B = S + up * 0.72 * L + sd * 0.28 * L + fwd * 0.12 * L + side_x * 0.12 * L * math.sin(ph / 2)
+            W = H0[s].lerp(A.lerp(B, hi), e)
+            FA, PA = fwd * 0.6 + up * 0.6, -sd
+            FB, PB = up * 0.9 + fwd * 0.2, fwd * 0.9
+            _put(per, s, f, wrist=W, F=FA.lerp(FB, hi), P=PA.lerp(PB, hi), w=e,
+                 pole=S + sd * 0.5 - up * (0.5 - 0.4 * hi) + fwd * 0.1)
+    for s in ('l', 'r'):
+        PO.curl(per, s, 0.85, 0.5, frame=f0 + 8); PO.curl(per, s, 0.85, 0.5, frame=mid - 6)
+        PO.curl(per, s, 0.05, 0.0, frame=mid + 4); PO.curl(per, s, 0.05, 0.0, frame=f1 - 8); PO.curl(per, s, 0.34, 0.25, frame=f1)
+    ground_lock(per, f0, f1)
+    expr(per, f0, 'grin'); expr(per, f0 + 20, 'laugh_closed'); expr(per, mid, 'joy'); expr(per, mid + 20, 'laugh')
+    expr(per, f1, 'grin')
+
+
+def cheer(per, f0, side='r', pumps=2):
+    """'YES!': fist shoots up overhead, two quick pumps down to the shoulder and up, a last big pull down to the
+    hip with a knee dip, the other fist clenches at the side; big grin into a laugh"""
+    sc = bpy.context.scene; o = 'l' if side == 'r' else 'r'
+    up_f = f0 + 10; pk = 11; pull = up_f + pumps * pk; e1 = pull + 8 + 10 + 12
+    base = per.arm.location.copy()
+    sc.frame_set(f0); PO.upd()
+    H0 = _hands0(per)
+    _arm_keys(per, side, f0); _arm_keys(per, o, f0)
+    rest(per, f0, LEG_BONES); _root_key(per, f0, loc=base)
+    for f in range(f0 + 1, e1 + 1):
+        sc.frame_set(f); PO.upd()
+        fwd, sd, up, S, L = _fr(per, side)
+        Top = S + up * 0.8 * L + sd * 0.12 * L + fwd * 0.1 * L
+        Sh = S + up * 0.08 * L + sd * 0.25 * L + fwd * 0.18 * L
+        Hip = S - up * 0.5 * L + sd * 0.18 * L + fwd * 0.3 * L
+        if f <= up_f:
+            W = _bez(H0[side], S + fwd * 0.4 * L - up * 0.2 * L, Top, ss(0, 1, (f - f0) / (up_f - f0)))
+        elif f <= pull:
+            u = ((f - up_f) % pk) / pk
+            W = Top.lerp(Sh, 0.5 - 0.5 * math.cos(2 * math.pi * u))         # smooth at both turn points
+        elif f <= pull + 8:
+            W = _bez(Top, Sh + up * 0.1 * L, Hip, ss(0, 1, (f - pull) / 8.0))
+        elif f <= pull + 16:
+            W = Hip
+        else:
+            W = Hip.lerp(H0[side], ss(0, 1, (f - pull - 16) / 12.0))
+        F = (up * 0.7 + fwd * 0.4) if f <= pull + 3 else (fwd * 0.8 + up * 0.3)
+        _put(per, side, f, wrist=W, F=F, P=-sd, pole=S + sd * 0.5 - up * 0.3, w=ss(f0, f0 + 9, f) * (1 - ss(pull + 18, e1, f)))
+        fo, so, uo, So, Lo = _fr(per, o)
+        Wo = So - uo * 0.6 * Lo + so * 0.14 * Lo + fo * 0.25 * Lo
+        a = ss(f0, f0 + 8, f) * (1 - ss(pull + 16, e1, f))
+        _put(per, o, f, wrist=H0[o].lerp(Wo, a), F=fo * 0.8 - uo * 0.3, P=-so, pole=So + so * 0.3 - uo * 0.5 - fo * 0.2, w=a)
+    for s in (side, o):
+        PO.curl(per, s, 1.0, 0.7, frame=f0 + 6); PO.curl(per, s, 1.0, 0.7, frame=pull + 16); PO.curl(per, s, 0.34, 0.25, frame=e1)
+    for f, th, ca in ((pull, 0, 0), (pull + 6, 22, 40), (pull + 14, 18, 32), (pull + 22, 0, 0)):
+        _crouch(per, f, base, th, ca)
+    PO.key(per, ['spine_02', 'Head'], f0)
+    PO.setr(per, 'spine_02', x=-5, frame=up_f); PO.setr(per, 'spine_02', x=9, frame=pull + 6); PO.setr(per, 'spine_02', x=0, frame=e1)
+    PO.setr(per, 'Head', x=-8, frame=up_f); PO.setr(per, 'Head', x=6, frame=pull + 6); PO.setr(per, 'Head', x=0, frame=e1)
+    ground_lock(per, f0, e1)
+    expr(per, f0, 'grin'); expr(per, up_f, 'laugh'); expr(per, pull + 4, 'laugh_closed'); expr(per, e1, 'grin')
+
+
+def facepalm(per, f0, hold=26, side='r'):
+    """facepalm: the hand comes up in front and the palm lands on the forehead / eyes as the head drops into it,
+    a slow 'no no' shake while holding, shoulders sag with a sigh, then the hand slides off"""
+    sc = bpy.context.scene
+    r1 = f0 + 10; h1 = r1 + hold; e1 = h1 + 12
+    sc.frame_set(f0); PO.upd()
+    H0 = _hands0(per)[side]
+    _arm_keys(per, side, f0); PO.key(per, ['Head', 'neck_01', 'clavicle_l', 'clavicle_r', 'spine_02'], f0)
+    PO.setr(per, 'Head', x=13, frame=r1 + 1); PO.setr(per, 'neck_01', x=7, frame=r1 + 1)
+    for k, f in enumerate(range(r1 + 4, h1 - 4, 8)):
+        PO.setr(per, 'Head', x=13, y=(5 if k % 2 == 0 else -5), frame=f)
+    PO.setr(per, 'Head', x=13, y=0, frame=h1); PO.setr(per, 'neck_01', x=7, frame=h1)
+    PO.setr(per, 'Head', x=0, y=0, frame=e1 + 3); PO.setr(per, 'neck_01', x=0, frame=e1 + 3)
+    for s in ('l', 'r'):
+        PO.setr(per, 'clavicle_' + s, x=-4, frame=r1 + 6); PO.setr(per, 'clavicle_' + s, x=-4, frame=h1)
+    PO.setr(per, 'spine_02', x=6, frame=r1 + 4); PO.setr(per, 'spine_02', x=6, frame=h1); PO.setr(per, 'spine_02', x=0, frame=e1)
+    for f in range(f0 + 1, e1 + 1):
+        sc.frame_set(f); PO.upd()
+        fwd, sd, up, S, L = _fr(per, side); hc, hr = _hd(per); hs = _hsc(per, side)
+        Mh = (per.arm.matrix_world @ PO.pb(per, 'Head').matrix).to_3x3().normalized()
+        hu = (Mh @ Vector((0, 1, 0))).normalized()
+        hf = (fwd - hu * fwd.dot(hu)).normalized()                       # face forward of the (dropped) head
+        face = hc + hf * hr * 1.0 + hu * hr * 0.2
+        F = hu * 0.85 - sd * 0.35; P = -hf
+        Fq, Tq, Pq = _basis(side, F=F, P=P)
+        Wend = face - Fq * 0.05 * hs - Pq * 0.02 * hs
+        Mid = S + fwd * 0.45 * L - up * 0.25 * L
+        pole = S + sd * 0.15 - up * 0.6 + fwd * 0.15
+        if f <= r1:
+            t = ss(0, 1, (f - f0) / (r1 - f0)); _put(per, side, f, wrist=_bez(H0, Mid, Wend, t), F=F, P=P, pole=pole, w=ss(0.3, 0.9, t))
+        elif f <= h1:
+            _put(per, side, f, wrist=Wend, F=F, P=P, pole=pole)
+        else:
+            t = ss(0, 1, (f - h1) / (e1 - h1)); _put(per, side, f, wrist=_bez(Wend - hu * 0.04, Mid, H0, t), F=F, P=P, pole=pole, w=1 - ss(0.1, 0.7, t))
+    PO.curl(per, side, 0.3, 0.2, frame=f0); PO.curl(per, side, 0.12, 0.1, frame=r1); PO.curl(per, side, 0.12, 0.1, frame=h1); PO.curl(per, side, 0.34, 0.25, frame=e1)
+    expr(per, f0, eyes='worried', mouth='flat'); expr(per, r1, eyes='blink', mouth='frown'); expr(per, h1 + 2, eyes='sad', mouth='flat')
+    expr(per, e1 + 6, 'soft')
+
+
+def think_scratch(per, f0, side='r', scratches=5):
+    """'hmm...': the hand comes up and the fingertips scratch the side of the head, head tilts the other way, eyes
+    roll up; then an idea - eyes pop, the hand comes forward and the index finger goes up for a beat, a grin"""
+    sc = bpy.context.scene; sx = 1 if side == 'l' else -1
+    r1 = f0 + 11; s1 = r1 + scratches * 5; i0 = s1 + 4; i1 = i0 + 18; e1 = i1 + 12
+    sc.frame_set(f0); PO.upd()
+    H0 = _hands0(per)[side]
+    _arm_keys(per, side, f0); PO.key(per, ['Head', 'neck_01'], f0)
+    for f in range(f0 + 1, e1 + 1):
+        sc.frame_set(f); PO.upd()
+        fwd, sd, up, S, L = _fr(per, side); hc, hr = _hd(per); hs = _hsc(per, side)
+        spot = hc + sd * hr * 0.9 + up * hr * 0.55 - fwd * hr * 0.1
+        scr = up * 0.013 * math.sin(2 * math.pi * (f - r1) / 5.0) if r1 < f <= s1 else Vector()
+        F = (hc + up * hr * 0.25 - spot).normalized() + up * 0.35; P = -up * 0.4 - sd * 0.6 - fwd * 0.2
+        Fq, Tq, Pq = _basis(side, F=F, P=P)
+        Wsc = spot + scr - Fq * 0.115 * hs
+        Idea = S + fwd * 0.35 * L + up * 0.05 * L + sd * 0.15 * L         # index up beside the face
+        Mid = S + fwd * 0.4 * L - up * 0.3 * L
+        pole = S + sd * 0.5 - up * 0.35
+        if f <= r1:
+            t = ss(0, 1, (f - f0) / (r1 - f0)); _put(per, side, f, wrist=_bez(H0, Mid, Wsc, t), F=F, P=P, pole=pole, w=ss(0.3, 0.9, t))
+        elif f <= s1:
+            _put(per, side, f, wrist=Wsc, F=F, P=P, pole=pole)
+        elif f <= i0:
+            t = ss(0, 1, (f - s1) / (i0 - s1)); _put(per, side, f, wrist=Wsc.lerp(Idea, t), F=Fq.lerp(up, t), P=Pq.lerp(fwd, t), pole=pole)
+        elif f <= i1:
+            bob = up * 0.02 * math.sin(math.pi * min(1, (f - i0) / 5.0))
+            _put(per, side, f, wrist=Idea + bob, F=up, P=fwd * 0.8 - sd * 0.2, pole=pole)
+        else:
+            t = ss(0, 1, (f - i1) / (e1 - i1)); _put(per, side, f, wrist=_bez(Idea, Mid, H0, t), F=up, P=fwd, pole=pole, w=1 - ss(0.1, 0.7, t))
+    for f in range(r1, s1, 5):                                          # fingertips work
+        PO.curl(per, side, 0.5, 0.3, frame=f); PO.curl(per, side, 0.25, 0.3, frame=f + 2)
+    PO.curl(per, side, 0.3, 0.2, frame=f0)
+    for fn in ('middle', 'ring', 'pinky'):                              # index up for the idea
+        PO.setr(per, f'{fn}_01_{side}', x=82, frame=i0); PO.setr(per, f'{fn}_02_{side}', x=92, frame=i0)
+        PO.setr(per, f'{fn}_01_{side}', x=82, frame=i1); PO.setr(per, f'{fn}_02_{side}', x=92, frame=i1)
+    PO.setr(per, f'index_01_{side}', x=0, frame=i0); PO.setr(per, f'index_02_{side}', x=0, frame=i0)
+    PO.setr(per, f'index_01_{side}', x=0, frame=i1); PO.setr(per, f'index_02_{side}', x=0, frame=i1)
+    PO.setr(per, f'thumb_01_{side}', x=40, frame=i0); PO.setr(per, f'thumb_01_{side}', x=40, frame=i1)
+    PO.curl(per, side, 0.34, 0.25, frame=e1)
+    PO.setr(per, 'Head', z=-sx * 9, x=-4, frame=r1 + 2); PO.setr(per, 'Head', z=-sx * 9, x=-4, frame=s1)
+    PO.setr(per, 'Head', z=0, x=-6, frame=i0 + 2); PO.setr(per, 'Head', z=0, x=0, frame=e1)
+    gaze(per, r1, -6 * sx, 7); gaze(per, s1, 0, 0)
+    expr(per, f0, eyes='open', mouth='flat'); expr(per, r1, eyes='worried', mouth='flat'); expr(per, i0, eyes='surprised', mouth='O')
+    expr(per, i0 + 6, 'grin'); expr(per, e1, 'smile')
+
+
+def sneak(per, f0, f1, path, look=True):
+    """tiptoe sneak: small slow steps, body hunched forward, hands up in front like little paws, head turning to
+    check left and right"""
+    walk(per, f0, f1, path, amp=10, arms=0.0, speed=0.3)
+    sc = bpy.context.scene
+    sc.frame_set(f0); PO.upd()
+    H0l = {s: per.arm.matrix_world.inverted() @ v for s, v in _hands0(per).items()}
+    for f in range(f0, f1 + 9):
+        e = ss(f0, f0 + 10, f) * (1 - ss(f1, f1 + 8, f))
+        PO.setr(per, 'spine_01', x=14 * e, frame=f); PO.setr(per, 'spine_02', x=8 * e, frame=f)
+        PO.setr(per, 'neck_01', x=-10 * e, frame=f)
+        if look:
+            PO.setr(per, 'Head', y=24 * math.sin(2 * math.pi * (f - f0) / 50.0) * e, x=-4 * e, frame=f)
+    for f in range(f0, f1 + 13):
+        sc.frame_set(f); PO.upd()
+        e = ss(f0, f0 + 10, f) * (1 - ss(f1 - 4, f1 + 12, f))
+        for s, sx in (('l', 1), ('r', -1)):
+            fwd, sd, up, S, L = _fr(per, s)
+            W = S + fwd * 0.3 * L - up * 0.42 * L + sd * 0.06 * L + up * 0.012 * math.sin(f * 0.6 + sx)
+            _put(per, s, f, wrist=(per.arm.matrix_world @ H0l[s]).lerp(W, e), F=fwd * 0.45 - up * 0.9, P=-fwd * 0.9 - up * 0.45,
+                 pole=S + sd * 0.3 - up * 0.45 - fwd * 0.2, w=e)
+    for s in ('l', 'r'):
+        PO.curl(per, s, 0.55, 0.3, frame=f0 + 10); PO.curl(per, s, 0.55, 0.3, frame=f1)
+    expr(per, f0, eyes='worried', mouth='flat'); expr(per, (f0 + f1) // 2, eyes='open', mouth='whistle'); expr(per, f1, 'grin')
+
+
+def slip_fall(per, f0, back=0.18):
+    """slip: a foot shoots forward, arms fly up, bump down onto the bottom (legs out), hands land behind on the floor;
+    a stunned beat, then a laugh and a little head shake"""
+    sc = bpy.context.scene
+    sc.frame_set(f0); PO.upd()
+    yaw = math.degrees(per.arm.rotation_euler.z)
+    fwd0 = per.arm.matrix_world.to_3x3() @ Vector((0, -1, 0))
+    spot = per.arm.location.copy() - fwd0 * back; spot.z = 0
+    H0 = _hands0(per)
+    _arm_keys(per, 'l', f0); _arm_keys(per, 'r', f0)
+    sit_floor(per, f0 + 2, spot, yaw=yaw, dur=12, style='legs')
+    PO.setr(per, 'thigh_r', x=-10, frame=f0 + 2); PO.setr(per, 'thigh_r', x=55, frame=f0 + 6)    # the slipping foot
+    PO.setr(per, 'spine_01', x=-24, frame=f0 + 8); PO.setr(per, 'spine_02', x=-8, frame=f0 + 8)
+    PO.setr(per, 'spine_01', x=-14, frame=f0 + 16); PO.setr(per, 'spine_02', x=2, frame=f0 + 16)
+    PO.setr(per, 'spine_01', x=-14, frame=f0 + 60); PO.setr(per, 'spine_02', x=2, frame=f0 + 60)
+    land = f0 + 15
+    for f in range(f0 + 1, f0 + 61):
+        sc.frame_set(f); PO.upd()
+        for s in ('l', 'r'):
+            fw, sd, up, S, L = _fr(per, s)
+            Fly = S + up * 0.55 * L + sd * 0.55 * L + fw * 0.2 * L
+            hip = per.arm.matrix_world @ PO.pb(per, 'thigh_' + s).head
+            Fl = Vector((hip.x, hip.y, 0.07)) - fw * 0.1 + sd * 0.1
+            if f <= f0 + 7:
+                W = _bez(H0[s], S + sd * 0.3 * L, Fly, ss(f0, f0 + 7, f))
+            elif f <= land:
+                W = Fly.lerp(Fl, ss(f0 + 7, land, f))
+            else:
+                W = Fl
+            _put(per, s, f, wrist=W, P=-up, pole=S + sd * 0.4 - fw * 0.4, w=ss(f0 + 7, land, f))
+    for s in ('l', 'r'):
+        PO.curl(per, s, 0.05, 0.0, frame=f0 + 6); PO.curl(per, s, 0.15, 0.1, frame=land); PO.curl(per, s, 0.15, 0.1, frame=f0 + 60)
+    PO.key(per, ['Head', 'neck_01'], f0)
+    PO.setr(per, 'Head', x=-14, frame=f0 + 8); PO.setr(per, 'Head', x=8, frame=land + 1); PO.setr(per, 'Head', x=0, frame=land + 6)
+    for k, f in enumerate(range(land + 24, land + 40, 5)):
+        PO.setr(per, 'Head', y=(8 if k % 2 == 0 else -8), frame=f)
+    PO.setr(per, 'Head', y=0, frame=land + 44)
+    expr(per, f0, 'soft'); expr(per, f0 + 3, 'surprised'); expr(per, land + 2, eyes='surprised', mouth='flat')
+    expr(per, land + 18, 'laugh_closed'); expr(per, land + 40, 'grin')
+
+
+MOTIONS['H'] = ['phone_call', 'eat_spoon', 'read_book', 'type_laptop', 'brush_teeth', 'stir_pot', 'carry_box',
+                'throw_catch', 'dance', 'cheer', 'facepalm', 'think_scratch', 'sneak', 'slip_fall']
