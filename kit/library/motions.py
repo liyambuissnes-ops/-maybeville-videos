@@ -742,7 +742,7 @@ def _arms_to(per, f, fn, curl=None):
 
 def jump(per, f0, height=0.22):
     """happy kid jump (photo-moment style): dip with arms swung back, spring up with arms thrown up in a V,
-    knees tuck at the top, land soft into a bend, bounce back to standing (~34 frames)"""
+    knees tuck at the top, land soft into a bend, bounce back to standing (~38 frames)"""
     base = per.arm.location.copy()
     bones = LEG_BONES + SPINE + ARM_BONES
     rest(per, f0, bones); _root_key(per, f0, loc=base)
@@ -750,7 +750,7 @@ def jump(per, f0, height=0.22):
     _crouch(per, c, base, 50, 92)
     PO.setr(per, 'spine_01', x=22, frame=c); PO.setr(per, 'spine_02', x=8, frame=c); PO.setr(per, 'Head', x=-10, frame=c)
     _arms_to(per, c, lambda sh, up, fw, sd, al: (sh - up * al * 0.72 - fw * al * 0.55 + sd * 0.06, sh + sd * 0.25 - fw * 0.1), 0.4)
-    t = c + 6                                                          # take-off: legs straight, toes pointed
+    t = c + 8                                                          # take-off: legs straight, toes pointed (8 f: arms sweep, no whip)
     _crouch(per, t, base, 4, 6, foot=30, lift=0.06)
     PO.setr(per, 'spine_01', x=2, frame=t); PO.setr(per, 'spine_02', x=-4, frame=t)
     _arms_to(per, t, lambda sh, up, fw, sd, al: (sh + up * al * 0.55 + fw * al * 0.55 + sd * al * 0.15, sh + sd * 0.4 - up * 0.1), 0.1)
@@ -761,7 +761,7 @@ def jump(per, f0, height=0.22):
     dn = top + 4                                                       # coming down: legs reach for the floor
     _crouch(per, dn, base, 12, 20, foot=10, lift=0.05)
     _arms_to(per, dn, lambda sh, up, fw, sd, al: (sh + up * al * 0.3 + sd * al * 0.6 + fw * al * 0.2, sh + sd * 0.5 - up * 0.2), 0.1)
-    ld = dn + 3                                                        # land soft
+    ld = dn + 5                                                        # land soft (5 f: arms come down smoothly)
     _crouch(per, ld, base, 46, 84)
     PO.setr(per, 'spine_01', x=18, frame=ld); PO.setr(per, 'spine_02', x=6, frame=ld); PO.setr(per, 'Head', x=-6, frame=ld)
     _arms_to(per, ld, lambda sh, up, fw, sd, al: (sh - up * al * 0.4 + fw * al * 0.55 + sd * al * 0.3, sh + sd * 0.4 - up * 0.3), 0.3)

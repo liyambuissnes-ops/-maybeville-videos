@@ -215,7 +215,7 @@ elif CLIP == 'piggy':
     d = dad((0, 0.3, 0)); k = kid((0, 0.8, 0)); MO.idle(d, 1, NF, head=False); MO.piggyback(d, k, 1, NF)
     cam = ((1.5, -1.2, 1.35), (0, 0.4, 1.1), 32)
 elif CLIP == 'swing':
-    d = dad((0, 0.3, 0)); k = kid((0, 0.0, 0), yaw=180); MO.swing_round(d, k, 1, turns=1.25, spin=32)
+    NF = 84; d = dad((0, 0.3, 0)); k = kid((0, 0.0, 0), yaw=180); MO.swing_round(d, k, 1, turns=1.25, spin=44)   # slower spin: feet don't whip; room for the set-down
     cam = ((0.2, -2.6, 1.3), (0, 0.2, 1.0), 30)
 
 if not os.environ.get('NOFEET'):
