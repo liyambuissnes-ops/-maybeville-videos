@@ -1,0 +1,50 @@
+living | ours (reading nook, rust sofa, built-in shelves); warm light matches; strong
+living_tv | den with TV + console, pouf, floor cushions; good, a bit of empty floor
+kitchen_night | pendant pool + blue window + under-cabinet glow; strong match
+kitchen_day | sunny farmhouse breakfast; good, sun patch subtle
+dining_birthday | yellow walls, gingham, cake, bunting; strong
+hallway | teal front door, runner, height marks; good
+stairs | stair + landing + window; ok, under-stair side plain
+entry | real coats, cubby bench, backpacks; ok, tile floor a bit plain
+nursery | crib + mobile, rocker, border, letters; good
+boy_bedroom | ok, bed fills the foreground
+girl_bedroom | string lights, vanity, dollhouse; good
+bunk_room | star wallpaper + glow stars; ok, bunk close to camera
+teen_bedroom | desk lamp + laptop + cork board pool; ok after fix
+parents_bedroom | lamp pools both sides; good
+grandma_bedroom | rose wallpaper, quilt, rocker; good
+kid_night | moon lamp is the main light; good
+bathroom | mint tiles, clawfoot tub, striped curtain; good
+laundry | washer/dryer, ironing board, rack; good
+office | desk under window, bookcases; good
+attic | rafters, round window, boxes, rocking horse; strong
+basement | panelled playroom; ok, ceiling bright
+garage | pegboard + bench + shelves; ok, plainer than the garage reel
+empty_bedroom | ghost frames, boxes, mattress; good mood
+grandma_kitchen | mint cabinets, doily table, copper pots; strong
+grandma_living | console TV, hutch, wingback; ok, wingback wings look stuck on
+grandpa_shed | plank shed, tools on nails, jars; ok
+porch | ok; outdoor sets are flatter than interiors (grass/sky/trees simple)
+backyard | tire swing, picnic, clothesline; ok (outdoor flatness)
+backyard_snow | snowman, sled, feeder; ok
+driveway | car, hoop, chalk; ok
+street | three houses, curb, trees; ok
+park | swings, slide, benches; ok
+bus_stop | weak: bus reads only from the front, shelter small
+halloween_porch | lit pumpkins, orange lights, bats; good
+christmas_living | fire + tree + stockings; good
+car_back | weak: roof liner fills the top, cabin simple
+car_front | weak/ok: road lamps through the windshield read, cabin simple
+supermarket | stocked aisle + freezers; ok, still a bit bright
+checkout | ok
+diner | teal booths, neon, counter stools; strong
+fast_food | menu boards, registers, queue rope; good
+doctor | exam table, eye chart; good
+hospital | bed, IV, monitor, balloons; good
+classroom | desks, chalkboard, art line; good
+school_hall | lockers both sides, exit sign; good
+cafeteria | trays, serving line, mural; good, bright
+kindergarten | carpet squares, small tables, cubbies; good
+ice_cream | tubs case, neon cone; ok
+fair | ferris wheel, stalls, string lights at golden hour; strong
+station | carriage, canopy, clock; ok

@@ -210,7 +210,7 @@ def apply(preset, L):
             out.append(_window_sun(L, 6, 0.8, (1.0, 0.75, 0.6), angle=6))
         out.append(_fill(L, 14 * k, (0.8, 0.82, 0.95)))
     elif preset == 'store':
-        _world('#e8dfd0', 0.25)
+        _world('#e8dfd0', 0.15)
         c = Vector(L['c']); w, d, h = L['size']
         for i in range(L.get('panels', 3)):
             y = c.y - d * 0.3 + i * d * 0.3
