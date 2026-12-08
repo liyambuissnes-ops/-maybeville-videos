@@ -1,0 +1,30 @@
+# Rooms v2 library — handoff (Dec 8, 2026)
+
+## Done
+- All 50 rooms built in `kit/library/rooms_v2/` (our own layouts; tinyplanetlab **style + light only**, per Liyams).
+- Rooms only, no people (Liyams, Dec 8). `PEOPLE=1` env adds two kit characters for scale.
+- 101 room variants (each room = default preset + at least one more).
+- Light presets: `light_presets.py` (day_warm, golden, night_lamp, dawn, store, garage, outdoor_sun, outdoor_golden, outdoor_night, snow).
+  Per-preset exposure: -0.35 standard, night -1.15, dawn -0.8, outdoor night -0.9.
+- Room kit: `rk.py` (walls with real holes, windows with painted views, doors, wall decor, props, outdoor helpers).
+- Builders: `rooms_home.py` 1-8, `rooms_bed.py` 9-16, `rooms_other.py` 17-23, `rooms_grand.py` 24-26, `rooms_out.py` 27-35,
+  `rooms_places.py` 36-50. Registry `registry.py`. Notes per room `notes.txt`.
+- Reference frames: `rooms_v2/refs/` (74 reel frames, on disk only, gitignored).
+- Commits (local only, not pushed): ec60407, 1c75932, c9ceaae, b78c4b0, b19406f (+ final one with INDEX).
+
+## Commands
+```
+sh kit/library/rooms_v2/run.sh living:day kitchen_night:night        # render, log -> logs/times.txt
+sh kit/library/rooms_v2/run.sh $(cat kit/library/rooms_v2/logs/all_variants.txt)   # all 101 (~20 min)
+blender -b --factory-startup -P kit/library/rooms_v2/tools/group_sheet.py -- all     # sheets/<group>.jpg
+blender -b --factory-startup -P kit/library/rooms_v2/tools/make_index.py             # INDEX.md
+sh kit/library/rooms_v2/cmp.sh stills/<still>.png <ref_stem> [ref_stem]             # side by side -> logs/cmp.jpg
+```
+Render time: 8-14 s per still (RX 5500 XT, HIP, 56 samples + OIDN, 540x960).
+
+## Left / weakest (next step)
+1. Outdoor sets (27-33) look flatter than the rooms: simple grass, sky and blob trees. Next: grass texture with blades/stripes,
+   cloud cards in the sky, layered tree crowns.
+2. Car interiors (36, 37): the roof liner fills the top of the frame. Next: lower the roof in shot (lens 26 + camera pitch down) or add sun visors.
+3. Bus stop (33): the bus reads only from the front. Next: put the bus side-on along the curb.
+4. Garage (22) is plainer than the garage reel; grandma's wingback "wings" look stuck on.
