@@ -95,6 +95,13 @@ def view_image(kind='garden', night=False, W=256, H=256, seed=0):
             for k in range(0, W, 10):
                 img[int(H * (gy + 0.02)):int(H * (gy + 0.12)), k:k + 6] = fc
             img[int(H * (gy + 0.05)):int(H * (gy + 0.065)), :] = fc
+    if kind == 'interior':
+        img[:] = _rgb('#e8c48e') if not night else _rgb('#ffcf86')
+        img[:, :int(W * 0.22)] = _rgb('#c4532f') * (0.8 if not night else 1.0)
+        img[:, int(W * 0.78):] = _rgb('#c4532f') * (0.8 if not night else 1.0)
+        img[int(H * 0.55):int(H * 0.6), int(W * 0.3):int(W * 0.7)] = _rgb('#8a5530')
+        img[int(H * 0.25):int(H * 0.45), int(W * 0.42):int(W * 0.58)] = _rgb('#fff1c8') if night else _rgb('#f2e2c0')
+        return np.clip(img, 0, 1)
     if night:
         for _ in range(18):
             sx, sy = rnd.integers(0, W), rnd.integers(0, int(H * 0.4))
@@ -160,7 +167,7 @@ def wall_with_holes(parent, name, length, height, holes, mat, thick=0.1, u0=None
 
 class Room:
     def __init__(self, name, W=4.4, D=4.2, H=2.7, WY=1.5, wall=None, floor=None, ceiling='#e9dcc2',
-                 walls=('back', 'left', 'right'), wall_mats=None, ceiling_on=True):
+                 walls=('back', 'left', 'right'), wall_mats=None, ceiling_on=True, floor_on=True):
         self.name, self.W, self.D, self.H, self.WY = name, W, D, H, WY
         self.R = G.root(name)
         self.x0, self.x1 = -W / 2, W / 2
@@ -178,6 +185,7 @@ class Room:
         for f in self.F.values():
             f.parent = self.R
         self.ceiling_on = ceiling_on
+        self.floor_on = floor_on
         self.lamps = []
         self.window_info = None
         self._built = False
@@ -210,7 +218,8 @@ class Room:
             ext = 0.12
             mat = self.wall_mats.get(wname, self.wall_mat)
             wall_with_holes(self.F[wname], 'wall_' + wname, (b - a) + 2 * ext, self.H + 0.05, self.holes[wname], mat, u0=a - ext)
-        G.box(self.R, 'floor', (self.W + 0.6, self.D + 3.0, 0.04), self.floor_mat, (0, self.WY - self.D / 2 - 1.0, -0.02))
+        if self.floor_on:
+            G.box(self.R, 'floor', (self.W + 0.6, self.D + 3.0, 0.04), self.floor_mat, (0, self.WY - self.D / 2 - 1.0, -0.02))
         if self.ceiling_on:
             G.box(self.R, 'ceiling', (self.W + 0.6, self.D + 3.0, 0.06), m(self.ceiling, 0.95), (0, self.WY - self.D / 2 - 1.0, self.H + 0.03))
         return self
@@ -1194,3 +1203,165 @@ def paint_can(name, loc, coll=None, col='#2f6b9a', r=0.085, h=0.19):
     G.cyl(R, 'label', r + 0.002, h * 0.55, m(col, 0.7), (0, 0, h * 0.2), seg=16, cap=False)
     G.torus(R, 'handle', r * 0.9, 0.003, MT.metal('#9a9ea2'), (0, 0, h), rot=(math.radians(90), 0, 0), seg=16, rseg=4, arc=math.pi)
     return R
+
+
+# ------------------------------------------------------------------ outdoor
+def bush(name, loc, r=0.45, col='#4f7a3a', coll=None, flowers=None, seed=0):
+    R = G.root(name, loc, 0, coll); rnd = random.Random(seed)
+    for k in range(4):
+        G.ball(R, 'bush', r * rnd.uniform(0.6, 0.85), MT.matte(col, 0.85, 0.1), (rnd.uniform(-r * 0.5, r * 0.5), rnd.uniform(-r * 0.3, r * 0.3), r * rnd.uniform(0.45, 0.8)), seg=12, rings=8)
+    for k in range(int(flowers and 8 or 0)):
+        a = rnd.uniform(0, 6.28)
+        G.ball(R, 'flower', 0.035, m(flowers[k % len(flowers)], 0.7), (math.cos(a) * r * 0.7, math.sin(a) * r * 0.5 - r * 0.2, r * rnd.uniform(0.6, 1.1)), seg=8, rings=6)
+    return R
+
+
+def ground(mat, cx=0.0, cy=0.0, w=30.0, d=30.0):
+    return G.box(None, 'ground', (w, d, 0.04), mat, (cx, cy, -0.02))
+
+
+def house_front(name, x0, x1, y, h=3.0, siding_col='#e6d2a8', trim=TRIM, windows=(), door=None, door_col='#2f6b6b', night=False,
+                roof_col='#7a3a2a', found=0.45, eave=True, shutters='#2f4f55', boxes=True, view_kind='interior', extra_holes=()):
+    """flat house front facing -Y at y (built as a Room back wall so windows/doors cut real holes).
+    windows = [(u, z, w, h)], door = u (front door at the foundation height)."""
+    r = Room(name, W=x1 - x0, D=0.5, H=h, WY=y, wall=P2.siding(siding_col), floor=None, walls=('back',), ceiling_on=False, floor_on=False)
+    r.R.location.x = (x0 + x1) / 2
+    for (u, z, ww, hh) in windows:
+        r.holes['back'].append((u, ww, z - hh / 2, z + hh / 2))
+        F = r.F['back']; tm = m(trim, 0.6)
+        pl = G.plane(F, 'view', ww, hh, view_mat(view_kind, night, 1, strength=0.35 if not night else 2.2), (u, 0.06, z))
+        for sx in (-1, 1):
+            G.box(F, 'casing', (0.09, 0.05, hh + 0.12), tm, (u + sx * (ww / 2 + 0.045), -0.025, z), bevel=0.005)
+            if shutters:
+                G.box(F, 'shutter', (ww * 0.45, 0.035, hh + 0.05), MT.stripes(shutters, TX._darker(shutters, 0.8), freq=30.0, axis='Z', name='shutter_' + shutters.lstrip('#')),
+                      (u + sx * (ww / 2 + 0.09 + ww * 0.225), -0.02, z), bevel=0.004)
+        G.box(F, 'head', (ww + 0.26, 0.06, 0.1), tm, (u, -0.03, z + hh / 2 + 0.07), bevel=0.006)
+        G.box(F, 'sill', (ww + 0.24, 0.12, 0.05), tm, (u, -0.05, z - hh / 2 - 0.025), bevel=0.006)
+        G.box(F, 'muntin', (0.03, 0.03, hh), tm, (u, 0.03, z)); G.box(F, 'muntin_h', (ww, 0.03, 0.03), tm, (u, 0.03, z))
+        if boxes:
+            G.box(F, 'flower_box', (ww + 0.1, 0.18, 0.16), wood('#8a5530', 2), (u, -0.12, z - hh / 2 - 0.13), bevel=0.006)
+            for k in range(6):
+                G.ball(F, 'box_flower', 0.05, m(('#e9573f', '#f6c453', '#f2b6c4')[k % 3], 0.7), (u - ww / 2 + 0.08 + k * (ww - 0.06) / 5, -0.12, z - hh / 2 - 0.03), seg=8, rings=6)
+                G.ball(F, 'box_leaf', 0.06, m('#4f7a3a', 0.8), (u - ww / 2 + 0.12 + k * (ww - 0.06) / 5, -0.1, z - hh / 2 - 0.06), seg=8, rings=6)
+    if door is not None:
+        r.holes['back'].append((door, 0.95, found - 0.02, found + 2.1))
+    r.holes['back'].extend(extra_holes)
+    r.build()
+    F = r.F['back']
+    a, b = r.span('back')
+    G.box(F, 'foundation', (b - a + 0.24, 0.08, found), m('#8a8076', 0.9), ((a + b) / 2, -0.04, found / 2))
+    for u_ in (a - 0.02, b + 0.02):
+        G.box(F, 'corner_board', (0.12, 0.06, h - found), m(trim, 0.6), (u_, -0.03, found + (h - found) / 2), bevel=0.004)
+    if eave:
+        G.box(F, 'fascia', (b - a + 0.6, 0.5, 0.16), m(trim, 0.6), ((a + b) / 2, -0.2, h + 0.05), bevel=0.006)
+        G.box(F, 'gutter', (b - a + 0.6, 0.1, 0.08), MT.metal('#b9bcc0', 0.5), ((a + b) / 2, -0.46, h + 0.06), bevel=0.01)
+        G.box(F, 'roof', (b - a + 0.6, 3.0, 0.08), MT.stripes(roof_col, TX._darker(roof_col, 0.82), freq=7.0, axis='Z', name='shingle_' + roof_col.lstrip('#')),
+              ((a + b) / 2, 1.2, h + 0.9), rot=(math.radians(-35), 0, 0))
+    if door is not None:
+        D = P2.front_door2(F, door, 0.0, colour=door_col, w=0.95, h=2.1, glass=True, inside_light=night)
+        D.location.z += found
+        for o in [o for o in bpy.data.objects if o.parent == F and o.name.startswith(('casing', 'pediment', 'threshold')) and abs(o.location.x - door) < 0.7]:
+            o.location.z += found
+    return r
+
+
+def lawn(snow=False):
+    if snow:
+        return MT.matte('#eef0f2', 0.9, 0.04)
+    return MT.matte('#6f8c3c', 0.95, 0.16)
+
+
+def path_slabs(x, y0, y1, w=0.9, mat=None):
+    mat = mat or P2.concrete('#c9c2b4')
+    n = int((y1 - y0) / 0.62)
+    for i in range(n):
+        G.box(None, 'path_slab', (w, 0.58, 0.04), mat, (x, y0 + 0.31 + i * 0.62, 0.02), bevel=0.006)
+
+
+def picnic_table(name, loc, rot=0, coll=None, col='#9a6a3e'):
+    R = G.root(name, loc, rot, coll); wm = wood(col, 2)
+    for k in range(4):
+        G.box(R, 'top_board', (1.6, 0.17, 0.04), wm, (0, -0.27 + k * 0.18, 0.75), bevel=0.004)
+    for s in (-1, 1):
+        G.box(R, 'seat', (1.6, 0.25, 0.04), wm, (0, s * 0.62, 0.45), bevel=0.004)
+        for sx in (-0.6, 0.6):
+            G.box(R, 'leg', (0.05, 0.07, 0.95), wm, (sx, s * 0.25, 0.4), rot=(math.radians(s * 32), 0, 0))
+    return R
+
+
+def swing_set(name, loc, rot=0, coll=None, col='#c4322a', seats=2):
+    R = G.root(name, loc, rot, coll); fm = m(col, 0.55)
+    W = 2.6
+    G.rod(R, (-W / 2, 0, 2.2), (W / 2, 0, 2.2), 0.045, fm, 'beam', seg=12)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            G.rod(R, (sx * W / 2, 0, 2.2), (sx * (W / 2 + 0.15), sy * 0.8, 0.0), 0.04, fm, 'a_leg', seg=10)
+    for k in range(seats):
+        x = -W / 4 + k * W / 2
+        for dx in (-0.2, 0.2):
+            G.rod(R, (x + dx, 0, 2.18), (x + dx, 0, 0.5), 0.006, MT.metal('#9a9ea2'), 'chain', seg=5)
+        G.box(R, 'swing_seat', (0.48, 0.2, 0.03), m('#2b2522', 0.7), (x, 0, 0.49), bevel=0.01)
+    return R
+
+
+def slide(name, loc, rot=0, coll=None, col='#2f6b9a', chute='#e9c46a'):
+    R = G.root(name, loc, rot, coll); fm = m(col, 0.55)
+    for sx in (-0.3, 0.3):
+        for sy in (0.0, 0.6):
+            G.box(R, 'tower_post', (0.08, 0.08, 1.6), fm, (sx, sy, 0.8), bevel=0.006)
+    G.box(R, 'platform', (0.7, 0.7, 0.06), wood('#8a5530'), (0, 0.3, 1.25), bevel=0.006)
+    G.box(R, 'roof', (0.8, 0.8, 0.05), m('#c4322a', 0.6), (0, 0.3, 1.9), bevel=0.01)
+    for k in range(5):
+        G.box(R, 'ladder_rung', (0.5, 0.04, 0.03), fm, (0, 0.9 + k * 0.05, 0.25 * (k + 1)))
+    ang = math.atan2(1.25, 1.9)
+    G.box(R, 'chute', (0.5, 2.25, 0.04), m(chute, 0.5), (0, -0.95, 0.63), rot=(-ang, 0, 0), bevel=0.01)
+    for sx in (-1, 1):
+        G.box(R, 'chute_side', (0.04, 2.25, 0.12), m(chute, 0.5), (sx * 0.26, -0.95, 0.69), rot=(-ang, 0, 0), bevel=0.01)
+    return R
+
+
+def park_bench(name, loc, rot=0, coll=None, col='#3f6b45'):
+    R = G.root(name, loc, rot, coll)
+    for k in range(3):
+        G.box(R, 'slat', (1.5, 0.11, 0.035), wood('#9a6a3e', k), (0, -0.12 + k * 0.13, 0.45), bevel=0.004)
+    for k in range(2):
+        G.box(R, 'back_slat', (1.5, 0.035, 0.1), wood('#9a6a3e', k + 4), (0, 0.24, 0.62 + k * 0.15), rot=(math.radians(-12), 0, 0), bevel=0.004)
+    for sx in (-0.65, 0.65):
+        G.box(R, 'iron_leg', (0.05, 0.45, 0.45), m(col, 0.5), (sx, 0.04, 0.22), bevel=0.01)
+        G.box(R, 'iron_back', (0.05, 0.05, 0.45), m(col, 0.5), (sx, 0.25, 0.68), rot=(math.radians(-12), 0, 0))
+    return R
+
+
+def snowman(name, loc, coll=None):
+    R = G.root(name, loc, 0, coll); s = m('#f4f6f8', 0.9)
+    for (r, z) in ((0.32, 0.3), (0.24, 0.78), (0.17, 1.13)):
+        G.ball(R, 'snow', r, s, (0, 0, z), seg=16, rings=10)
+    G.cyl(R, 'carrot', 0.03, 0.14, m('#e9732a'), (0, -0.16, 1.14), rot=(math.radians(90), 0, 0), r2=0.004, seg=8)
+    for sx in (-0.06, 0.06):
+        G.ball(R, 'coal', 0.02, m('#2b2522'), (sx, -0.15, 1.2), seg=6, rings=4)
+    G.torus(R, 'scarf', 0.17, 0.04, m('#c4322a'), (0, 0, 0.98), seg=16, rseg=6)
+    G.cyl(R, 'hat', 0.12, 0.2, m('#2b2522'), (0, 0, 1.27), seg=14); G.cyl(R, 'brim', 0.18, 0.02, m('#2b2522'), (0, 0, 1.27), seg=14)
+    for sx in (-1, 1):
+        G.rod(R, (sx * 0.2, 0, 0.82), (sx * 0.5, 0, 1.0), 0.015, wood('#5a361e'), 'stick_arm', seg=6)
+    return R
+
+
+def sled(name, loc, rot=0, coll=None, col='#c4322a'):
+    R = G.root(name, loc, rot, coll)
+    for k in range(4):
+        G.box(R, 'sled_slat', (0.09, 0.9, 0.02), wood('#b98552', k), (-0.15 + k * 0.1, 0, 0.14), bevel=0.004)
+    for sx in (-0.2, 0.2):
+        G.tube(R, [(sx, -0.45, 0.08), (sx, 0.4, 0.04), (sx, 0.55, 0.15)], 0.012, m(col, 0.5), 'runner')
+    return R
+
+
+def hydrant(name, loc, coll=None):
+    R = G.root(name, loc, 0, coll); hm = m('#c4322a', 0.5)
+    G.cyl(R, 'h_body', 0.1, 0.55, hm, (0, 0, 0), seg=14); G.ball(R, 'h_top', 0.1, hm, (0, 0, 0.55), scale=(1, 1, 0.7), seg=14, rings=8)
+    for sx in (-1, 1):
+        G.cyl(R, 'h_nozzle', 0.04, 0.08, hm, (sx * 0.12, 0, 0.4), rot=(0, math.radians(90), 0), seg=10)
+    return R
+
+
+def mailbox(name, loc, rot=0, coll=None, col='#2f4f6f'):
+    return P2.mailbox2(name, loc, rot, coll, colour=col)
