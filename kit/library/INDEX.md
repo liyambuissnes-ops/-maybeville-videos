@@ -42,6 +42,17 @@ fair props (props2): fair_stall2(colour, sign, lit), ferris2(r, lit), balloon2(c
 (shared setup: `checks/scene_common.py`)
 - **Anchors (Dec 9):** `registry.build(key, variant)` -> (info, variant, spec) with `spec['anchors']` (named spots: seat_N, bed_N, step_N, floor_N, stand_N, front_N, table, top_N, door_N, window_N, pair_a/b, trio_a/b/c, centre, cam). All 50 rooms listed in `rooms_v2/ANCHORS.md` (rebuild: `anchors.py -- all`, one room: `anchors.py -- <room>`). Hand fixes: `anchors.FIX`. Stories use them as `'#seat_1'` (see `kit/stories/README.md`).
 
+## Screens + photos — `screens.py` (Dec 9, step 1 of the handling pack)
+- `screen(kind, device=, **content)` -> cached PNG (rendered once in its own Blender, flat, readable at 540x960). kinds: chat (name, msgs=[dict(me, text, emoji='heart'|'smile', time)], typing, read, day, draft, avatar), call (mode incoming|active|missed, timer, list=[(name, n, time)]), video_call (who, me, timer), lock (time, date, notes=[dict(app, title, text, col, icon)]), voicemail (list, new, playing), photos (images=[...], mode grid|one), home (badge), tv (show cartoon|game|news, headline), laptop (page doc|email). Invented apps only.
+- `portrait(person or [people], expr, bg, size, framing)` -> PNG of kit characters (cast-style dicts); used inside screens (avatar=, who=, images=) and in `framed_photo(...)` (wall / stand=True) + `polaroid(...)` (fridge, magnet)
+- `screen_on(device_root, kind, f=, **content)` / `put_screen(...)`: shows it on any prop with a `screen` part (props.phone, props.tv, props3.laptop); `scroll=(fa, fb)` scrolls a long chat; several per device switch at `f`
+- cache: `kit/library/cache/` (safe to delete; bump `SCREEN_V` when a layout changes)
+
+## Handling moves — `handling.py` (story beats look here first, then motions.py)
+- grip core: `grab(per, side, obj, f, style)`, `release(obj, f)` (object STAYS where it was let go), `place(...)` (eat_drink steering), a new move cuts the old move's later keys on that arm
+- phone: `hold_phone(per, f0, phone)`, `phone_scroll(per, f0, f1, phone, flick=11)` (thumb flicks, head bends), `phone_type(per, f0, f1, phone)` (two thumbs, other hand on the far edge), `phone_photo(per, f0, phone, at='^kid')` (landscape, both hands, shutter tap), `show_phone(per, other, f0, phone)` (screen turned to their eyes, they look), `phone_drop_to_lap(per, f0, phone, face_down=True)` (seated, lets go, arm back to the lap), `phone_call(per, f0, phone, talk_frames)` (replaces motions.phone_call: no pops, top at the ear)
+- camera: `dict(f=, insert='phone')` = full-frame close-up of the screen in the hand (camera up = phone top)
+
 ## Pipeline — `kit/story_run.py`, `tools/make_video.ps1`, `tools/join_shots.ps1`
 - one story = one shot; `camera=dict(shots=[...])` = cuts inside a story, `on='mom', size='close|medium|two'` = auto framing
 - `join_shots.ps1 -Video <name> [-Render]`: several story folders -> one 1080x1920 MP4 (captions/label over the whole video, one sound.wav)

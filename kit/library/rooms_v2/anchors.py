@@ -243,20 +243,20 @@ def collect(spec):
                 (o + v * 0.4, to_c)]
 
     va = Vector(((cam_aim - cam_loc).x, (cam_aim - cam_loc).y, 0)).normalized()
-    half = math.degrees(math.atan(10.1 / spec['cam'][2])) - 5          # portrait frame: half the horizontal view, minus a margin
+    half = math.degrees(math.atan(10.1 / spec['cam'][2])) - 1.5        # portrait frame: half the horizontal view, small margin
     c2 = Vector((cam_loc.x, cam_loc.y, 0))
 
     def in_view(p):
         d = Vector((p.x, p.y, 0)) - c2
         return d.length > 1.2 and math.degrees(d.normalized().angle(va)) < half
 
-    cands = sorted(((c - v * b + perp * s) for b in [i * 0.15 for i in range(21)] for s in [i * 0.2 for i in range(-6, 7)]),
+    cands = sorted(((c - v * b + perp * s) for b in [i * 0.15 for i in range(21)] for s in [i * 0.2 for i in range(-8, 9)]),
                    key=lambda o: (o - c).length)
     for n, names in ((2, ('pair_a', 'pair_b')), (3, ('trio_a', 'trio_b', 'trio_c'))):
         ok = None
         for o in cands:
             pts = formation(o, n)
-            if not all(in_view(p) for p, _ in pts) or any(blocked(p, 0.24) for p, _ in pts):
+            if not all(in_view(p) for p, _ in pts) or any(blocked(p, 0.21) for p, _ in pts):
                 continue
             zs = [floor_z(p) for p, _ in pts]
             if max(zs) - min(zs) < 0.05:                   # everyone on the same floor level

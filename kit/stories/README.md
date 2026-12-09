@@ -44,6 +44,9 @@ count over the WHOLE video; shot text is ignored) + `sound.wav` in the same fold
 | `beats` | `dict(f=frame, who='mom' or ['dad','kid'], do=<move>, **args)`, see below |
 | `camera` | `start`, `end` (eased move; omit end = still), `aim`, `aim_end`, `lens`, `lens_end`, `fstop`, `focus`, `push` (m dolly-in); aim/focus can be `'^mom'` (her head) or `'#table'`; omit all = the room's camera |
 | `camera=dict(shots=[...])` | hard CUTS inside one story: `shots=[dict(f=1), dict(f=49, on='mom', size='close'), dict(f=80, start=..., aim=...)]`; each shot takes the keys above from its own `f` to the next shot; `on='mom'` or `on=['mom','kid']` + `size=close / medium / two` = automatic framing (3/4 to the face, nothing in the way); `dict(f=1)` = the room camera |
+| `screens` | `[dict(on='phone', kind='chat', f=1, name='Mom', msgs=[dict(me=False, text='are you up?'), dict(me=True, text='yes', emoji='heart')], read='Read 11:42 PM', scroll=(1, 60))]`; kinds + keys in INDEX.md (screens.py). A cast id as a value (`who='mom'`, `avatar='dad'`, `images=['kid', ['dad','kid']]`) = a real portrait of that character. Several entries on one device switch at `f` |
+| insert shot | `camera=dict(shots=[dict(f=1, on='mom', size='medium'), dict(f=40, insert='phone')])`: full-frame phone screen in her hand, words readable |
+| photos in the set | `props=[dict(fn='SC.polaroid', at=..., person=KID), dict(fn='SC.framed_photo', at=..., person=[DAD, KID], stand=True)]` (person = a cast-style dict) |
 | `light` | `preset` (else the room variant's), `lamps=[(x,y,z)]` bulbs to boost, `exposure`, `view_k` (brighten window views, 4.0 at night) |
 | `text` | finish_clip spec: `captions=[dict(text, start, end, gold)]`, `label=dict(title, counts, sub)`, `brand` |
 | `feet_on_floor`, `secondary` | safety + follow-through passes, both on by default |
@@ -63,6 +66,12 @@ count over the WHOLE video; shot text is ignored) + `sound.wav` in the same fold
   - `cast=[dict(id='dad', ..., at='#seat_1'), dict(id='mom', ..., at='#pair_a')]`
   - `dict(f=-6, who='dad', do='sit_chair', seat_world='#seat_1', dur=2)`
   - `dict(f=12, who='mom', do='turn_to', face='^dad', dur=24)`, `props=[dict(fn='P.mug', name='mug', at='#table+0.1,0,0')]`
+- Phone (handling.py; the phone is `props=[dict(fn='P.phone', name='phone', at=...)]`, any spot: it is in the hand from the first move):
+  - `dict(f=-24, who='mom', do='phone_scroll', until=200, phone='@phone')` (negative f = already looking at it on frame 1)
+  - `dict(f=10, who='teen', do='phone_type', until=90, phone='@phone')`, `dict(f=4, who='mom', do='phone_photo', phone='@phone', at='^kid')`
+  - `dict(f=30, who=['boy','dad'], do='show_phone', phone='@phone')`, `dict(f=60, who='mom', do='phone_drop_to_lap', phone='@phone')`
+  - `dict(f=1, who='dad', do='phone_call', phone='@phone', talk_frames=60)`; `dict(f=-10, who='mom', do='hold_phone', phone='@phone')` = just in the hand
+  - a later phone move on the same arm takes over (the earlier one is cut); sit/stand beats must come BEFORE the phone beat
 
 ### Hooks (only when the kit has no move for it)
 ```python

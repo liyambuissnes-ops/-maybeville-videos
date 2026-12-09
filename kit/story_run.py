@@ -25,6 +25,7 @@ OUT = os.path.abspath(a[1]) if len(a) > 1 else os.path.join(SDIR, 'frames')
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 import render_util as RU, people as PP, pose as PO, mats as MT, geo as G, motions as MO, props as P, props2 as P2, props3 as P3
+import handling as HA, screens as SC
 import light_presets as LP, registry as REG, rk
 from palette import CLOTH, HAIR, SKIN, SHOE
 
@@ -38,7 +39,7 @@ F0 = int(a[2]) if len(a) > 2 else 1
 F1 = int(a[3]) if len(a) > 3 else NF
 LP.render_setup(samples=int(os.environ.get('SAMPLES', S.get('samples', 16))))
 sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, NF
-MODS = dict(P=P, P2=P2, P3=P3, props=P, props2=P2, props3=P3, rk=rk, G=G)
+MODS = dict(P=P, P2=P2, P3=P3, props=P, props2=P2, props3=P3, rk=rk, G=G, SC=SC, screens=SC)
 
 
 def V(x):
@@ -117,6 +118,23 @@ def _col(table, v, default):
     return table.get(v, v) if v else default
 
 
+# ================================================================ screens: dict(on='phone', kind='chat', f=1, **content); 'mom' in content = her portrait
+_CSPEC = {c['id']: {k: v for k, v in c.items() if k not in ('id', 'at', 'yaw')} for c in S.get('cast', ())}
+
+
+def _cs(v):
+    if isinstance(v, str) and v in _CSPEC:
+        return _CSPEC[v]
+    if isinstance(v, list):
+        return [_cs(x) for x in v]
+    return v
+
+
+for s_ in S.get('screens', ()):
+    s_ = {k: _cs(v) for k, v in dict(s_).items()}
+    dev_ = objs.get(s_['on']) or bpy.data.objects[s_['on']]; s_.pop('on')
+    SC.screen_on(dev_, s_.pop('kind'), f=s_.pop('f', None), **s_)
+
 cast = {}
 for c in S.get('cast', ()):
     c = dict(c); pid = c.pop('id')
@@ -180,7 +198,7 @@ for b in beats:
     elif do == 'blinks':
         MO.blinks(people[0], f, kw.get('f1', NF), kw.get('seed', 0)); blinked.add(people[0].name)
     else:                                                # people fill the first params, the beat frame goes to f0 / f
-        fn = getattr(MO, do)
+        fn = getattr(HA, do, None) or getattr(MO, do)       # handling pack moves first, then motions.py
         prm = inspect.signature(fn).parameters
         if 'face' in kw and 'face' not in prm:           # face='^boy' / '#door_1' -> the yaw that faces it from here
             t_ = kw.pop('face'); t_ = head_of(t_) if hasattr(t_, 'arm') else Vector(t_)
@@ -271,6 +289,15 @@ def frame_on(who, size, f):
         if fw.length > 1e-4:                             # half-way between the room camera side and the face: a 3/4 view
             fw.normalize()
             d = (d + fw).normalized() if (d + fw).length > 0.3 else fw
+    else:                                                # a group: face them (their average facing), and look across
+        fws = [cast[w].arm.matrix_world.to_3x3() @ Vector((0, -1, 0)) for w in ids]   # the line between them so
+        fa_ = sum(fws, Vector()); fa_.z = 0                                          # nobody hides behind anybody
+        side_ = heads[-1] - heads[0]; side_.z = 0
+        want = (d + fa_.normalized()) if fa_.length > 0.6 * len(ids) else d
+        if side_.length > 1e-3:
+            perp_ = Vector((-side_.y, side_.x, 0)).normalized()
+            perp_ = perp_ if perp_.dot(want) >= 0 else -perp_
+            d = (perp_ * 0.7 + want.normalized() * 0.3).normalized()
     size = size or ('two' if len(ids) > 1 else 'close')
     hr = max(cast[w].head_r for w in ids)
     tgt = tgt + Vector((0, 0, hr * 0.8))                 # head_of() sits at the jaw: move up to the middle of the face
@@ -303,6 +330,14 @@ for i, sh in enumerate(SHOTS):
             CB = CA + (pt(sh.get('aim', room_cam[1])) - CA).normalized() * sh['push']
         AIM0 = sh.get('aim', room_cam[1]); AIM1 = sh.get('aim_end', AIM0); FOC = sh.get('focus', AIM0)
         lens0 = sh.get('lens', room_cam[2])
+    ROLL = None
+    if sh.get('insert'):                                 # screen insert: full-frame close-up of a phone screen in the hand
+        dev = resolve('@' + sh['insert'])
+        sc.frame_set((fa + fb) // 2); bpy.context.view_layer.update()
+        M = dev.matrix_world; n_ = -M.to_3x3().col[1].normalized(); upv = M.to_3x3().col[2].normalized()
+        c_ = M.translation
+        CA = CB = c_ + n_ * sh.get('dist', 0.16) - upv * 0.01    # between the screen and her eyes (they are ~30 cm away)
+        AIM0 = AIM1 = FOC = tuple(c_ - upv * 0.01); lens0 = sh.get('lens', 30); ROLL = upv
     lens1 = sh.get('lens_end', lens0)
     fst = sh.get('fstop', cam_cfg.get('fstop', spec.get('fstop', 4.0)))
     print('SHOT %d f%d-%d cam (%.2f, %.2f, %.2f) lens %.0f' % (i + 1, fa, fb, CA.x, CA.y, CA.z, lens0))
@@ -311,7 +346,11 @@ for i, sh in enumerate(SHOTS):
         sc.frame_set(f); bpy.context.view_layer.update()
         cam.location = CA.lerp(CB, k)
         aim = pt(AIM0).lerp(pt(AIM1), k)
-        cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        if ROLL is not None:                             # camera 'up' = the phone's top, so the screen reads upright
+            zc = (cam.location - aim).normalized(); xc = ROLL.cross(zc).normalized(); yc = zc.cross(xc)
+            cam.rotation_euler = Matrix((xc, yc, zc)).transposed().to_euler()
+        else:
+            cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
         cam.data.lens = lens0 + (lens1 - lens0) * k
         cam.data.dof.aperture_fstop = fst
         cam.data.dof.focus_distance = (pt(FOC) - cam.location).length

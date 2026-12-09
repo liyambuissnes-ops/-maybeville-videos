@@ -21,3 +21,6 @@ kit/library/refs/
 # rooms_v2: saved reel frames + logs stay on disk
 kit/library/rooms_v2/refs/
 kit/library/rooms_v2/logs/
+
+# screen / portrait cache (rebuilt by kit/library/screens.py)
+kit/library/cache/
