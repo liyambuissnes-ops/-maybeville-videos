@@ -1,0 +1,51 @@
+# Story files: how every Maybeville video is made (Dec 9, 2026)
+
+**Goal: 3-7% of a weekly allowance per video.** Claude writes ONE short story file (40-80 lines) and the sound;
+the kit does everything else. Do NOT write a scene script from scratch. Do NOT read the big library files: this page
+and `kit/library/INDEX.md` list everything.
+
+## Run (0% usage, it runs on the PC)
+```
+powershell -ExecutionPolicy Bypass -File tools\make_video.ps1 -Story kit\stories\<name>\story.py -Still   # frame 1 look check
+powershell -ExecutionPolicy Bypass -File tools\make_video.ps1 -Story kit\stories\<name>\story.py          # full video
+```
+Full run = glitch scan (stops on any pop) -> render -> captions/label (+ `sound.wav` from the story folder) -> MP4 ->
+contact sheet. Output in the story folder: `<name>.mp4`, `<name>_sheet.png`, `frames\`, `log.txt`.
+Options: `-Samples 24`, `-Start 1 -End 60`, `-SkipScan`, `-MaxPops 2`. Run it in the background and wait for the notification.
+
+## Cheap workflow (keep to this)
+1. Copy `kit/stories/test_template/story.py` to `kit/stories/<name>/story.py`, edit it.
+2. `-Still` and look at frame 1 ONCE. Fix the biggest gap in the story file.
+3. Write `sound.wav` (a short numpy script, `kit/sfx_mom_last_bite.py` is the pattern).
+4. Full run. Look at the contact sheet ONCE. Max 2 fix rounds.
+5. Something new and reusable got written in `extra()`? Move it into `kit/library` so the next video gets it free.
+
+## STORY keys
+| key | what |
+|---|---|
+| `frames`, `samples` | length at 24 fps (120 = 5 s); Cycles samples (16 default) |
+| `room`, `variant` | a rooms_v2 key from `kit/library/rooms_v2/registry.py` (50 rooms) + day/night/golden/dawn/... |
+| `drop` | room objects to delete (exact name or `prefix*`), e.g. the room's own table to put yours |
+| `props` | `dict(fn='P2.chair2', name=, at=(x,y,z), rot=deg, **options)`; modules P (props), P2 (props2), P3 (props3), rk |
+| `cast` | `dict(id, kind, hair, outfit, skin, hair_col, colors={top, bottom, ...}, at=(x,y), yaw, beard=, glasses=, wear=[...])`; palette names allowed (`mustard`, `navy`, `light`, `brown` ...) |
+| `beats` | `dict(f=frame, who='mom' or ['dad','kid'], do=<move>, **args)`, see below |
+| `camera` | `start`, `end` (eased move; omit end = still), `aim`, `aim_end`, `lens`, `fstop`, `focus`; aim/focus can be `'^mom'` (her head); omit all = the room's camera |
+| `light` | `preset` (else the room variant's), `lamps=[(x,y,z)]` bulbs to boost, `exposure`, `view_k` (brighten window views, 4.0 at night) |
+| `text` | finish_clip spec: `captions=[dict(text, start, end, gold)]`, `label=dict(title, counts, sub)`, `brand` |
+| `feet_on_floor`, `secondary` | safety + follow-through passes, both on by default |
+
+### Beats
+- Faces: `do='expr', name='smile'` (or `eyes=`, `mouth=`), `do='gaze', dx=, dy=`, `do='blinks'` (everyone blinks by default).
+- Any move in `kit/library/motions.py` (list in INDEX.md): people go first, the beat frame becomes `f0`,
+  `until=` becomes `f1`, other keys are the move's own arguments. Examples:
+  - `dict(f=-6, who='mom', do='sit_chair', seat_world=(x,y,0.45), yaw=90, dur=2)` (negative f = already seated on frame 1)
+  - `dict(f=18, who='mom', do='talk', until=40, end='smile')`
+  - `dict(f=10, who='mom', do='look_at', target_world='^boy')`
+  - `dict(f=30, who=['dad','kid'], do='hug', hold=40)`, `dict(f=1, who='dad', do='walk', until=60, path=[(0,0),(1,0.5)])`
+- Values: `'mom'` = that person, `'^mom'` = her head point, `'@chair_boy'` = an object by name.
+
+### Hooks (only when the kit has no move for it)
+```python
+def extra(ctx): ...          # build one-off props (ctx: G, MT, P2, objs, cast, spec, Vector ...)
+def per_frame(ctx, f): ...   # key something every frame (a fork, a sliding plate); runs after the beats
+```

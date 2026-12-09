@@ -208,6 +208,9 @@ The user's favourite reels (tinyplanetlab, key.to_hope, littleworlddxx and other
 
 Flow: start on Opus until the plan and test frames are approved → user switches to Sonnet ("do the Sonnet sections, music and overlays") → back to Opus only for Opus rows or repeat bugs. If the user prefers not to switch, Opus can run everything (costs more, fewer bugs). At the end of each step, tell the user in one line which model the next step needs.
 
+## 3o. Build every video from a STORY FILE (user, Dec 9: target 3-7% of the week per video)
+Do not write a scene script from scratch. Write `kit/stories/<name>/story.py` (room, props, cast, beats, camera, light, text) and run `tools\make_video.ps1 -Story ...` (scan, render, captions, MP4, contact sheet in one command, 0% usage). Read `kit/stories/README.md` first; it lists every key. Claude makes the sound (`sound.wav` in the story folder) per video. Custom code only in the story's `extra()` / `per_frame()` hooks, and anything reusable goes back into `kit/library`. One `-Still` look check, one contact-sheet check, max 2 fix rounds.
+
 ## 4. Build in 5-second sections
 **No still-image test renders (user, Dec 2).** Never send or wait on single test pictures. Render the real animation right away: each 5 s section is rendered straight to its full frame sequence (120 frames) at the final settings, then encoded to a short preview MP4 plus a contact sheet. Review that (visual bug gate 4b, animation check 3g), send the user the preview MP4, and re-render only the frame ranges that failed. For a brand-new set or character, the first render is a 2 s animated clip (48 frames) of it moving, never a still. Stills are only for internal debugging by Claude, never shown to the user as the test. Do not wait for approval before rendering the next section when the previous one passed the gate; send each preview as it finishes and keep going unless the user asks to stop.
 

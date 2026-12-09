@@ -1107,26 +1107,88 @@ def pick_up(per, side, obj, f0, to_world, dur=14, carry=16, release=True):
         rest(per, f0 + dur + carry + 24, ['upperarm_' + side, 'lowerarm_' + side, 'hand_' + side])
 
 
-def eat_drink(per, side, cup, f0, sips=1):
-    """pick up a cup / food, bring it to the mouth, tip it, lower it again"""
+def eat_drink(per, side, cup, f0, sips=1, put_down=True, rim=0.085, after=None, tilt=30.0):
+    """pick up a cup the way people do (Dec 9 v3): hand comes in from the outside, palm on the cup's side, thumb up,
+    fingers wrapped (kit 'upright' grip); lift, tip the RIM to the lips, lower, set it down exactly where it was, let go,
+    arm back to the pose it had before (lap when seated). rim = lip height above the cup root, tilt = drinking tip (deg),
+    after = expression once the sip ends (None = eyes open again)."""
+    sc_ = bpy.context.scene
     bpy.context.view_layer.update()                       # cup matrix is stale right after it is made
-    target = cup.matrix_world.translation.copy() + Vector((0, 0, 0.04))
-    reach_grab(per, side, f0, target, dur=12, hold=0)
-    _hold(cup, per, 'hand_' + side, f0 + 14)
-    bpy.context.scene.frame_set(f0 + 14); PO.upd()
-    hw = per.arm.matrix_world @ PO.pb(per, 'Head').head
-    fwd = per.arm.matrix_world.to_3x3() @ Vector((0, -1, 0))
-    mouth = hw + fwd * per.head_r * 1.5 - Vector((0, 0, per.head_r * 0.35))
-    sx_ = 1 if side == 'l' else -1
-    shw = per.arm.matrix_world @ PO.pb(per, 'upperarm_' + side).head
-    sidew = per.arm.matrix_world.to_3x3() @ Vector((sx_, 0, 0))
-    elbow = shw + fwd * 0.3 + sidew * 0.22 - Vector((0, 0, 0.5))          # drinking elbow stays low and in front
-    f = f0 + 26
+    M_rest = cup.matrix_world.copy(); base = M_rest.translation.copy()
+    arm_b = ['upperarm_' + side, 'lowerarm_' + side, 'hand_' + side] + \
+            ['%s_%s_%s' % (d, i, side) for d in ('thumb', 'index', 'middle', 'ring', 'pinky') for i in ('01', '02')]
+    arm_b = [b for b in arm_b if b in per.arm.pose.bones]
+
+    def snap():
+        return {b: (PO.pb(per, b).rotation_quaternion.copy() if PO.pb(per, b).rotation_mode == 'QUATERNION'
+                    else PO.pb(per, b).rotation_euler.copy()) for b in arm_b}
+
+    def put_back(pose, f):
+        for b, v in pose.items():
+            pb_ = PO.pb(per, b)
+            if pb_.rotation_mode == 'QUATERNION':
+                pb_.rotation_quaternion = v; pb_.keyframe_insert('rotation_quaternion', frame=f)
+            else:
+                pb_.rotation_euler = v; pb_.keyframe_insert('rotation_euler', frame=f)
+
+    sc_.frame_set(f0); PO.upd()
+    before = snap()
+    fw, sd, up, S, _ = _fr(per, side)
+    P_hold = -sd                                          # palm faces the midline: the hand wraps the cup from its outer side
+    elbow = S + fw * 0.3 + sd * 0.22 - up * 0.5           # elbow low and in front
+    PO.key(per, arm_b, f0)
+
+    def sockM():
+        bpy.context.view_layer.update()
+        return per.arm.matrix_world @ PO.pb(per, 'hand_prop_' + side).matrix
+
+    Lh = [_hold_matrix(per, side, cup, 'upright')]
+
+    def place(f, local_pt, tgt, T, P):
+        """socket steered (5 passes) until the held cup's local_pt lands on tgt, hand turned to thumb T / palm P"""
+        sc_.frame_set(f); PO.upd()
+        sp = Vector(tgt)
+        for _ in range(5):
+            _put(per, side, f, sock=sp, T=T, P=P, pole=elbow)
+            sp = sp + (Vector(tgt) - sockM() @ Lh[0] @ Vector(local_pt))
+
+    grip_pt = (0, 0, 0.04)
+    f_grab = f0 + 16; f_sip0 = f0 + 36                # Dec 9: slower reach + lift (scan found pops at the old speed)
+    place(f_grab, grip_pt, base + Vector(grip_pt), up, P_hold)
+    pred = (sockM() @ Lh[0]).to_3x3().col[0]; want = M_rest.to_3x3().col[0]     # turn the cup in the grip so it does not spin
+    ang = math.degrees(math.atan2(pred.x * want.y - pred.y * want.x, pred.x * want.x + pred.y * want.y))
+    best = None
+    for sgn in (1, -1):
+        L2 = _hold_matrix(per, side, cup, 'upright', spin=sgn * ang)
+        err = ((sockM() @ L2).to_3x3().col[0] - want).length
+        if best is None or err < best[0]:
+            best = (err, L2, sgn * ang)
+    Lh[0] = best[1]; spin_ = best[2]
+    place(f_grab, grip_pt, base + Vector(grip_pt), up, P_hold)
+    grab_pose = snap()
+    place(f0 + 9, grip_pt, base + Vector(grip_pt) + sd * 0.07 + up * 0.04, up, P_hold)    # comes in from the outside
+    hold_item(per, side, cup, 'upright', f_on=f_grab, f_off=(f_sip0 + 22 * sips + 10 + 2) if put_down else None, spin=spin_)
+    look_at(per, f0 - 4, base, dur=8)
+    place(f_grab + 6, grip_pt, base + Vector(grip_pt) + up * 0.08, up, P_hold)          # lift off the table
+    lift_pose = snap()
+
+    f = f_sip0
     for k in range(sips):
-        bpy.context.scene.frame_set(f); PO.hand_to(per, side, mouth, pole_world=elbow, frame=f); PO.setr(per, 'hand_' + side, x=-25, frame=f)
+        sc_.frame_set(f); PO.upd()
+        hw = per.arm.matrix_world @ PO.pb(per, 'Head').head
+        lips = hw + fw * per.head_r * 1.0 - up * per.head_r * 0.24 + fw * 0.012
+        t = math.radians(tilt); T_sip = (up * math.cos(t) - fw * math.sin(t)).normalized()   # cup top tips toward the face
+        place(f, (0, 0, rim), lips, T_sip, P_hold)
+        place(f + 12, (0, 0, rim), lips - up * 0.01, T_sip, P_hold)                 # hold it there while she sips
         PO.setr(per, 'Head', x=-10, frame=f + 8); expr(per, f, eyes='blink')
-        PO.setr(per, 'Head', x=0, frame=f + 18); expr(per, f + 18, 'soft'); f += 22
-    PO.hand_to(per, side, target + Vector((0, 0, 0.08)), frame=f + 10)
+        PO.setr(per, 'Head', x=0, frame=f + 18)
+        expr(per, f + 18, after) if after else expr(per, f + 18, eyes='open')
+        f += 22
+    put_back(lift_pose, f + 2)
+    f_end = f + 10
+    put_back(grab_pose, f_end)                             # identical to the grab = cup lands exactly where it was
+    if put_down:
+        put_back(before, f_end + 22)
 
 
 def hold_controller(per, f0, f1, ctrl, lap=True):
