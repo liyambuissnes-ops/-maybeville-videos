@@ -46,8 +46,8 @@ Render time: 8-14 s per still (RX 5500 XT, HIP, 56 samples + OIDN, 540x960).
   each window seed shows a different slice. Old painted views stay as fallback (interior/city).
   Re-make: `blender -b --factory-startup -P kit/library/rooms_v2/tools/make_views.py -- [name ...]` (~17 s each).
   The plates are PNGs, so gitignored: on a fresh checkout run make_views.py first (rk prints a WARNING if one is missing).
-- Shops rebuilt bigger (Liyams: "make the store and shops bigger"): supermarket = MAYBE MART big store, checkout =
-  3-lane store front with street windows, ice cream = parlour with booths, 18-tub case, ceiling fan.
+- Shops rebuilt bigger (Liyams: "make the store and shops bigger"), all one-point views down a long room: supermarket = MAYBE MART, checkout =
+  its 5-lane front end with street windows + glowing entrance, ice cream = long parlour (booths, 24-tub case, neon SCOOPS).
 - Outdoor night: exposure -0.6, moon 0.45, camera fill scales with distance (readable on a phone, still moody).
 - Street car moved out of frame. Stairs: under-stair cupboard + hooks. Entry: tile border + runner. Boy/bunk room:
   bed along the wall / camera pulled back. Basement ceiling toned down. Station, shed: props + warm vs cool light.
@@ -56,4 +56,4 @@ Render time: 8-14 s per still (RX 5500 XT, HIP, 56 samples + OIDN, 540x960).
 
 ## Left / weakest (next step)
 1. Supermarket is ~15 s per still (build 4 s from the dense shelves); everything else 9-14 s.
-2. Diner + fast food are still the original size; can get the same "bigger" treatment if wanted.
+2. Diner + fast food are still the original size; can get the same one-point "big shop" treatment as the shops if wanted.

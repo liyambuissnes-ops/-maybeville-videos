@@ -36,7 +36,7 @@ christmas_living | fire + tree + stockings; good
 car_back | good (rebuilt top): open sunroof with sky + branches, visors, grab handles, tablet + colouring book on seat backs
 car_front | good: road lamps through the windshield, starry sky through the sunroof, glowing dino tablet
 supermarket | good (rebuilt big): MAYBE MART, wide main aisle to a freezer wall, side aisles with number signs, SALE end caps, produce stands, can pyramid
-checkout | good (rebuilt big): 3 numbered lanes, street window wall, entrance + cart corral, gumball, rocket ride, warm pendants vs cool windows
+checkout | good (rebuilt): MAYBE MART front end, one-point view; 5 numbered lanes, street window wall, glowing entrance, rocket ride, gumballs
 diner | teal booths, neon, counter stools; strong
 fast_food | menu boards, registers, queue rope; good
 doctor | exam table, eye chart; good
@@ -45,6 +45,6 @@ classroom | desks, chalkboard, art line; good
 school_hall | lockers both sides, exit sign; good
 cafeteria | trays, serving line, mural; good, bright
 kindergarten | carpet squares, small tables, cubbies; good
-ice_cream | good (rebuilt big): long 18-tub case, 3 menu boards, window booths, marble tables, ceiling fan, bunting, warm pendants
+ice_cream | good (rebuilt): long parlour, one-point view; 24-tub case + menu boards, window booths, neon SCOOPS + giant cone, fans, bunting
 fair | ferris wheel, stalls, string lights at golden hour; strong
 station | good: carriage, canopy, clock; brick station house with warm windows, luggage trolley, pigeons, PLATFORM 1 sign
