@@ -276,9 +276,9 @@ def paint_mouth(state='soft'):
     return c.rgba()
 
 
-EYES = ('open', 'blink', 'happy', 'sad', 'worried', 'surprised', 'sleepy', 'angry', 'teary', 'cry', 'wink', 'brave', 'thinking',
+EYES = ('open', 'blink', 'happy', 'sad', 'worried', 'surprised', 'sleepy', 'angry', 'teary', 'cry', 'wink', 'brave', 'thinking', 'shock',
         'confused', 'annoyed', 'scared', 'squint', 'proud', 'heart', 'determined')
-MOUTHS = ('flat', 'soft', 'smile', 'grin', 'laugh', 'frown', 'wobble', 'cry_open', 'O', 'whistle', 'talk_a', 'talk_e', 'talk_o', 'talk_m',
+MOUTHS = ('flat', 'soft', 'smile', 'grin', 'laugh', 'frown', 'wobble', 'cry_open', 'O', 'whistle', 'talk_a', 'talk_e', 'talk_o', 'talk_m', 'tense', 'firm',
           'smirk', 'side', 'scream', 'yawn', 'pout', 'yuck', 'grit')   # any mouth + '_blush' = rosy cheeks
 EXPR = {
     'neutral': ('open', 'flat'), 'soft': ('open', 'soft'), 'smile': ('open', 'smile'), 'grin': ('open', 'grin'),
@@ -290,12 +290,15 @@ EXPR = {
     'talk_a': ('open', 'talk_a'), 'talk_e': ('open', 'talk_e'), 'talk_o': ('open', 'talk_o'),
     # Dec 8
     'smirk': ('open', 'smirk'), 'confused': ('confused', 'side'), 'annoyed': ('annoyed', 'flat'),
-    'scared': ('scared', 'wobble'), 'scream': ('scared', 'scream'), 'disgusted': ('squint', 'yuck'),
+    'scared': ('scared', 'tense'), 'scream': ('shock', 'scream'), 'disgusted': ('squint', 'yuck'),
     'embarrassed': ('happy', 'wobble_blush'), 'shy': ('open', 'soft_blush'), 'blush': ('open', 'smile_blush'),
     'proud': ('proud', 'smile'), 'love': ('heart', 'smile_blush'), 'yawn': ('blink', 'yawn'),
-    'pout': ('sad', 'pout'), 'determined': ('determined', 'grit'),
+    'pout': ('sad', 'pout'), 'determined': ('determined', 'firm'),
     # Dec 9 (calm faces)
     'brave_smile': ('brave', 'soft'), 'thinking': ('thinking', 'side'),
+}
+OLD_EXPR = {   # what these names showed before the Dec 9 redo (used when LEGACY is on)
+    'scared': ('scared', 'wobble'), 'scream': ('scared', 'scream'), 'determined': ('determined', 'grit'),
 }
 
 _cache = {}
@@ -353,11 +356,12 @@ EYE_P = {   # (l, r) pairs are never equal on purpose: one brow higher, one eye 
     'wink': _ep(by=(0.6, 0.1), bt=(2, -2), lt=(0.1, 0.34), lb=(0.06, 0.72)),
     'confused': _ep(by=(2.4, -0.7), bt=(8, -10), lt=(0.04, 0.3), ls=(0.0, -0.25), lb=(0.02, 0.12)),
     'annoyed': _ep(by=(-0.9, -0.3), bt=(-6, -2), lt=(0.52, 0.44), ls=(-0.12, 0.0), lb=(0.08, 0.06)),
-    'scared': _ep(by=(2.6, 3.2), bt=(14, 17), lt=(0.0, 0.03), lb=(0.1, 0.13), sz=0.86),
+    'scared': _ep(by=(3.8, 4.4), bt=(24, 27), lt=(0.0, 0.0), lb=(0.06, 0.09), sz=1.06),   # Dec 9 redo: brows shot up + pinched, lower lids tense
+    'shock': _ep(by=(5.0, 5.5), bt=(13, 16), lt=(0.0, 0.0), lb=(0.0, 0.0), sz=1.18),    # scream: widest eyes, brows way up
     'squint': _ep(by=(-1.3, -0.8), bt=(-8, -4), lt=(0.56, 0.62), lb=(0.36, 0.4)),
     'proud': _ep(by=(1.9, 1.4), bt=(0, -3), lt=(0.55, 0.6), lb=(0.48, 0.46)),
     'heart': _ep(by=(2.2, 2.6), bt=(5, 3), lt=(0.3, 0.28), lb=(0.74, 0.8)),
-    'determined': _ep(by=(-1.5, -1.0), bt=(-14, -9), lt=(0.26, 0.2), ls=(-0.42, -0.35), lb=(0.18, 0.15)),
+    'determined': _ep(by=(-2.1, -1.4), bt=(-17, -11), lt=(0.34, 0.27), ls=(-0.5, -0.4), lb=(0.24, 0.18), sz=0.95),   # Dec 9 redo: focused, pressed in
     # new (Dec 9)
     'brave': _ep(by=(1.0, 1.4), bt=(11, 8), lt=(0.1, 0.15), ls=(0.25, 0.2), lb=(0.24, 0.2)),
     'thinking': _ep(by=(2.0, 0.2), bt=(6, -4), lt=(0.1, 0.22), lb=(0.06, 0.1)),
@@ -389,7 +393,9 @@ MOUTH_P = {   # small and quiet by default; open mouths are a little heavier
     'talk_m': _mp(c=0.15, w=2.4, th=1.1),
     'smirk': _mp(c=1.1, w=3.0, x=0.9, tl=0.95, th=0.85),
     'side': _mp(c=-0.2, w=1.9, x=1.7, tl=-0.35),
-    'scream': _mp(c=-0.6, w=3.3, o=5.0, rnd=0.5, teeth=0.8, tongue=1.0),
+    'scream': _mp(c=-0.3, w=3.6, o=12.0, th=1.0, x=0.25, tl=0.3, rnd=0.8, teeth=0.7, tongue=1.0),   # Dec 9 redo: big tall open
+    'tense': _mp(c=-1.0, w=3.3, o=2.4, th=1.0, x=0.3, tl=-0.5, teeth=1.0),   # scared: small tense grimace, top teeth
+    'firm': _mp(c=-0.35, w=2.4, th=1.3, x=0.6, tl=0.55),   # determined: pressed, one corner tighter
     'yawn': _mp(w=1.9, o=4.2, rnd=1.0, tongue=1.0),
     'pout': _mp(c=-1.1, w=1.7, th=1.15, x=0.15),
     'yuck': _mp(c=-0.7, w=3.1, x=0.5, tl=-0.8, th=0.9),
@@ -546,7 +552,7 @@ def face_material(name, base_pixels):
 def set_expr(face, expr=None, eyes=None, mouth=None):
     """face = handles dict from face_material. expr name from EXPR, or eyes/mouth states directly"""
     if expr:
-        eyes, mouth = EXPR[expr]
+        eyes, mouth = OLD_EXPR[expr] if (LEGACY and expr in OLD_EXPR) else EXPR[expr]
     if eyes:
         face['eyes'].image = eyes_img(eyes)
     if mouth:

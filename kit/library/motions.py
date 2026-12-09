@@ -36,7 +36,7 @@ def expr(per, f, name=None, eyes=None, mouth=None):
     """switch expression at frame f (name from faces.EXPR, or eyes/mouth states)"""
     t = _tl(per)
     if name:
-        eyes, mouth = F.EXPR[name]
+        eyes, mouth = F.OLD_EXPR[name] if (F.LEGACY and name in F.OLD_EXPR) else F.EXPR[name]
     if eyes:
         t['eyes'].append((f, eyes)); t['eyes'].sort(key=lambda e: e[0])
     if mouth:
@@ -200,7 +200,8 @@ HEAD_ACT = {
     'cry': dict(neck_01=(8, 0, 0), Head=(8, 0, 3)), 'worried': dict(Head=(2, 2, -4)),
     'brave_smile': dict(Head=(-2, 0, 4)), 'smile': dict(Head=(-2, 0, 3)), 'joy': dict(Head=(-4, 0, 4)),
     'thinking': dict(Head=(-4, 5, 7)), 'confused': dict(Head=(0, 4, 8)), 'angry': dict(neck_01=(4, 0, 0), Head=(3, 0, 0)),
-    'surprised': dict(Head=(-6, 0, 0)), 'scared': dict(neck_01=(3, 0, 0), Head=(-2, 0, 0)),
+    'determined': dict(neck_01=(2, 0, 0), Head=(5, 0, -2)),
+    'surprised': dict(Head=(-6, 0, 0)), 'scared': dict(neck_01=(-3, 0, 0), Head=(-5, -6, -2)), 'scream': dict(neck_01=(-3, 0, 0), Head=(-8, 0, 3)),
     'proud': dict(Head=(-5, 0, 2)), 'shy': dict(Head=(5, -4, 6)), 'embarrassed': dict(Head=(6, -6, 5)),
     'annoyed': dict(Head=(0, -4, -3)), 'sleepy': dict(Head=(5, 0, 5)), 'pout': dict(Head=(3, -5, 4)),
 }
