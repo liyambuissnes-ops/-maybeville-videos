@@ -810,9 +810,9 @@ def build_ice_cream(variant='day'):
     rk.bunting(r.F['left'], (-6.0, -0.05, 3.05), (5.0, -0.05, 3.05), n=27, cols=bcols, droop=0.22)
     rk.bunting(r.F['right'], (-5.0, -0.05, 3.05), (6.0, -0.05, 3.05), n=27, cols=bcols, droop=0.22)
     rk.bunting(r.F['back'], (-3.1, -0.05, 3.05), (3.1, -0.05, 3.05), n=15, cols=bcols, droop=0.2)
-    for k, y in enumerate(booth_y):
-        G.area_light(None, 'window_cool%d' % k, (r.x0 + 0.35, y, 1.75), 90 if not golden else 45, 1.6,
-                     (0.72, 0.83, 1.0) if not golden else (1.0, 0.68, 0.42), rot=(0, math.radians(-90), 0), sy=1.2)
+    # one long window light instead of three (render time)
+    G.area_light(None, 'window_cool', (r.x0 + 0.35, -0.1, 1.75), 240 if not golden else 120, 1.4,
+                 (0.72, 0.83, 1.0) if not golden else (1.0, 0.68, 0.42), rot=(0, math.radians(-90), 0), sy=6.5)
     cam = ((0.05, -5.6, 1.55), (-0.15, 4.0, 1.5), 20)
     return dict(L=_L(r, cam[0], sun_el=22 if not golden else 9, fill_k=0.45, fill_col=(0.74, 0.84, 1.0)), cam=cam, focus=(0.0, -1.0, 1.0), fstop=6.0)
 
