@@ -40,12 +40,12 @@ Time = night → day → golden → night → morning → dusk (008 was one dark
 |---|---|---|---|---|---|---|
 | 0 | — | Cast build + 2 s clip of dad carrying the 4-yr-old on the stairs (48 frames) + feet-on-steps check | — | — | **Opus** | new characters (5 ages), new carry pose, stair stepping |
 | 1 | 0-5 | **Hook.** Night lamp. Dad carries his sleeping 4-yr-old up the stairs, her arm loose over his shoulder; slow push. Tag fades in above them on frame 1. | He didn't know it was the **LAST** time. | LAST TIME | **Opus** | hook + two-body carry |
-| 2 | 5-10 | Day. She's 6, piggyback down the stairs, both laughing; he sets her down at the bottom. | Nobody tells you **which** one is the last. | LAST piggyback | **Opus** | contact (piggyback) |
+| 2 | 5-10 | Day. She's 6 on his shoulders coming down the stairs, arms up, both laughing. | Nobody tells you **which** one is the last. | LAST shoulder ride | **Opus** | contact (piggyback) |
 | 3 | 10-15 | Golden. She's 9, holding his hand going up… she lets go halfway and runs ahead. He looks at his empty hand. | One day she just… **let go.** | LAST hand-hold | **Opus** | contact + hand release |
-| 4 | 15-20 | Night. She's 15, runs up past him with a phone; he waits at the bottom, arms half open, lowers them. | He still waited at the **bottom.** | LAST goodnight hug | Sonnet | one-figure motion, dad idle + `act()` |
-| 5 | 20-25 | Morning. She's 22, carries the last box down (`carry_box`); he sits on the third step and watches the door. | Then **she** was the one leaving. | LAST morning here | Sonnet | existing move, simple poses |
+| 4 | 15-20 | Night. She's 15, runs up past him with a phone; he waits at the bottom, arms half open, lowers them. | He still waited at the **bottom.** | LAST goodnight hug | **Opus** | (was Sonnet; Liyams Dec 9: all Opus for quality) |
+| 5 | 20-25 | Morning. She's 22, carries the last box down (`carry_box`); he sits on the third step and watches the door. | Then **she** was the one leaving. | LAST morning here | **Opus** | (was Sonnet; all Opus) |
 | 6 | 25-30 | **Twist.** Dusk. Dad is 70, hand on the rail, stuck on the first step. She (40) comes in, puts his arm over her shoulder and walks him up, step by step; slow push. The tag turns warm gold: | Then one night… **YOU** walked him up. | **FIRST TIME** | **Opus** | twist + two-body contact |
-| 7 | 30-35 | Hold on them at the top under the lamp, she switches it off; end card fades in. Last frame = lamp-lit stairs, loops to frame 1. | Send this to the one who **carried** you. | — | Sonnet | end card, overlay |
+| 7 | 30-35 | Hold on them at the top under the lamp, she switches it off; end card fades in. Last frame = lamp-lit stairs, loops to frame 1. | Send this to the one who **carried** you. | — | **Opus** | (was Sonnet; all Opus) |
 | — | — | Overlays (captions, tags, label, end card), music + SFX, encode, contact sheets, thumbnails, LOG, commits | — | — | Sonnet | per 3b |
 
 Captions: y ≈ 1255, centred x = 540, ≤ 760 px, serif italic, stressed word in accent gold. One line at a time.
