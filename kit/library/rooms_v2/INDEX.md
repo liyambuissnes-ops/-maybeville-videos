@@ -96,15 +96,15 @@ Contact sheet (refs | ours): `sheets/places.jpg`
 |---|---|---|---|---|---|
 | 36 | Car back seat | `rooms_places.build_car_back('sun')` | [sun](stills/36_car_back_sun.png), [outnight](stills/36_car_back_outnight.png) | 8 | good (rebuilt top): open sunroof with sky + branches, visors, grab handles, tablet + colouring book on seat backs |
 | 37 | Car front seat at night | `rooms_places.build_car_front('outnight')` | [outnight](stills/37_car_front_outnight.png), [sun](stills/37_car_front_sun.png) | 9 | good: road lamps through the windshield, starry sky through the sunroof, glowing dino tablet |
-| 38 | Supermarket aisle | `rooms_places.build_supermarket('store')` | [store](stills/38_supermarket_store.png) | 11 | good (rebuilt big): MAYBE MART, wide main aisle to a freezer wall, side aisles with number signs, SALE end caps, produce stands, can pyramid |
+| 38 | Supermarket aisle | `rooms_places.build_supermarket('store')` | [store](stills/38_supermarket_store.png) | 10 | good (rebuilt big): MAYBE MART, wide main aisle to a freezer wall, side aisles with number signs, SALE end caps, produce stands, can pyramid |
 | 39 | Supermarket checkout | `rooms_places.build_checkout('store')` | [store](stills/39_checkout_store.png) | 11 | good (rebuilt): MAYBE MART front end, one-point view; 5 numbered lanes, street window wall, glowing entrance, rocket ride, gumballs |
 | 40 | Diner booth | `rooms_places.build_diner('night')` | [night](stills/40_diner_night.png), [day](stills/40_diner_day.png) | 10 | teal booths, neon, counter stools; strong |
-| 41 | Fast food counter | `rooms_places.build_fast_food('store')` | [store](stills/41_fast_food_store.png), [night](stills/41_fast_food_night.png) | 9 | menu boards, registers, queue rope; good |
+| 41 | Fast food counter | `rooms_places.build_fast_food('store')` | [store](stills/41_fast_food_store.png), [night](stills/41_fast_food_night.png) | 11 | menu boards, registers, queue rope; good |
 | 42 | Doctor's exam room | `rooms_places.build_doctor('store')` | [store](stills/42_doctor_store.png), [day](stills/42_doctor_day.png) | 9 | exam table, eye chart; good |
-| 43 | Hospital room | `rooms_places.build_hospital('day')` | [day](stills/43_hospital_day.png), [night](stills/43_hospital_night.png) | 10 | bed, IV, monitor, balloons; good |
-| 44 | School classroom | `rooms_places.build_classroom('day')` | [day](stills/44_classroom_day.png), [golden](stills/44_classroom_golden.png) | 11 | desks, chalkboard, art line; good |
-| 45 | School hallway with lockers | `rooms_places.build_school_hall('store')` | [store](stills/45_school_hall_store.png), [day](stills/45_school_hall_day.png) | 11 | lockers both sides, exit sign; good |
-| 46 | School cafeteria | `rooms_places.build_cafeteria('store')` | [store](stills/46_cafeteria_store.png), [day](stills/46_cafeteria_day.png) | 12 | trays, serving line, mural; good, bright |
+| 43 | Hospital room | `rooms_places.build_hospital('day')` | [day](stills/43_hospital_day.png), [night](stills/43_hospital_night.png) | 9 | bed, IV, monitor, balloons; good |
+| 44 | School classroom | `rooms_places.build_classroom('day')` | [day](stills/44_classroom_day.png), [golden](stills/44_classroom_golden.png) | 9 | desks, chalkboard, art line; good |
+| 45 | School hallway with lockers | `rooms_places.build_school_hall('store')` | [store](stills/45_school_hall_store.png), [day](stills/45_school_hall_day.png) | 9 | lockers both sides, exit sign; good |
+| 46 | School cafeteria | `rooms_places.build_cafeteria('store')` | [store](stills/46_cafeteria_store.png), [day](stills/46_cafeteria_day.png) | 9 | trays, serving line, mural; good, bright |
 | 47 | Kindergarten room | `rooms_places.build_kindergarten('day')` | [day](stills/47_kindergarten_day.png), [golden](stills/47_kindergarten_golden.png) | 13 | carpet squares, small tables, cubbies; good |
 | 48 | Ice cream shop | `rooms_places.build_ice_cream('day')` | [day](stills/48_ice_cream_day.png), [dusk_in](stills/48_ice_cream_dusk_in.png) | 12 | good (rebuilt): long parlour, one-point view; 24-tub case + menu boards, window booths, neon SCOOPS + giant cone, fans, bunting |
 | 49 | Fair at golden hour | `rooms_places.build_fair('dusk')` | [dusk](stills/49_fair_dusk.png), [outnight](stills/49_fair_outnight.png) | 9 | ferris wheel, stalls, string lights at golden hour; strong |

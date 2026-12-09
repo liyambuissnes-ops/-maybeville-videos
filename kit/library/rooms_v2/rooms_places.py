@@ -252,8 +252,8 @@ def build_supermarket(variant='store'):
     for x in (-3.7, 0.0, 3.7):
         for k in range(6):
             G.box(None, 'ceiling_panel', (0.7, 2.0, 0.03), MT.emission('#fbfaf5', 1.0), (x, -7.5 + k * 3.0, r.H - 0.02))
-    for x, y in ((0, -6.0), (0, -1.0), (0, 4.0), (-3.7, -1.0), (3.7, -1.0), (-3.7, -6.0), (3.7, -6.0)):
-        G.area_light(None, 'store_soft', (x, y, r.H - 0.15), 170, 2.4, (1.0, 0.96, 0.9))
+    for x, y in ((0, -5.5), (0, -0.5), (0, 4.5)):                     # 3 wide lights (was 7: render time)
+        G.area_light(None, 'store_soft', (x, y, r.H - 0.15), 360, 3.0, (1.0, 0.96, 0.9), sy=4.5)
     cam = ((-0.35, -8.9, 1.65), (0.3, 6.0, 1.5), 20)
     return dict(L=_L(r, cam[0], panels=3, panel_w=40, fill_k=0.4, exposure=-0.9), cam=cam, focus=(0.5, -3.5, 1.0), fstop=7.0, preset='store')
 
@@ -333,84 +333,249 @@ def build_checkout(variant='store'):
     return dict(L=_L(r, cam[0], panels=3, panel_w=40, fill_k=0.4, fill_col=(0.78, 0.86, 1.0), exposure=-0.85), cam=cam, focus=(0.5, -3.0, 1.2), fstop=7.0, preset='store')
 
 
-# ============================================================ 40. diner booth
+# ============================================================ food helpers (Dec 9)
+def _burger(parent, loc):
+    x, y, z = loc
+    G.cyl(parent, 'bun_bottom', 0.065, 0.025, m('#d9a35a', 0.8), (x, y, z), seg=14)
+    G.cyl(parent, 'patty', 0.068, 0.022, m('#5a3424', 0.85), (x, y, z + 0.025), seg=14)
+    G.box(parent, 'cheese', (0.11, 0.11, 0.006), m('#f2c94c', 0.6), (x, y, z + 0.05), rot=(0, 0, 0.78))
+    G.cyl(parent, 'lettuce', 0.07, 0.008, m('#7aa64e', 0.8), (x, y, z + 0.054), seg=14)
+    G.ball(parent, 'bun_top', 0.066, m('#d9a35a', 0.8), (x, y, z + 0.062), scale=(1, 1, 0.62), seg=14, rings=8)
+
+
+def _fries(parent, loc, col='#c4322a'):
+    x, y, z = loc
+    G.box(parent, 'fry_box', (0.08, 0.05, 0.09), m(col, 0.6), (x, y, z + 0.045), bevel=0.006)
+    for k in range(8):
+        G.box(parent, 'fry', (0.011, 0.011, 0.09), m('#f2c94c', 0.7), (x - 0.03 + (k % 4) * 0.02, y - 0.01 + (k // 4) * 0.02, z + 0.1 + (k % 3) * 0.01), rot=(0.1 * (k % 3 - 1), 0.12 * (k % 2), 0))
+
+
+def _cup(parent, loc, col='#c4322a'):
+    x, y, z = loc
+    G.cyl(parent, 'cup', 0.042, 0.15, m('#fbf8f1', 0.6), (x, y, z), r2=0.05, seg=14)
+    G.cyl(parent, 'cup_band', 0.047, 0.05, m(col, 0.6), (x, y, z + 0.06), seg=14, cap=False)
+    G.cyl(parent, 'cup_lid', 0.052, 0.012, m('#fbf8f1', 0.6), (x, y, z + 0.15), seg=14)
+    G.rod(parent, (x + 0.01, y, z + 0.15), (x + 0.02, y, z + 0.25), 0.005, m(col), 'straw', seg=6)
+
+
+def _tray_meal(name, loc, rot=0, tray='#c4532f', col='#c4322a'):
+    R = G.root(name, loc, rot)
+    G.box(R, 'tray', (0.42, 0.32, 0.02), m(tray, 0.5), (0, 0, 0.01), bevel=0.006)
+    _burger(R, (-0.08, 0.02, 0.02)); _fries(R, (0.1, 0.06, 0.02), col); _cup(R, (0.12, -0.08, 0.02), col)
+    return R
+
+
+# ============================================================ 40. diner (long room, one-point view)
 def build_diner(variant='night'):
-    """our diner corner: teal + cream booths along a window wall with neon outside, mint laminate tables with
-    milkshakes, condiments, napkin dispensers, a counter with stools behind, checker floor, pendant lamps."""
+    """our diner, seen straight down the middle: teal booths under windows on the left, a red counter with chrome
+    stools on the right and a back bar with shake mixers, coffee pots and mugs; at the far end a big neon EAT, the
+    MAYBEVILLE DINER sign, a glowing jukebox and the kitchen pass with order tickets. Red pendants over the booths,
+    teal ones over the counter, black + cream checker floor. Night: neon outside the windows; day: street daylight."""
     night = variant == 'night'
-    r = rk.Room('diner', W=4.6, D=5.0, H=2.8, WY=1.8, wall=TX.plaster('#e6c48e', amount=0.08), floor=rk.checker('#2b2522', '#efe6d4', 0.3))
-    r.window('left', 0.4, 1.55, w=2.6, h=1.1, view='street', night=night, panes=(3, 1), seed=41, trim='#c7cacd')
+    r = rk.Room('diner', W=5.2, D=9.5, H=3.0, WY=4.0, wall=TX.plaster('#efe0c0', amount=0.06), floor=rk.checker('#2b2522', '#efe6d4', 0.4), ceiling='#f2e8d6')
+    booth_y = (-2.9, -0.7, 1.5)
+    for k, y in enumerate(booth_y):
+        r.window('left', y, 1.65, w=1.7, h=1.15, view='street', night=night, panes=(2, 1), seed=80 + k, trim='#c7cacd', sill_props=False)
     r.build()
-    G.box(r.F['left'], 'wall_band', (5.0, 0.02, 0.12), m('#2f6b6b', 0.5), (0.4, -0.01, 0.95))
-    G.box(r.F['back'], 'wall_band', (4.6, 0.02, 0.12), m('#2f6b6b', 0.5), (0, -0.01, 0.95))
-    for k, y in enumerate((1.0, -0.6)):
+    teal = m('#2f6b6b', 0.55); red = m('#c4322a', 0.5); ch = MT.metal('#c7cacd', 0.3)
+    for w_ in ('left', 'right', 'back'):
+        a, b = r.span(w_)
+        G.box(r.F[w_], 'wainscot', (b - a, 0.02, 0.95), teal, ((a + b) / 2, -0.01, 0.475))
+        G.box(r.F[w_], 'chrome_trim', (b - a, 0.03, 0.04), ch, ((a + b) / 2, -0.02, 0.96))
+        G.box(r.F[w_], 'red_stripe', (b - a, 0.02, 0.1), red, ((a + b) / 2, -0.011, 2.5))
+    # booths on the left
+    for k, y in enumerate(booth_y):
         for s, ry in ((1, 0), (-1, 180)):
             b = P2.booth2('booth%d_%d' % (k, s), (0, 0, 0), 0, None, colour='#2f6b6b', w=1.2)
-            b.location = (-1.65 + 0.0, y + s * 0.62, 0); b.rotation_euler = (0, 0, math.radians(ry - 90 + 90))
-        P2.diner_table2('dtable%d' % k, (-1.65, y, 0), 0, None, w=1.0, d=0.65, top='#9fd0bc')
-        P2.condiments2(None, -1.95, y, 0.76)
-        P2.milkshake2('shake%d' % k, (-1.5, y + 0.12, 0.76), 0, None, flavour=('#f2b6c4', '#f6e7c8')[k])
-        P.plate_food('fries%d' % k, (-1.45, y - 0.15, 0.76), 0, None, food='pancakes')
-        P2.pendant2('pendant%d' % k, (-1.65, y, r.H), 0, None, shade='#c4322a', drop=0.9, power=45 if night else 12, on=True)
-    G.box(r.F['back'], 'counter', (3.0, 0.6, 1.05), m('#efe6d4', 0.6), (0.6, -0.3, 0.525), bevel=0.01)
-    G.box(r.F['back'], 'counter_top', (3.1, 0.66, 0.04), m('#c4322a', 0.5), (0.6, -0.33, 1.07), bevel=0.01)
-    G.box(r.F['back'], 'counter_chrome', (3.0, 0.02, 0.06), MT.metal('#c7cacd', 0.3), (0.6, -0.61, 0.95))
-    for k in range(4):
-        st = G.root('stool%d' % k); rk.parent_to(st, r.F['back'], (-0.5 + k * 0.6, -0.9, 0))
-        G.cyl(st, 'stool_post', 0.03, 0.7, MT.metal('#c7cacd', 0.3), (0, 0, 0), seg=10)
-        G.cyl(st, 'stool_seat', 0.19, 0.08, m('#c4322a', 0.5), (0, 0, 0.7), seg=18)
-    for k, c in enumerate(('#e9c46a', '#f2b6c4', '#9fd0e8')):
-        G.cyl(r.F['back'], 'pie_dome', 0.13, 0.15, m('#e6ecee', 0.2), (0.2 + k * 0.5, -0.3, 1.09), seg=18)
-        G.cyl(r.F['back'], 'pie', 0.11, 0.05, m(c, 0.7), (0.2 + k * 0.5, -0.3, 1.09), seg=18)
-    P2.jukebox_sign2(r.F['back'], 0.6, 2.1, 0.0, text='EAT', col='#e8475f')
-    r.clock('back', 1.9, 2.0, r=0.16, rim='#2f6b6b', hour=9, minute=5)
-    r.poster('back', -1.0, 1.7, w=0.4, h=0.55, kind='menu', seed=5)
-    if night:
-        G.box(r.F['left'], 'neon_out', (0.8, 0.02, 0.18), MT.emission('#ff5a8a', 10.0), (0.4, 1.3, 1.7))
-    cam = ((0.9, -2.9, 1.45), (-1.0, 0.6, 1.0), 24)
-    return dict(L=_L(r, cam[0], sun_el=20), cam=cam, focus=(-1.6, 0.2, 0.9), fstop=5.0)
-
-
-# ============================================================ 41. fast food counter
-def build_fast_food(variant='store'):
-    """burger counter: glowing menu boards with pictures, two registers, tray stack, napkins + straws, soda
-    fountain, fry station behind, red + mustard tiles, a queue rope, a kids' meal box on a tray."""
-    night = variant == 'night'
-    r = rk.Room('fastfood', W=4.4, D=5.0, H=3.0, WY=1.6, wall=TX.tiles_square('#c4322a', '#efe4cc', tile=0.15, size=0.6, name='ff_tiles'), floor=rk.checker('#e9c46a', '#efe4cc', 0.3))
-    r.build()
-    G.box(r.F['back'], 'upper_wall', (4.6, 0.02, 1.1), m('#e9c46a', 0.7), (0, -0.01, 2.45))
-    for k in range(3):
-        u = -1.35 + k * 1.35
-        G.box(r.F['back'], 'menu_frame', (1.25, 0.06, 0.75), m('#2b2522', 0.6), (u, -0.05, 2.35), bevel=0.01)
-        img = rk.poster_image(('food', 'menu', 'food')[k], k + 3, W=256, H=150)
-        G.plane(r.F['back'], 'menu_board', 1.18, 0.68, MT.image_mat('menu_%d' % k, img, img.shape[1], img.shape[0], 0.5, alpha=False, emit=1.6), (u, -0.085, 2.35))
-    G.box(r.F['back'], 'back_counter', (4.4, 0.6, 0.95), MT.metal('#b9bcc0', 0.5), (0, -0.3, 0.475), bevel=0.01)
-    for k in range(3):
-        G.box(r.F['back'], 'fry_basket', (0.3, 0.25, 0.15), MT.metal('#9a9ea2', 0.5), (-1.5 + k * 0.35, -0.3, 1.0), bevel=0.01)
-    sf = G.root('soda'); rk.parent_to(sf, r.F['back'], (1.4, -0.35, 0.95))
-    G.box(sf, 'fountain', (0.7, 0.45, 0.65), m('#c4322a', 0.5), (0, 0, 0.33), bevel=0.02)
-    for k in range(3):
-        G.box(sf, 'soda_label', (0.16, 0.01, 0.2), m(('#2f6b9a', '#3f7a46', '#e9c46a')[k], 0.5), (-0.22 + k * 0.22, -0.23, 0.45))
-    G.box(None, 'front_counter', (3.6, 0.7, 1.05), m('#efe4cc', 0.6), (0, 0.2, 0.525), bevel=0.01)
-    G.box(None, 'front_counter_top', (3.7, 0.78, 0.05), m('#3a3532', 0.5), (0, 0.2, 1.07), bevel=0.01)
-    G.box(None, 'counter_stripe', (3.6, 0.02, 0.15), m('#c4322a', 0.6), (0, -0.16, 0.8))
-    for k, x in enumerate((-0.9, 0.6)):
-        G.box(None, 'register', (0.35, 0.3, 0.15), m('#2b2522', 0.5), (x, 0.3, 1.17), bevel=0.02)
-        G.box(None, 'register_screen', (0.3, 0.03, 0.2), MT.emission('#9fd0e8', 1.6), (x, 0.25, 1.38), rot=(math.radians(-15), 0, 0))
+            b.location = (-1.98, y + s * 0.62, 0); b.rotation_euler = (0, 0, math.radians(ry))
+        P2.diner_table2('dtable%d' % k, (-1.98, y, 0), 0, None, w=1.0, d=0.62, top='#9fd0bc')
+        P2.condiments2(None, -2.3, y, 0.76)
+        P2.milkshake2('shake%d' % k, (-1.85, y + 0.12, 0.76), 0, None, flavour=('#f2b6c4', '#f6e7c8', '#8a5a3a')[k])
+        P.plate_food('plate%d' % k, (-1.8, y - 0.14, 0.76), 0, None, food=('pancakes', 'eggs', 'pancakes')[k])
+        P2.pendant2('booth_pendant%d' % k, (-1.98, y, r.H), 0, None, shade='#c4322a', drop=1.0, power=90 if night else 22, on=True)
+        if night:
+            G.box(r.F['left'], 'neon_out', (0.8, 0.02, 0.15), MT.emission(('#ff5a8a', '#6ad0ff', '#ffd25a')[k], 9.0), (y, 1.25, 1.75))
+    # counter + stools on the right
+    cnt = G.root('counter', (1.5, 0.4, 0))
+    G.box(cnt, 'counter_body', (0.7, 6.0, 1.0), m('#efe6d4', 0.6), (0, 0, 0.5), bevel=0.01)
+    G.box(cnt, 'counter_front', (0.02, 6.0, 0.8), red, (-0.36, 0, 0.45))
+    for k in range(13):
+        G.box(cnt, 'front_rib', (0.025, 0.06, 0.8), ch, (-0.375, -2.9 + k * 0.48, 0.45), bevel=0.01)
+    G.box(cnt, 'counter_top', (0.8, 6.1, 0.05), m('#c4322a', 0.45), (-0.02, 0, 1.03), bevel=0.012)
+    G.box(cnt, 'counter_edge', (0.03, 6.1, 0.06), ch, (-0.42, 0, 1.02), bevel=0.01)
     for k in range(6):
-        G.box(None, 'tray', (0.45, 0.35, 0.02), m('#c4532f', 0.5), (1.4, 0.1, 1.11 + k * 0.022), bevel=0.006)
-    G.box(None, 'tray_front', (0.45, 0.35, 0.02), m('#c4532f', 0.5), (-0.15, -0.05, 1.11), bevel=0.006)
-    G.box(None, 'meal_box', (0.2, 0.14, 0.14), m('#c4322a', 0.6), (-0.2, -0.05, 1.19), bevel=0.01)
-    G.box(None, 'meal_handle', (0.16, 0.02, 0.06), m('#e9c46a', 0.6), (-0.2, -0.05, 1.29))
-    G.cyl(None, 'cup', 0.05, 0.16, m('#efe4cc', 0.6), (-0.02, -0.02, 1.12), r2=0.06, seg=14)
-    G.rod(None, (-0.02, -0.02, 1.28), (0.0, -0.01, 1.38), 0.006, m('#c4322a'), 'straw', seg=6)
-    for x in (-1.6, 0.2):
-        G.cyl(None, 'rope_post', 0.03, 0.95, MT.metal('#c9a45a', 0.35), (x, -1.0, 0), seg=10)
-        G.cyl(None, 'rope_base', 0.15, 0.03, MT.metal('#c9a45a', 0.35), (x, -1.0, 0), seg=14)
-    G.tube(None, [tuple(p) for p in G.sag(Vector((-1.6, -1.0, 0.9)), Vector((0.2, -1.0, 0.9)), 10, 0.2)], 0.02, m('#c4322a', 0.6), 'queue_rope')
-    G.box(None, 'ceiling_strip', (3.8, 0.3, 0.03), MT.emission('#fff4e0', 3.0), (0, 0.0, r.H - 0.02))
-    cam = ((0.8, -3.0, 1.55), (-0.1, 1.0, 1.4), 24)
-    return dict(L=_L(r, cam[0], panels=2, panel_w=160), cam=cam, focus=(-0.1, 0.2, 1.2), fstop=6.0)
+        st = G.root('stool%d' % k, (0.82, -2.1 + k * 1.0, 0))
+        G.cyl(st, 'stool_foot', 0.2, 0.03, ch, (0, 0, 0), seg=18)
+        G.cyl(st, 'stool_post', 0.035, 0.72, ch, (0, 0, 0), seg=10)
+        G.cyl(st, 'stool_seat', 0.2, 0.09, red, (0, 0, 0.72), seg=20)
+        G.torus(st, 'stool_rim', 0.2, 0.012, ch, (0, 0, 0.765), seg=24, rseg=4)
+    for k, (y, c) in enumerate(((-1.6, '#e9c46a'), (0.4, '#f2b6c4'), (2.4, '#9fd0e8'))):
+        G.cyl(None, 'pie_stand', 0.04, 0.1, ch, (1.55, y, 1.055), seg=12)
+        G.cyl(None, 'pie', 0.13, 0.05, m(c, 0.7), (1.55, y, 1.15), seg=18)
+        G.ball(None, 'pie_dome', 0.16, m('#dfe9ee', 0.3), (1.55, y, 1.17), scale=(1, 1, 0.8), seg=16, rings=8)
+    for k, y in enumerate((-2.4, -0.6, 1.4)):
+        G.box(None, 'napkin_box', (0.09, 0.12, 0.12), ch, (1.28, y, 1.115), bevel=0.01)
+        G.cyl(None, 'ketchup', 0.025, 0.14, red, (1.28, y + 0.12, 1.055), seg=10)
+        G.cyl(None, 'mustard', 0.025, 0.14, m('#e9c46a', 0.5), (1.28, y + 0.18, 1.055), seg=10)
+    P2.milkshake2('counter_shake', (1.3, -1.1, 1.055), 0, None, flavour='#f2b6c4')
+    P.plate_food('counter_plate', (1.35, 0.9, 1.055), 0, None, food='pancakes')
+    reg = G.root('register', (1.55, 3.05, 1.055))
+    G.box(reg, 'reg_body', (0.32, 0.36, 0.16), m('#2b2522', 0.5), (0, 0, 0.08), bevel=0.02)
+    G.box(reg, 'reg_glow', (0.005, 0.2, 0.08), MT.emission('#9fd0e8', 1.2), (-0.165, 0, 0.12))
+    Fr = r.F['right']
+    G.box(Fr, 'back_bar', (6.4, 0.45, 0.95), MT.metal('#b9bcc0', 0.45), (-0.4, -0.225, 0.475), bevel=0.01)
+    G.box(Fr, 'bar_shelf', (6.4, 0.25, 0.04), wood('#8a5530', 3), (-0.4, -0.125, 1.7), bevel=0.004)
+    for k in range(12):
+        G.cyl(Fr, 'mug', 0.045, 0.1, m(('#fbf8f1', '#c4322a', '#2f6b6b')[k % 3], 0.5), (-3.2 + k * 0.5, -0.12, 1.72), seg=12)
+    for k, u in enumerate((-2.0, 0.2)):
+        mx = G.root('shake_mixer%d' % k); rk.parent_to(mx, Fr, (u, -0.22, 0.95))
+        G.box(mx, 'mixer_base', (0.2, 0.18, 0.12), m('#9fd0bc', 0.5), (0, 0, 0.06), bevel=0.02)
+        G.rod(mx, (0, 0.05, 0.12), (0, 0.05, 0.5), 0.025, m('#9fd0bc', 0.5), 'mixer_post', seg=10)
+        G.box(mx, 'mixer_head', (0.14, 0.24, 0.12), m('#9fd0bc', 0.5), (0, -0.02, 0.52), bevel=0.03)
+        G.cyl(mx, 'mixer_cup', 0.05, 0.18, ch, (0, -0.08, 0.15), r2=0.055, seg=14)
+    for k, u in enumerate((1.3, 1.7)):
+        G.cyl(Fr, 'coffee_maker', 0.12, 0.35, m('#2b2522', 0.5), (u, -0.22, 0.95), seg=14)
+        G.ball(Fr, 'coffee_pot', 0.08, m('#5a3424', 0.4), (u, -0.33, 1.03), seg=12, rings=8)
+    G.box(Fr, 'letter_board', (1.3, 0.04, 0.6), m('#2b2522', 0.7), (-1.0, -0.03, 2.1), bevel=0.01)
+    for j, ln in enumerate(("TODAY'S SPECIAL", 'PANCAKES  4', 'SHAKES  3')):
+        G.text(Fr, ln, 0.075 if j else 0.07, m('#fbf8f1' if j else '#f6c453', 0.6), (-1.0, -0.055, 2.26 - j * 0.15))
+    r.clock('right', 1.3, 2.15, r=0.18, rim='#2f6b6b', hour=9, minute=5)
+    for k, y in enumerate((-1.6, 0.6, 2.6)):
+        P2.pendant2('counter_pendant%d' % k, (1.45, y, r.H), 0, None, shade='#2f6b6b', drop=0.95, power=80 if night else 20, on=True)
+    # far wall: dark sign band with MAYBEVILLE DINER, big neon EAT, jukebox, kitchen pass with tickets
+    Fb = r.F['back']
+    G.box(Fb, 'sign_band', (5.2, 0.03, 0.42), m('#2b2522', 0.6), (0, -0.015, 2.72))
+    G.text(Fb, 'MAYBEVILLE  DINER', 0.22, MT.emission('#ff7aa8', 5.0), (0, -0.04, 2.64), font='C:/Windows/Fonts/arialbd.ttf')
+    G.torus(Fb, 'eat_ring', 0.42, 0.025, MT.emission('#6ad0ff', 5.0), (-0.55, -0.04, 1.85), rot=(math.radians(90), 0, 0), seg=40, rseg=6)
+    G.text(Fb, 'EAT', 0.34, MT.emission('#ff3a4a', 7.0), (-0.55, -0.05, 1.73), font='C:/Windows/Fonts/arialbd.ttf')
+    G.point_light(Fb, 'neon_glow', (-0.55, -0.6, 1.9), 30 if night else 10, (1.0, 0.45, 0.5), 0.4)
+    jb = G.root('jukebox'); rk.parent_to(jb, Fb, (-1.9, -0.35, 0))
+    G.box(jb, 'jb_body', (0.8, 0.55, 1.2), m('#8a3a2a', 0.5), (0, 0, 0.6), bevel=0.04)
+    G.cyl(jb, 'jb_arch', 0.4, 0.55, m('#8a3a2a', 0.5), (0, 0, 1.2), rot=(math.radians(90), 0, 0), seg=24)
+    G.cyl(jb, 'jb_glow', 0.33, 0.57, MT.emission('#ffb04a', 3.0), (0, 0, 1.2), rot=(math.radians(90), 0, 0), seg=24)
+    for k, c in enumerate(('#ff5a8a', '#6ad0ff', '#ffd25a')):
+        G.box(jb, 'jb_tube', (0.05, 0.57, 0.9), MT.emission(c, 3.0), (-0.32 + k * 0.32, 0, 0.6))
+    G.box(jb, 'jb_window', (0.5, 0.57, 0.3), m('#2b2522', 0.5), (0, 0, 0.95))
+    G.point_light(Fb, 'jb_light', (-1.9, -0.9, 1.3), 25 if night else 8, (1.0, 0.6, 0.4), 0.3)
+    G.box(Fb, 'kitchen_pass', (1.5, 0.05, 0.6), MT.emission('#ffd9a0', 1.0), (1.15, -0.01, 1.55))
+    G.box(Fb, 'pass_shelf', (1.7, 0.3, 0.04), ch, (1.15, -0.15, 1.24), bevel=0.005)
+    G.box(Fb, 'pass_frame', (1.7, 0.06, 0.08), ch, (1.15, -0.04, 1.89), bevel=0.005)
+    G.rod(Fb, (0.45, -0.12, 1.82), (1.85, -0.12, 1.82), 0.008, ch, 'order_rail', seg=6)
+    for k in range(6):
+        G.box(Fb, 'ticket', (0.08, 0.005, 0.12), m('#fbf8f1', 0.7), (0.55 + k * 0.24, -0.13, 1.74), rot=(0, 0.1 * (k % 3 - 1), 0))
+    for k in range(2):
+        P.plate_food('pass_plate%d' % k, tuple(r.world('back', 0.8 + k * 0.6, 0.15, 1.26)), 0, None, food=('pancakes', 'eggs')[k])
+    fan = G.root('ceiling_fan', (-0.3, 0.8, r.H))
+    G.rod(fan, (0, 0, 0), (0, 0, -0.25), 0.015, ch, 'fan_rod', seg=8)
+    G.cyl(fan, 'fan_motor', 0.12, 0.12, ch, (0, 0, -0.36), seg=18)
+    for j in range(4):
+        G.box(fan, 'fan_blade', (0.58, 0.12, 0.015), wood('#6a4024', 4), (math.cos(j * math.pi / 2 + 0.4) * 0.4, math.sin(j * math.pi / 2 + 0.4) * 0.4, -0.3),
+              rot=(math.radians(8), 0, j * math.pi / 2 + 0.4), bevel=0.01)
+    cam = ((0.0, -5.15, 1.5), (-0.05, 4.0, 1.5), 20)
+    L = _L(r, cam[0], sun_el=20, fill_k=0.9 if night else 0.7, fill_col=(0.74, 0.84, 1.0))
+    return dict(L=L, cam=cam, focus=(0.0, -0.5, 1.0), fstop=6.0)
+
+
+# ============================================================ 41. fast food (dining room to a glowing counter)
+def build_fast_food(variant='store'):
+    """BURGER BUDDY, our own fast food place, seen straight down the dining room: little tables under the left
+    windows, red booths along the right wall, a queue rope and a condiment station, and at the far end the long
+    counter with three registers under four glowing menu boards and the brand sign, the kitchen behind it (fryers,
+    grill, heat lamps, soda fountain). Trays with burgers, fries and cups on the tables."""
+    night = variant == 'night'
+    r = rk.Room('fastfood', W=5.2, D=11.0, H=3.4, WY=4.5, wall=m('#e9c46a', 0.75), floor=rk.checker('#e9c46a', '#efe4cc', 0.4), ceiling='#f2e8d6')
+    win_y = (-3.6, -0.9, 1.6)
+    for k, y in enumerate(win_y):
+        r.window('left', y, 1.6, w=1.8, h=1.3, view='street', night=night, panes=(2, 1), seed=90 + k, trim='#efe4cc', sill_props=False)
+    r.build()
+    tile = TX.tiles_square('#c4322a', '#efe4cc', tile=0.15, size=0.6, name='ff_tiles')
+    red = m('#c4322a', 0.5); ch = MT.metal('#c7cacd', 0.3)
+    for w_ in ('left', 'right', 'back'):
+        a, b = r.span(w_)
+        G.box(r.F[w_], 'tile_wainscot', (b - a, 0.02, 1.1), tile, ((a + b) / 2, -0.01, 0.55))
+        G.box(r.F[w_], 'tile_cap', (b - a, 0.035, 0.05), red, ((a + b) / 2, -0.018, 1.12), bevel=0.005)
+    # counter across the back
+    G.box(None, 'front_counter', (4.8, 0.7, 1.05), m('#efe4cc', 0.6), (0, 2.85, 0.525), bevel=0.01)
+    G.box(None, 'front_counter_top', (4.9, 0.8, 0.05), m('#3a3532', 0.5), (0, 2.85, 1.075), bevel=0.01)
+    G.box(None, 'counter_stripe', (4.8, 0.02, 0.18), red, (0, 2.49, 0.78))
+    for k, x in enumerate((-1.4, 0.0, 1.4)):
+        G.box(None, 'register', (0.35, 0.3, 0.15), m('#2b2522', 0.5), (x, 2.9, 1.17), bevel=0.02)
+        G.box(None, 'register_screen', (0.3, 0.03, 0.2), MT.emission('#9fd0e8', 1.4), (x, 2.84, 1.38), rot=(math.radians(-15), 0, 0))
+        G.box(None, 'reg_num', (0.18, 0.03, 0.18), m('#e9c46a', 0.5), (x, 2.48, 0.95), bevel=0.01)
+        G.text(None, str(k + 1), 0.12, red, (x, 2.465, 0.9), font='C:/Windows/Fonts/arialbd.ttf')
+    for k in range(7):
+        G.box(None, 'tray_stack', (0.45, 0.35, 0.02), m('#c4532f', 0.5), (2.05, 2.8, 1.11 + k * 0.022), bevel=0.006)
+    _tray_meal('counter_meal', (-0.8, 2.75, 1.1), 0)
+    # kitchen behind
+    Fb = r.F['back']
+    G.box(Fb, 'kitchen_counter', (5.2, 0.6, 0.95), MT.metal('#b9bcc0', 0.5), (0, -0.3, 0.475), bevel=0.01)
+    for k in range(3):
+        G.box(Fb, 'fryer', (0.45, 0.5, 0.15), MT.metal('#9a9ea2', 0.5), (-2.2 + k * 0.5, -0.3, 1.0), bevel=0.01)
+        G.box(Fb, 'fry_oil', (0.38, 0.4, 0.01), m('#c98a2a', 0.4), (-2.2 + k * 0.5, -0.3, 1.075))
+    G.box(Fb, 'grill', (1.2, 0.5, 0.06), m('#2b2522', 0.6), (-0.3, -0.3, 0.98), bevel=0.01)
+    for k in range(6):
+        G.cyl(Fb, 'grill_patty', 0.06, 0.02, m('#5a3424', 0.85), (-0.75 + k * 0.18, -0.3, 1.01), seg=12)
+    G.box(Fb, 'heat_lamp', (2.0, 0.3, 0.05), MT.emission('#ff9a4a', 2.5), (1.2, -0.3, 1.75))
+    G.point_light(Fb, 'heat_glow', (1.2, -0.4, 1.6), 40 if night else 25, (1.0, 0.55, 0.3), 0.3)
+    sf = G.root('soda'); rk.parent_to(sf, Fb, (1.95, -0.35, 0.95))
+    G.box(sf, 'fountain', (0.8, 0.45, 0.65), red, (0, 0, 0.33), bevel=0.02)
+    for k in range(3):
+        G.box(sf, 'soda_label', (0.14, 0.01, 0.2), m(('#2f6b9a', '#3f7a46', '#e9c46a', '#f2b6c4')[k], 0.5), (-0.27 + k * 0.18, -0.23, 0.45))
+    G.box(Fb, 'cup_shelf', (5.2, 0.3, 0.04), MT.metal('#b9bcc0', 0.5), (0, -0.15, 1.85))
+    for k in range(13):
+        G.cyl(Fb, 'shelf_cup', 0.045, 0.14, m('#fbf8f1', 0.6), (-2.3 + k * 0.38, -0.15, 1.87), r2=0.05, seg=12)
+        G.cyl(Fb, 'shelf_cup_band', 0.051, 0.05, m(('#c4322a', '#e9c46a')[k % 2], 0.6), (-2.3 + k * 0.38, -0.15, 1.93), seg=12, cap=False)
+    # menu boards + brand
+    G.box(Fb, 'upper_wall', (5.2, 0.02, 1.35), m('#2b2522', 0.6), (0, -0.01, 2.68))
+    for k in range(3):
+        u = -1.7 + k * 1.7
+        img = rk.poster_image(('food', 'menu', 'food', 'menu')[k], k + 3, W=256, H=150)
+        G.plane(Fb, 'menu_board', 1.55, 0.88, MT.image_mat('ffmenu_%d' % k, img, img.shape[1], img.shape[0], 0.5, alpha=False, emit=1.3), (u, -0.045, 2.45))
+        G.box(Fb, 'menu_frame', (1.62, 0.04, 0.95), m('#c4322a', 0.5), (u, -0.015, 2.45), bevel=0.01)
+    G.text(Fb, 'BURGER BUDDY', 0.38, MT.emission('#ffd25a', 3.0), (0, -0.04, 3.1), font='C:/Windows/Fonts/arialbd.ttf')
+    # dining: tables under the windows, booths on the right
+    for k, y in enumerate(win_y):
+        tb = G.root('ff_table%d' % k, (-1.85, y, 0))
+        G.box(tb, 'ff_top', (0.75, 0.75, 0.04), m('#efe4cc', 0.5), (0, 0, 0.74), bevel=0.01)
+        G.cyl(tb, 'ff_post', 0.04, 0.72, ch, (0, 0, 0), seg=10)
+        G.cyl(tb, 'ff_foot', 0.25, 0.02, ch, (0, 0, 0), seg=16)
+        for s in (-1, 1):
+            cr = G.root('ff_chair', (-1.85, y + s * 0.6, 0), 0 if s > 0 else 180)
+            G.box(cr, 'chair_seat', (0.42, 0.42, 0.05), m(('#c4322a', '#e9c46a', '#2f6b9a')[k], 0.5), (0, 0, 0.45), bevel=0.02)
+            G.box(cr, 'chair_back', (0.42, 0.05, 0.4), m(('#c4322a', '#e9c46a', '#2f6b9a')[k], 0.5), (0, 0.2, 0.7), bevel=0.02)
+            for sx in (-0.17, 0.17):
+                for sy in (-0.17, 0.17):
+                    G.rod(cr, (sx, sy, 0.45), (sx, sy, 0), 0.012, ch, 'chair_leg', seg=6)
+        _tray_meal('table_meal%d' % k, (-1.85, y, 0.76), 15 * k)
+        P2.pendant2('table_pendant%d' % k, (-1.85, y, r.H), 0, None, shade='#c4322a', drop=1.3, power=50 if night else 18, on=True)
+    for k, y in enumerate((-3.4, -0.7, 1.9)):
+        for s, ry in ((1, 0), (-1, 180)):
+            b = P2.booth2('ff_booth%d_%d' % (k, s), (0, 0, 0), 0, None, colour='#c4322a', w=1.2)
+            b.location = (2.0, y + s * 0.62, 0); b.rotation_euler = (0, 0, math.radians(ry))
+        P2.diner_table2('ff_btable%d' % k, (2.0, y, 0), 0, None, w=1.0, d=0.62, top='#efe4cc')
+        if k != 1:
+            _tray_meal('booth_meal%d' % k, (1.9, y, 0.76), -10, tray='#2f6b9a', col='#e9a03a')
+        P2.pendant2('booth_pendant%d' % k, (2.0, y, r.H), 0, None, shade='#e9c46a', drop=1.3, power=50 if night else 18, on=True)
+    # queue rope + condiment station + balloons
+    for x in (-1.4, 0.4):
+        G.cyl(None, 'rope_post', 0.03, 0.95, MT.metal('#c9a45a', 0.35), (x, 1.6, 0), seg=10)
+        G.cyl(None, 'rope_base', 0.15, 0.03, MT.metal('#c9a45a', 0.35), (x, 1.6, 0), seg=14)
+    G.tube(None, [tuple(p) for p in G.sag(Vector((-1.4, 1.6, 0.9)), Vector((0.4, 1.6, 0.9)), 10, 0.2)], 0.02, red, 'queue_rope')
+    cs = G.root('condiments', (0.75, 0.75, 0))
+    G.box(cs, 'cs_body', (0.7, 0.5, 1.0), m('#2b2522', 0.6), (0, 0, 0.5), bevel=0.02)
+    G.box(cs, 'cs_top', (0.74, 0.54, 0.04), ch, (0, 0, 1.02), bevel=0.01)
+    for k, c in enumerate(('#c4322a', '#e9c46a', '#3f7a46')):
+        G.cyl(cs, 'pump', 0.06, 0.22, m(c, 0.5), (-0.22 + k * 0.22, 0.08, 1.04), seg=14)
+        G.rod(cs, (-0.22 + k * 0.22, 0.08, 1.26), (-0.22 + k * 0.22, -0.05, 1.3), 0.012, ch, 'pump_nozzle', seg=6)
+    G.box(cs, 'napkins', (0.16, 0.12, 0.14), ch, (0.2, -0.15, 1.11), bevel=0.01)
+    for k, c in enumerate(('#c4322a', '#e9c46a', '#2f6b9a')):
+        P2.balloon2('ff_balloon%d' % k, (-2.35 + k * 0.12, 2.05, 0), 0, None, colour=c, h=2.3 + k * 0.1)
+    _hang_sign('promo_sign', (0.0, -1.2, 2.95), 1.8, 0.45, '#c4322a', 'NEW! BIG BUDDY', tcol='#ffd25a', size=0.16, drop=0.2)
+    for y in (-3.0, 0.5):
+        for x in (-1.2, 1.2):
+            G.box(None, 'ceiling_panel', (0.7, 1.4, 0.03), MT.emission('#fff4e0', 1.0), (x, y, r.H - 0.02))
+    cam = ((0.1, -4.1, 1.55), (0.0, 4.2, 1.75), 20)
+    return dict(L=_L(r, cam[0], panels=3, panel_w=50, fill_k=0.45, fill_col=(0.78, 0.86, 1.0), exposure=-0.6), cam=cam, focus=(0.0, -1.0, 1.0), fstop=6.0, preset='store' if not night else 'night_lamp')
 
 
 # ============================================================ 42. doctor's exam room
@@ -440,7 +605,7 @@ def build_doctor(variant='store'):
     r.clock('back', 0.9, 2.15, r=0.13, rim='#3f7a72', hour=10, minute=40)
     r.switch('right', 0.9, 1.15)
     for k in range(2):
-        G.box(None, 'ceiling_panel', (0.6, 1.2, 0.02), MT.emission('#fff4e0', 2.5), (-0.4 + k * 0.9, -0.3, r.H - 0.02))
+        G.box(None, 'ceiling_panel', (0.6, 1.2, 0.02), MT.emission('#fff4e0', 1.1), (-0.4 + k * 0.9, -0.3, r.H - 0.02))
     cam = ((0.6, -2.4, 1.45), (-0.25, 0.6, 1.05), 24)
     return dict(L=_L(r, cam[0], panels=2, panel_w=110, sun_el=30), cam=cam, focus=(-0.3, 0.6, 0.9), fstop=5.0)
 
@@ -562,7 +727,7 @@ def build_classroom(variant='day'):
     for u in (-1.6, 0.0, 1.6):
         rk.plant('sill_plant', tuple(r.world('left', u + 0.3, 0.08, 0.86)), size=0.35, pot='#c4532f', seed=int(u * 10) % 7)
     for k in range(3):
-        G.box(None, 'ceiling_panel', (0.6, 1.2, 0.02), MT.emission('#fff4e0', 2.5), (-0.5 + k * 1.2, 0.0, r.H - 0.02))
+        G.box(None, 'ceiling_panel', (0.6, 1.2, 0.02), MT.emission('#fff4e0', 1.1), (-0.5 + k * 1.2, 0.0, r.H - 0.02))
     cam = ((1.4, -3.4, 1.55), (-0.4, 1.2, 1.1), 24)
     return dict(L=_L(r, cam[0], sun_el=30 if variant == 'day' else 9), cam=cam, focus=(-0.4, 0.0, 0.8), fstop=6.0)
 
@@ -600,11 +765,11 @@ def build_school_hall(variant='store'):
     G.box(ex, 'exit_box', (0.5, 0.08, 0.2), m('#efe6d4', 0.5), (0, 0, 0), bevel=0.01)
     G.text(ex, 'EXIT', 0.12, MT.emission('#ff3a2a', 6.0), (0, -0.045, 0))
     for k in range(5):
-        G.box(None, 'ceiling_panel', (0.6, 1.2, 0.02), MT.emission('#fff4e0', 2.8), (0, r.WY - 1.0 - k * 2.0, r.H - 0.02))
+        G.box(None, 'ceiling_panel', (0.6, 1.2, 0.02), MT.emission('#fff4e0', 1.1), (0, r.WY - 1.0 - k * 2.0, r.H - 0.02))
     P3.backpack('dropped_bag', (0.5, 0.5, 0), 30, None, col='#c4322a')
     P3.book('dropped_book', (0.3, 0.1, 0.01), 60, None, col='#2f6b9a', open_=False)
     cam = ((-0.4, -3.5, 1.5), (0.2, 6.0, 1.2), 24)
-    return dict(L=_L(r, cam[0], panels=5, panel_w=130), cam=cam, focus=(0.0, 0.0, 1.0), fstop=6.0)
+    return dict(L=_L(r, cam[0], panels=5, panel_w=85), cam=cam, focus=(0.0, 0.0, 1.0), fstop=6.0)
 
 
 # ============================================================ 46. school cafeteria
@@ -645,9 +810,9 @@ def build_cafeteria(variant='store'):
     for k, (c, lab) in enumerate((('#3f6b62', 'TRASH'), ('#2f6b9a', 'RECYCLE'))):
         G.cyl(None, 'bin', 0.28, 0.9, m(c, 0.6), (2.5, -0.6 + k * 0.7, 0), seg=16)
     for k in range(4):
-        G.box(None, 'ceiling_panel', (0.6, 1.2, 0.02), MT.emission('#fff4e0', 2.8), (-1.2 + (k % 2) * 2.4, 0.8 - (k // 2) * 2.4, r.H - 0.02))
+        G.box(None, 'ceiling_panel', (0.6, 1.2, 0.02), MT.emission('#fff4e0', 1.1), (-1.2 + (k % 2) * 2.4, 0.8 - (k // 2) * 2.4, r.H - 0.02))
     cam = ((2.0, -4.6, 1.6), (-0.4, 1.5, 1.05), 24)
-    return dict(L=_L(r, cam[0], panels=4, panel_w=200, sun_el=35), cam=cam, focus=(0.0, 0.0, 0.8), fstop=6.0)
+    return dict(L=_L(r, cam[0], panels=4, panel_w=130, sun_el=35), cam=cam, focus=(0.0, 0.0, 0.8), fstop=6.0)
 
 
 # ============================================================ 47. kindergarten room

@@ -37,13 +37,13 @@ car_back | good (rebuilt top): open sunroof with sky + branches, visors, grab ha
 car_front | good: road lamps through the windshield, starry sky through the sunroof, glowing dino tablet
 supermarket | good (rebuilt big): MAYBE MART, wide main aisle to a freezer wall, side aisles with number signs, SALE end caps, produce stands, can pyramid
 checkout | good (rebuilt): MAYBE MART front end, one-point view; 5 numbered lanes, street window wall, glowing entrance, rocket ride, gumballs
-diner | teal booths, neon, counter stools; strong
-fast_food | menu boards, registers, queue rope; good
+diner | good (rebuilt): one-point diner; teal booths, red counter + stools, pie domes, neon EAT + MAYBEVILLE DINER, jukebox, kitchen pass
+fast_food | good (rebuilt): BURGER BUDDY; tables + booths down to a glowing counter, 3 menu boards, kitchen, trays with burgers + fries
 doctor | exam table, eye chart; good
 hospital | bed, IV, monitor, balloons; good
-classroom | desks, chalkboard, art line; good
-school_hall | lockers both sides, exit sign; good
-cafeteria | trays, serving line, mural; good, bright
+classroom | desks, chalkboard, art line; good; ceiling panels toned down
+school_hall | lockers both sides, exit sign; good; ceiling panels toned down
+cafeteria | trays, serving line, mural; good, bright; ceiling panels toned down
 kindergarten | carpet squares, small tables, cubbies; good
 ice_cream | good (rebuilt): long parlour, one-point view; 24-tub case + menu boards, window booths, neon SCOOPS + giant cone, fans, bunting
 fair | ferris wheel, stalls, string lights at golden hour; strong

@@ -54,6 +54,10 @@ Render time: 8-14 s per still (RX 5500 XT, HIP, 56 samples + OIDN, 540x960).
 - `fill_col` in L: rooms can ask for a cool fill against their warm key (light_presets._fill).
 - `tex2.grain` now caches (wood textures were regenerated every call: station build 13 s -> ~3 s).
 
+- Diner (MAYBEVILLE DINER) + fast food (BURGER BUDDY) rebuilt as one-point rooms like the shops.
+- School rooms + hospital: ceiling panels toned down (emission 1.1, softer panel lights).
+- `geo._obj` caches the parent's collection (users_collection made big builds quadratic): supermarket 15.0 -> 13.6 s.
+
 ## Left / weakest (next step)
-1. Supermarket is ~15 s per still (build 4 s from the dense shelves); everything else 9-14 s.
-2. Diner + fast food are still the original size; can get the same one-point "big shop" treatment as the shops if wanted.
+Nothing weak left: all 50 rooms / 101 stills rated good, every still 9-14 s. Next work would be new rooms or using
+the rooms in videos.

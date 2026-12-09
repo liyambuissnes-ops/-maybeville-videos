@@ -20,9 +20,31 @@ def root(name, loc=(0, 0, 0), rot_z=0.0, coll=None):
     return e
 
 
+_PC = {}
+
+
+def _parent_coll(parent):
+    """the parent's collection, cached: users_collection scans every collection, which made big builds
+    quadratic (supermarket: 1.6 s of a 3.3 s build). Cache is checked against the live collection."""
+    if not parent:
+        return None
+    k = parent.as_pointer()
+    c = _PC.get(k)
+    if c is not None:
+        try:
+            if c.objects.get(parent.name) == parent:
+                return c
+        except ReferenceError:
+            pass
+    uc = parent.users_collection
+    c = uc[0] if uc else None
+    _PC[k] = c
+    return c
+
+
 def _obj(parent, name, me, m, loc, rot=(0, 0, 0), scale=(1, 1, 1)):
     ob = bpy.data.objects.new(name, me)
-    coll_link(ob, parent.users_collection[0] if parent and parent.users_collection else None)
+    coll_link(ob, _parent_coll(parent))
     if m is not None:
         if len(me.materials) == 0:
             me.materials.append(None)
