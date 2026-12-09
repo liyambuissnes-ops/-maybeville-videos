@@ -283,8 +283,8 @@ MOUTHS = ('flat', 'soft', 'smile', 'grin', 'laugh', 'frown', 'wobble', 'cry_open
 EXPR = {
     'neutral': ('open', 'flat'), 'soft': ('open', 'soft'), 'smile': ('open', 'smile'), 'grin': ('open', 'grin'),
     'laugh': ('open', 'laugh'), 'laugh_closed': ('happy', 'laugh'), 'joy': ('happy', 'smile'),
-    'sad': ('sad', 'frown'), 'teary': ('teary', 'wobble'), 'cry': ('cry', 'cry_open'),
-    'surprised': ('surprised', 'O'), 'worried': ('worried', 'flat'), 'angry': ('angry', 'frown'),
+    'sad': ('sad', 'frown_blush'), 'teary': ('teary', 'wobble'), 'cry': ('cry', 'cry_open'),
+    'surprised': ('surprised', 'O'), 'worried': ('worried', 'flat'), 'angry': ('angry', 'frown_blush'),
     'sleepy': ('sleepy', 'flat'), 'eyes_closed': ('blink', 'soft'), 'asleep': ('blink', 'flat'),
     'whistle': ('open', 'whistle'), 'wink': ('wink', 'smile'),
     'talk_a': ('open', 'talk_a'), 'talk_e': ('open', 'talk_e'), 'talk_o': ('open', 'talk_o'),
@@ -326,9 +326,9 @@ EMOJI = False
 EMOJI_EYES = ('heart', 'scared', 'worried', 'surprised', 'squint')
 EMOJI_MOUTHS = ('wobble', 'yuck')
 
-ERX, ERY = 4.4, 5.7          # eye oval radii (deg on the head): small calm dots (old: ~5.4 x 7.0)
-BROW_X, BROW_Y0 = 18.6, 10.4  # brows sit close above the eyes (old: 18.5 above)
-BROW_W, BROW_TH, BROW_ARCH = 5.2, 1.75, 0.6
+ERX, ERY = 4.9, 6.6          # eye oval radii: solid black ovals, taller than wide (tinyplanetlab close-ups)
+BROW_X, BROW_Y0 = 18.8, 12.0  # thick brows sit just above the eyes
+BROW_W, BROW_TH, BROW_ARCH = 5.6, 3.9, 0.3   # chunky bold brows: they carry the feeling (ref: keytohope, chocolate)
 
 EYE_FIELDS = ('by_l', 'by_r', 'bt_l', 'bt_r', 'lt_l', 'lt_r', 'ls_l', 'ls_r', 'lb_l', 'lb_r', 'sz', 'tear')
 BROW_FIELDS = ('by_l', 'by_r', 'bt_l', 'bt_r')
@@ -394,13 +394,17 @@ MOUTH_P = {   # small and quiet by default; open mouths are a little heavier
     'smirk': _mp(c=1.1, w=3.0, x=0.9, tl=0.95, th=0.85),
     'side': _mp(c=-0.2, w=1.9, x=1.7, tl=-0.35),
     'scream': _mp(c=-0.3, w=3.6, o=12.0, th=1.0, x=0.25, tl=0.3, rnd=0.8, teeth=0.7, tongue=1.0),   # Dec 9 redo: big tall open
-    'tense': _mp(c=-1.0, w=3.3, o=2.4, th=1.0, x=0.3, tl=-0.5, teeth=1.0),   # scared: small tense grimace, top teeth
-    'firm': _mp(c=-0.35, w=2.4, th=1.3, x=0.6, tl=0.55),   # determined: pressed, one corner tighter
+    'tense': _mp(c=-0.25, w=3.7, o=2.0, th=1.0, x=0.3, tl=-0.35, teeth=2.0),   # scared: nervous toothy grimace (ref: outfits)
+    'firm': _mp(c=-0.45, w=2.7, th=1.3, x=0.5, tl=0.5),   # determined: pressed, one corner tighter
     'yawn': _mp(w=1.9, o=4.2, rnd=1.0, tongue=1.0),
     'pout': _mp(c=-1.1, w=1.7, th=1.15, x=0.15),
     'yuck': _mp(c=-0.7, w=3.1, x=0.5, tl=-0.8, th=0.9),
     'grit': _mp(c=0.1, w=3.0, o=1.3, teeth=2.0),
 }
+
+
+MOUTH_TH = 1.15   # mouth lines have weight (refs; scales with MOUTH_K2)
+MOUTH_K2 = 2.75   # new mouths ~35% larger than the old MOUTH_K = 2 lines (refs: keytohope frown, outfits grin)
 
 
 def _stroke(c, cx, cy, w, th, rot, arch):
@@ -409,7 +413,7 @@ def _stroke(c, cx, cy, w, th, rot, arch):
     dx, dy = c.X - cx, c.Y - cy
     xr = dx * co + dy * si; yr = -dx * si + dy * co
     t = np.clip(xr / w, -1, 1)
-    thick = th * (1 - 0.5 * t * t)
+    thick = th * (1 - 0.22 * t * t)
     band = 1 - _sm(thick * 0.5, thick * 0.5 + 0.3, np.abs(yr - arch * (1 - t * t)))
     return band * (1 - _sm(w - 0.3, w + 0.3, np.abs(xr)))
 
@@ -451,14 +455,14 @@ def paint_mouth_p(p, blush=False):
     if blush:
         for sx in (-1, 1):
             c.put(c.ell(sx * 23.5, -15.0, 5.2, 3.0, soft=1.5), BLUSH, 0.7)
-    c.X = c.X / MOUTH_K; c.Y = MY + (c.Y - MY) / MOUTH_K
+    c.X = c.X / MOUTH_K2; c.Y = MY + (c.Y - MY) / MOUTH_K2           # new mouths a bit bigger than the old thin lines
     w = p['w']; dx = c.X - p['x']; t = np.clip(dx / w, -1, 1)
     o = p['o']
     yline = MY + p['c'] * (t * t) - p['c'] * 0.4 + p['tl'] * t * 0.5
     inside = np.abs(dx) < w
     closed_a = 1 - _sm(0.2, 0.55, o)
     if closed_a > 0.01:
-        thick = p['th'] * (1 - 0.4 * t * t)
+        thick = p['th'] * MOUTH_TH * (1 - 0.35 * t * t)
         band = (1 - _sm(thick * 0.5, thick * 0.5 + 0.3, np.abs(c.Y - yline))) * (1 - _sm(w - 0.3, w + 0.3, np.abs(dx)))
         c.put(band, MOUTH, closed_a)
     if o > 0.15:
@@ -471,9 +475,14 @@ def paint_mouth_p(p, blush=False):
         c.put(reg, INSIDE, oa)
         if p['tongue'] > 0.01:
             c.put(reg * c.ell(p['x'], MY - 0.55 * o, w * 0.5, 0.28 * o + 0.3, soft=0.5), TONGUE, p['tongue'] * oa)
-        if p['teeth'] > 1.5:
-            c.put(reg, TEETH, oa)
-            c.put(reg * (1 - _sm(0.1, 0.3, np.abs(c.Y - (MY + 0.1)))), '#c9bfb2', oa)
+        if p['teeth'] > 1.5:                                     # clenched / nervous grimace: dark rim, teeth inside
+            cy = MY + p['c'] * 0.3; rot = p['tl'] * 6.0
+            outer = c.sell(p['x'], cy, w, 0.5 * o + 0.45, n=3.2, rot=rot, soft=0.3)
+            inner = c.sell(p['x'], cy, w - 0.55, 0.5 * o - 0.05, n=3.2, rot=rot, soft=0.25)
+            c.put(outer, MOUTH, oa); c.put(inner, TEETH, oa)
+            c.put(inner * (1 - _sm(0.12, 0.32, np.abs(c.Y - cy))), '#b9aea0', oa)
+            for k in (-0.45, 0.0, 0.45):
+                c.put(inner * (1 - _sm(0.1, 0.28, np.abs(c.X - (p['x'] + k * w)))), '#b9aea0', oa * 0.8)
         elif p['teeth'] > 0.01:
             ttop = top if p['rnd'] < 0.5 else MY - 0.1 * o + 0.5 * o + 0.35
             c.put(reg * _sm(-0.75, -0.45, c.Y - ttop), TEETH, p['teeth'] * oa)
