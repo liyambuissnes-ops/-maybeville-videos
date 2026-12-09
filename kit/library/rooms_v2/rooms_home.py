@@ -259,13 +259,13 @@ def build_hallway(variant='day'):
 
 
 # ============================================================ 7. stairs + upstairs landing
-def build_stairs(variant='day'):
+def build_stairs(variant='day', win_x=-0.75):
     """stair along the left wall rising to a landing with a railing; a window + frame at the top, wainscot,
     runner on the treads, a basket of laundry on the bottom step, console table + mirror at the foot."""
     night = variant == 'night'
     r = rk.Room('stairs', W=3.2, D=4.6, H=5.2, WY=1.8, wall=TX.plaster('#cf9566', amount=0.1),
                 floor=rk.floor_wood('#9a643a', '#6e4426', board=0.13), ceiling_on=False)
-    r.window('back', -0.75, 3.85, w=0.8, h=1.0, view='garden', night=night, curtain=None, seed=9)
+    r.window('back', win_x, 3.85, w=0.8, h=1.0, view='garden', night=night, curtain=None, seed=9)   # win_x=0.85 (video 009): window over the landing, not at the stair top
     r.door('back', 0.75, w=0.75, h=1.95, colour='#efe4cc', beyond=None, panels=1)
     r.build()
     G.box(r.R, 'ceiling_up', (4, 6, 0.06), m('#e9dcc2', 0.95), (0, 0, r.H + 0.03))
@@ -286,8 +286,9 @@ def build_stairs(variant='day'):
         G.rod(None, (-0.15 + k * 0.13, ly + 0.05, n * rise), (-0.15 + k * 0.13, ly + 0.05, n * rise + 0.9), 0.014, m('#efe4cc', 0.6), 'baluster', seg=8)
     G.box(None, 'newel_top', (0.1, 0.1, 1.05), hm, (-0.2, ly + 0.05, n * rise + 0.52), bevel=0.008)
     # upstairs: door, frame, sconce on the back wall
-    r.frame('back', 0.55, 3.75, w=0.42, h=0.5, picture='family', seed=41)
-    r.sconce('back', 1.15, 3.85, on=night, power=14)
+    side = win_x > 0
+    r.frame('back', -0.75 if side else 0.55, 3.75, w=0.42, h=0.5, picture='family', seed=41)
+    r.sconce('back', 0.0 if side else 1.15, 3.85, on=night, power=14)
     rk.plant('landing_plant', (1.2, r.WY - 0.3, n * rise), size=1.2, pot='#2f4f55', seed=5)
     # downstairs: console + mirror on the right wall, gallery climbing the left wall
     con = P2.side_table2('console', (0, 0, 0), 0, None, wood='#6a4024', h=0.8, w=0.4); r.place('right', con, 0.3, 0.25)
@@ -319,7 +320,7 @@ def build_stairs(variant='day'):
     r.switch('right', 1.1, 1.15)
     rk.rug('hall_rug', (0.65, -1.2, 0), w=1.0, d=1.6, kind='stripes', cols=('#c4532f', '#efe6d2', '#2f4f55', '#e9c46a'))
     cam = ((0.85, -3.1, 1.25), (-0.15, 0.6, 1.9), 22)
-    L = _L(r, cam[0], key=((-0.75, r.WY + 1.0, 4.2), (0.0, -1.0, 1.0)), key_w=260)
+    L = _L(r, cam[0], key=((win_x, r.WY + 1.0, 4.2), (0.0, -1.0, 1.0)), key_w=260)
     L['c'] = (0, 0, 2.0)
     return dict(L=L, cam=cam, focus=(-0.4, 0.0, 1.5), fstop=6.0)
 

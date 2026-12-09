@@ -31,7 +31,7 @@ sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, NF
 LIGHT = {1: ('night', 'night_lamp', -0.65), 2: ('day', 'day_warm', None), 3: ('golden', 'golden', None),
          4: ('night', 'night_lamp', -0.5), 5: ('day', 'dawn', None), 6: ('golden', 'golden', -0.55), 7: ('golden', 'golden', -0.55)}
 variant, preset, expo = LIGHT[SEC]
-spec = RH.build_stairs(variant)
+spec = RH.build_stairs(variant, win_x=float(os.environ.get('WIN_X', '-0.75')))   # Liyams: they walked INTO the window
 rk.finish_pose()
 for nm in ('laundry',):                                  # the basket on the bottom steps would sit under the feet
     for ob in [o for o in bpy.data.objects if o.name.startswith(nm)]:
@@ -312,8 +312,18 @@ if SEC == 3:
     acc = {}; u = 0.3
     for f in range(1, NF + 1):                           # her pace: his pace, then she lets go and speeds up
         acc[f] = u; v = 1 / 22 + (1 / 7.5 - 1 / 22) * ss(LET, LET + 12, f); u += v
-    stair_climb(K, 1, NF, climb_plan(3, 2, 14, first='r'), lane_x=KXL, up=True, lean=10, frames_per_step=22, arms=True,
-                u_of_f=lambda f: acc[f])
+    STOP3 = max(f for f in range(1, NF + 1) if acc[f] < 7.0) + 1      # 7 moves: both feet on tread 9
+    stair_climb(K, 1, STOP3, climb_plan(3, 2, 6, first='r') + [('r', 8, 9)], lane_x=KXL, up=True, lean=10, frames_per_step=22,
+                arms=True, u_of_f=lambda f: acc[f])
+    sc.frame_set(STOP3); PO.upd()
+    r0 = {bn: Vector(PO.pb(K, bn).rotation_euler) for bn in MO.LEG_BONES}; l0 = Vector(K.arm.location)
+    for f in range(STOP3 + 1, NF + 1):                   # turns round on the step to look back at him
+        k = eio((f - STOP3) / 12)
+        MO._root_key(K, f, loc=tuple(l0), yaw=180 - 160 * k)
+        for bn in MO.LEG_BONES:
+            PO.pb(K, bn).rotation_euler = r0[bn] * (1 - k)
+        PO.key(K, MO.LEG_BONES, f)
+    MO.wave(K, STOP3 + 12, dur=min(40, NF - STOP3 - 12), side='l', waves=2)
     held = {}
     for f in range(1, NF + 1):
         sc.frame_set(f); PO.upd()
@@ -351,15 +361,15 @@ if SEC == 4:
     D = dad(45); K = girl(15); people = [D, K]
     PO.relax(D); PO.relax(K)
     LAND = NST * RISE
-    DPOS = Vector((-0.28, SY0 + NST * RUN + 0.3, LAND))     # on the landing, just right of the stair top, facing the stair
-    dyaw = math.degrees(math.atan2(-0.75, 0.66))
+    DPOS = Vector((-1.27, SY0 + NST * RUN + 0.16, LAND))    # landing is only 0.3 m deep: top-left corner, facing down the stair
+    dyaw = -12.0
     MO._root_key(D, 1, loc=tuple(DPOS), yaw=dyaw)
     MO._root_key(D, NF, loc=tuple(DPOS), yaw=dyaw)
-    TOP = 76
-    stair_climb(K, 1, TOP, climb_plan(6, 5, 8, first='r') + [('r', 13, 14)], lane_x=SX + 0.05, up=True, lean=12,
+    TOP = 68
+    stair_climb(K, 1, TOP, climb_plan(6, 5, 7, first='r') + [('l', 12, 13)], lane_x=SX + 0.22, up=True, lean=12,
                 frames_per_step=8.4, t_off=0.2, arms=True)
     sc.frame_set(TOP); PO.upd()
-    p0 = Vector((K.arm.location.x, K.arm.location.y)); p2 = Vector((1.6, p0.y + 0.4)); c1 = p0 + Vector((0.3, 0.42))
+    p0 = Vector((K.arm.location.x, K.arm.location.y)); p2 = Vector((2.0, SY0 + NST * RUN + 0.13)); c1 = Vector((p0.x + 0.25, p2.y))
     path = [tuple((p0 * (1 - u) ** 2 + c1 * 2 * u * (1 - u) + p2 * u * u)) for u in [i / 16 for i in range(17)]]
     d0 = (Vector(path[1]) - Vector(path[0])).normalized(); yaw1 = math.degrees(math.atan2(d0.x, -d0.y))
     r0 = {b: Vector(PO.pb(K, b).rotation_euler) for b in MO.LEG_BONES}
@@ -389,7 +399,7 @@ if SEC == 4:
         for s, sx in (('l', -1), ('r', 1)):
             sh = D.arm.matrix_world @ PO.pb(D, 'upperarm_' + s).head
             rest_h = sh + Vector((0, 0, -0.62)) + drt * sx * 0.06 + dfw * 0.03
-            open_h = sh + Vector((0, 0, -0.3)) + drt * sx * 0.34 + dfw * 0.3
+            open_h = sh + Vector((0, 0, -0.3)) + drt * sx * 0.2 + dfw * 0.3
             PO.hand_to(D, s, rest_h.lerp(open_h, op), pole_world=sh + drt * sx * 0.4 - Vector((0, 0, 0.5)) - dfw * 0.2, frame=f)
             PO.palm_to(D, s, (drt * -sx) * (1 - op) + (dfw * 0.7 - drt * sx * 0.3) * op, frame=f)
             PO.curl(D, s, 0.35, frame=f)
