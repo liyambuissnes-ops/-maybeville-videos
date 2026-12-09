@@ -68,7 +68,7 @@ def _at(lst, f):
     return cur
 
 
-BLINKABLE = ('open', 'sad', 'worried', 'angry', 'teary', 'surprised', 'look', 'brave', 'thinking', 'confused',
+BLINKABLE = ('open', 'glad', 'sad', 'worried', 'angry', 'teary', 'surprised', 'look', 'brave', 'thinking', 'confused',
              'determined', 'annoyed', 'scared')
 
 # ---- Dec 9: hand-animated acting on the calm parametric faces (faces.EYE_P / MOUTH_P) -------------------------

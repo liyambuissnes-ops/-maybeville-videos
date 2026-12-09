@@ -276,13 +276,13 @@ def paint_mouth(state='soft'):
     return c.rgba()
 
 
-EYES = ('open', 'blink', 'happy', 'sad', 'worried', 'surprised', 'sleepy', 'angry', 'teary', 'cry', 'wink', 'brave', 'thinking', 'shock',
+EYES = ('open', 'blink', 'happy', 'glad', 'sad', 'worried', 'surprised', 'sleepy', 'angry', 'teary', 'cry', 'wink', 'brave', 'thinking', 'shock',
         'confused', 'annoyed', 'scared', 'squint', 'proud', 'heart', 'determined')
 MOUTHS = ('flat', 'soft', 'smile', 'grin', 'laugh', 'frown', 'wobble', 'cry_open', 'O', 'whistle', 'talk_a', 'talk_e', 'talk_o', 'talk_m', 'tense', 'firm',
           'smirk', 'side', 'scream', 'yawn', 'pout', 'yuck', 'grit')   # any mouth + '_blush' = rosy cheeks
 EXPR = {
-    'neutral': ('open', 'flat'), 'soft': ('open', 'soft'), 'smile': ('open', 'smile'), 'grin': ('open', 'grin'),
-    'laugh': ('open', 'laugh'), 'laugh_closed': ('happy', 'laugh'), 'joy': ('happy', 'smile'),
+    'neutral': ('open', 'flat'), 'soft': ('open', 'soft'), 'smile': ('open', 'smile'), 'grin': ('glad', 'grin'),
+    'laugh': ('glad', 'laugh'), 'laugh_closed': ('happy', 'laugh'), 'joy': ('happy', 'smile'),
     'sad': ('sad', 'frown_blush'), 'teary': ('teary', 'wobble'), 'cry': ('cry', 'cry_open'),
     'surprised': ('surprised', 'O'), 'worried': ('worried', 'flat'), 'angry': ('angry', 'frown_blush'),
     'sleepy': ('sleepy', 'flat'), 'eyes_closed': ('blink', 'soft'), 'asleep': ('blink', 'flat'),
@@ -327,8 +327,8 @@ EMOJI_EYES = ('heart', 'scared', 'worried', 'surprised', 'squint')
 EMOJI_MOUTHS = ('wobble', 'yuck')
 
 ERX, ERY = 4.9, 6.6          # eye oval radii: solid black ovals, taller than wide (tinyplanetlab close-ups)
-BROW_X, BROW_Y0 = 18.8, 12.0  # thick brows sit just above the eyes
-BROW_W, BROW_TH, BROW_ARCH = 5.6, 3.9, 0.3   # chunky bold brows: they carry the feeling (ref: keytohope, chocolate)
+BROW_X, BROW_Y0 = 18.8, 12.6  # brows sit just above the eyes
+BROW_W, BROW_TH, BROW_ARCH = 8.2, 2.7, 0.9   # long soft-arched brows (Liyams: no short brows)
 
 EYE_FIELDS = ('by_l', 'by_r', 'bt_l', 'bt_r', 'lt_l', 'lt_r', 'ls_l', 'ls_r', 'lb_l', 'lb_r', 'sz', 'tear')
 BROW_FIELDS = ('by_l', 'by_r', 'bt_l', 'bt_r')
@@ -346,6 +346,7 @@ EYE_P = {   # (l, r) pairs are never equal on purpose: one brow higher, one eye 
     'look': _ep(by=(0.0, 0.45), bt=(2, -1), lt=(0.08, 0.13)),
     'blink': _ep(by=(0.0, 0.4), bt=(2, -1), lt=(1.0, 1.0), lb=(0.0, 0.0)),
     'happy': _ep(by=(2.0, 2.5), bt=(3, 0), lt=(0.3, 0.26), lb=(0.78, 0.84)),
+    'glad': _ep(by=(1.6, 2.0), bt=(4, 1), lt=(0.06, 0.04), lb=(0.24, 0.28)),   # smiling open eyes: lower lids pushed up
     'sad': _ep(by=(0.5, 1.0), bt=(16, 12), lt=(0.36, 0.44), ls=(0.55, 0.5), lb=(0.02, 0.04), sz=0.95),
     'worried': _ep(by=(1.3, 1.8), bt=(13, 18), lt=(0.12, 0.2), ls=(0.35, 0.3), lb=(0.14, 0.1), sz=0.92),
     'surprised': _ep(by=(3.0, 3.5), bt=(5, 2), lt=(0.0, 0.0), lb=(0.0, 0.0), sz=1.12),
@@ -380,8 +381,8 @@ MOUTH_P = {   # small and quiet by default; open mouths are a little heavier
     'flat': _mp(c=0.15, w=2.5, th=0.8, x=0.3, tl=0.18),
     'soft': _mp(c=0.95, w=3.1, th=0.8, x=0.2, tl=0.22),
     'smile': _mp(c=1.9, w=4.1, th=0.9, x=0.3, tl=0.4),
-    'grin': _mp(c=1.3, w=4.3, o=2.2, th=0.95, x=0.2, tl=0.3, teeth=1.0, tongue=0.4),
-    'laugh': _mp(c=1.5, w=4.9, o=3.4, th=1.0, x=0.2, tl=0.3, teeth=1.0, tongue=1.0),
+    'grin': _mp(c=1.6, w=4.6, o=3.0, th=0.95, x=0.2, tl=0.3, teeth=1.0, tongue=0.3),
+    'laugh': _mp(c=1.8, w=5.2, o=4.8, th=1.0, x=0.2, tl=0.3, teeth=1.0, tongue=1.0),
     'frown': _mp(c=-1.4, w=3.2, th=0.85, x=-0.2, tl=-0.35),
     'wobble': _mp(c=-0.95, w=2.6, th=0.8, x=0.4, tl=0.45),
     'cry_open': _mp(c=-1.5, w=3.6, o=2.4, th=0.95, x=0.3, tl=0.35, tongue=0.8),
@@ -393,8 +394,8 @@ MOUTH_P = {   # small and quiet by default; open mouths are a little heavier
     'talk_m': _mp(c=0.15, w=2.4, th=1.1),
     'smirk': _mp(c=1.1, w=3.0, x=0.9, tl=0.95, th=0.85),
     'side': _mp(c=-0.2, w=1.9, x=1.7, tl=-0.35),
-    'scream': _mp(c=-0.3, w=3.6, o=12.0, th=1.0, x=0.25, tl=0.3, rnd=0.8, teeth=0.7, tongue=1.0),   # Dec 9 redo: big tall open
-    'tense': _mp(c=-0.25, w=3.7, o=2.0, th=1.0, x=0.3, tl=-0.35, teeth=2.0),   # scared: nervous toothy grimace (ref: outfits)
+    'scream': _mp(c=-0.3, w=4.6, o=10.5, th=1.0, x=0.25, tl=0.3, rnd=0.6, teeth=0.7, tongue=1.0),   # Dec 9 redo: big tall open
+    'tense': _mp(c=-0.25, w=5.0, o=2.6, th=1.0, x=0.3, tl=-0.35, teeth=2.0),   # scared: nervous toothy grimace (ref: outfits)
     'firm': _mp(c=-0.45, w=2.7, th=1.3, x=0.5, tl=0.5),   # determined: pressed, one corner tighter
     'yawn': _mp(w=1.9, o=4.2, rnd=1.0, tongue=1.0),
     'pout': _mp(c=-1.1, w=1.7, th=1.15, x=0.15),
