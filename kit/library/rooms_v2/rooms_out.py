@@ -281,7 +281,7 @@ def build_street(variant='sun'):
     rk.tree('street_tree5', (-11.0, 1.2, 0), 0, None, h=5.2, leaf='#6a9a48')
     P2.streetlight2('streetlight', (-1.6, 0.45, 0), 180, None, on=night, power=220)
     P2.streetlight2('streetlight2', (-8.0, 0.45, 0), 180, None, on=night, power=220)
-    P2.car2('parked_car', (-3.5, -1.2, 0), 0, None, colour='#c4532f')
+    P2.car2('parked_car', (-9.5, -1.2, 0), 0, None, colour='#c4532f')   # parked down the block, out of frame (Dec 9)
     rk.hydrant('hydrant', (2.4, 0.5, 0))
     rk.mailbox('mailbox', (-0.6, 0.5, 0), 0, col='#2f4f6f')
     rk.backdrop(16.0, night=night)

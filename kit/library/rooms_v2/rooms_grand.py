@@ -144,8 +144,34 @@ def build_grandpa_shed(variant='day'):
         for sy in (-0.22, 0.22):
             G.cyl(mw, 'wheel', 0.09, 0.05, m('#2b2522'), (sx * 1.15, sy, 0.09), rot=(0, math.radians(90), 0), seg=14)
     G.tube(mw, [(0, 0.2, 0.25), (0, 0.6, 0.7), (0, 0.75, 0.95)], 0.015, MT.metal('#9a9ea2'), 'mower_handle')
+    # Dec 9 dressing: watering can, potting-soil sack, straw hat on a nail, saw, fishing rod + tackle box, gloves
+    wc = G.root('watering_can', (0.5, 0.55, 0), 30)
+    G.cyl(wc, 'wc_body', 0.13, 0.26, m('#3f7a8a', 0.55), (0, 0, 0), seg=16)
+    G.rod(wc, (0.1, 0, 0.08), (0.32, 0, 0.32), 0.018, m('#3f7a8a', 0.55), 'wc_spout', seg=8)
+    G.cyl(wc, 'wc_rose', 0.035, 0.03, m('#3f7a8a', 0.55), (0.33, 0, 0.33), rot=(0, math.radians(45), 0), seg=10)
+    G.torus(wc, 'wc_handle', 0.1, 0.014, m('#3f7a8a', 0.55), (-0.04, 0, 0.27), rot=(math.radians(90), 0, 0), seg=16, rseg=4, arc=math.pi)
+    G.box(None, 'soil_sack', (0.45, 0.2, 0.62), MT.weave('#b98a52', 70.0, bump=0.15), (-1.6, -0.05, 0.3), rot=(math.radians(-8), 0, math.radians(-80)), bevel=0.06, seg=3)
+    G.box(None, 'soil_label', (0.3, 0.01, 0.2), m('#3f7a46', 0.7), (-1.495, -0.07, 0.36), rot=(math.radians(-8), 0, math.radians(-80)))
+    G.text(None, 'SOIL', 0.07, m('#f6e7c8', 0.7), (-1.488, -0.07, 0.34), rot=(math.radians(90 - 8), 0, math.radians(-80)), extrude=0.0)
+    Fb = r.F['back']
+    G.cyl(Fb, 'hat_nail', 0.006, 0.05, m('#6a6460'), (0.55, -0.03, 1.78), rot=(math.radians(90), 0, 0), seg=6)
+    G.cyl(Fb, 'hat_brim', 0.21, 0.02, MT.weave('#e2c27a', 60.0, bump=0.3), (0.55, -0.04, 1.6), rot=(math.radians(90), 0, 0), seg=24)
+    G.ball(Fb, 'hat_crown', 0.11, MT.weave('#e2c27a', 60.0, bump=0.3), (0.55, -0.1, 1.63), scale=(1, 0.95, 0.8), seg=14, rings=8)
+    G.box(Fb, 'hat_band', (0.22, 0.02, 0.035), m('#4a3a2a', 0.7), (0.55, -0.13, 1.6), bevel=0.008)
+    Fl = r.F['left']
+    G.box(Fl, 'saw_blade', (0.45, 0.004, 0.12), MT.metal('#9ea3a8', 0.4), (0.95, -0.02, 1.15), bevel=0.002)
+    G.box(Fl, 'saw_handle', (0.12, 0.03, 0.13), wood('#8a5530', 4), (1.22, -0.03, 1.16), bevel=0.015)
+    G.rod(None, (-1.72, 1.1, 0.0), (-1.55, 1.12, 2.15), 0.008, wood('#c9a06a', 3), 'fishing_rod', seg=6)
+    G.cyl(None, 'rod_reel', 0.035, 0.03, MT.metal('#9ea3a8', 0.4), (-1.7, 1.08, 0.4), rot=(0, math.radians(90), 0), seg=12)
+    G.box(None, 'tackle_box', (0.4, 0.22, 0.18), m('#3f7a46', 0.55), (-1.15, 0.85, 0.305), bevel=0.015)
+    G.box(None, 'tackle_lid', (0.41, 0.23, 0.04), m('#336a3c', 0.55), (-1.15, 0.85, 0.41), bevel=0.01)
+    for k in range(2):
+        G.box(None, 'garden_glove', (0.09, 0.15, 0.025), m('#e9c46a', 0.8), tuple(r.world('back', 0.0 + k * 0.08, 0.42, 0.93)), rot=(0, 0, math.radians(20 + k * 25)), bevel=0.01)
+    # cool daylight spilling in through the open door, against the warm bulb
+    G.area_light(None, 'door_daylight', tuple(r.world('right', 0.4, -0.7, 1.1)), 90 if not golden else 40, 1.0,
+                 (0.72, 0.82, 1.0) if not golden else (1.0, 0.7, 0.45), rot=(0, math.radians(90), 0))
     G.rod(None, (0, -0.2, 2.35), (0, -0.2, 1.9), 0.004, m('#1f1c1a'), 'cord', seg=6)
     G.ball(None, 'bulb', 0.04, MT.emission('#ffe2b0', 10.0), (0, -0.2, 1.86), seg=12, rings=8)
     G.point_light(None, 'bulb_light', (0, -0.2, 1.8), 50, (1.0, 0.72, 0.45), 0.05)
     cam = ((0.45, -1.95, 1.45), (-0.2, 0.6, 1.2), 24)
-    return dict(L=_L(r, cam[0], sun_el=24 if not golden else 9, sun_k=3.6, fill_k=1.8), cam=cam, focus=(-0.4, 0.4, 1.0), fstop=5.0)
+    return dict(L=_L(r, cam[0], sun_el=24 if not golden else 9, sun_k=3.6, fill_k=1.3, fill_col=(0.74, 0.84, 1.0)), cam=cam, focus=(-0.4, 0.4, 1.0), fstop=5.0)

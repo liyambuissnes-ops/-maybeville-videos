@@ -4,12 +4,12 @@ kitchen_night | pendant pool + blue window + under-cabinet glow; strong match
 kitchen_day | sunny farmhouse breakfast; good, sun patch subtle
 dining_birthday | yellow walls, gingham, cake, bunting; strong
 hallway | teal front door, runner, height marks; good
-stairs | stair + landing + window; ok, under-stair side plain
-entry | real coats, cubby bench, backpacks; ok, tile floor a bit plain
+stairs | good: stair + landing + window; under-stair cupboard door, picture, scarf hooks, shoes + ball basket
+entry | good: real coats, cubby bench, backpacks; dark tile border + diamond runner break up the floor
 nursery | crib + mobile, rocker, border, letters; good
-boy_bedroom | ok, bed fills the foreground
+boy_bedroom | good: bed moved along the left wall, camera pulled back; open floor with rug + toys
 girl_bedroom | string lights, vanity, dollhouse; good
-bunk_room | star wallpaper + glow stars; ok, bunk close to camera
+bunk_room | good: star wallpaper + glow stars; camera pulled back so the bunk sits in the room
 teen_bedroom | desk lamp + laptop + cork board pool; ok after fix
 parents_bedroom | lamp pools both sides; good
 grandma_bedroom | rose wallpaper, quilt, rocker; good
@@ -18,25 +18,25 @@ bathroom | mint tiles, clawfoot tub, striped curtain; good
 laundry | washer/dryer, ironing board, rack; good
 office | desk under window, bookcases; good
 attic | rafters, round window, boxes, rocking horse; strong
-basement | panelled playroom; ok, ceiling bright
+basement | good: panelled playroom; ceiling tiles toned down, lights lower + softer
 garage | good (Dec 8 rebuild): bench + full pegboard + half-built birdhouse, red tool chest, door rolled up with sun on the floor, bike, skateboard, overhead rack
 empty_bedroom | ghost frames, boxes, mattress; good mood
 grandma_kitchen | mint cabinets, doily table, copper pots; strong
 grandma_living | good: real wingback (wings flow into rolled arms), granny-square afghan, crochet pillow, ottoman
-grandpa_shed | plank shed, tools on nails, jars; ok
+grandpa_shed | good: tools on nails, jars, straw hat, watering can, soil sack, fishing rod + tackle box; warm bulb vs cool door light
 porch | good (wide): whole house with roof, neighbours, sidewalk + street in front, clouds, treeline; night readable
 backyard | good (wide): tire swing, picnic, clothesline, patio + grill, full neighbour houses, side fences
 backyard_snow | good (wide): snowman, sled, feeder, snow-capped trees; night readable
 driveway | good (wide): main house + garage with real roofs, car, hoop, chalk, sidewalk + street
-street | good (wide): five houses with real roofs down the block, open sky, parked car, hydrant
+street | good (wide): five houses with real roofs down the block, open sky, hydrant; parked car moved out of frame
 park | good (wide): swings, slide, benches, lush grass, cloud sky, hazy treeline
 bus_stop | good (wide): school bus side-on at the curb, door open, shelter + sign, chalk + leaves, street running off
 halloween_porch | good (wide): lit pumpkins, orange lights, bats, whole house + street
 christmas_living | fire + tree + stockings; good
 car_back | good (rebuilt top): open sunroof with sky + branches, visors, grab handles, tablet + colouring book on seat backs
 car_front | good: road lamps through the windshield, starry sky through the sunroof, glowing dino tablet
-supermarket | stocked aisle + freezers; ok, still a bit bright
-checkout | ok
+supermarket | good (rebuilt big): MAYBE MART, wide main aisle to a freezer wall, side aisles with number signs, SALE end caps, produce stands, can pyramid
+checkout | good (rebuilt big): 3 numbered lanes, street window wall, entrance + cart corral, gumball, rocket ride, warm pendants vs cool windows
 diner | teal booths, neon, counter stools; strong
 fast_food | menu boards, registers, queue rope; good
 doctor | exam table, eye chart; good
@@ -45,6 +45,6 @@ classroom | desks, chalkboard, art line; good
 school_hall | lockers both sides, exit sign; good
 cafeteria | trays, serving line, mural; good, bright
 kindergarten | carpet squares, small tables, cubbies; good
-ice_cream | tubs case, neon cone; ok
+ice_cream | good (rebuilt big): long 18-tub case, 3 menu boards, window booths, marble tables, ceiling fan, bunting, warm pendants
 fair | ferris wheel, stalls, string lights at golden hour; strong
-station | carriage, canopy, clock; ok
+station | good: carriage, canopy, clock; brick station house with warm windows, luggage trolley, pigeons, PLATFORM 1 sign

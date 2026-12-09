@@ -178,15 +178,15 @@ def build_basement(variant='day'):
     with crayons and paper, toy shelves with bins, chalkboard wall, ceiling tiles, play tent."""
     night = variant == 'night'
     r = rk.Room('basement', W=4.2, D=4.4, H=2.3, WY=1.4, wall=MT.stripes('#b98a52', '#a8743f', freq=1 / 0.2, axis='X', name='pine_panel'),
-                floor=MT.weave('#7a5a42', 160.0, bump=0.2), ceiling='#efe6d4')
+                floor=MT.weave('#7a5a42', 160.0, bump=0.2), ceiling='#c2b294')
     for u in (-1.0, 0.7):
         r.window('back', u, 1.98, w=0.7, h=0.32, view='garden', night=night, panes=(2, 1), seed=28, depth=0.3)
     r.build()
     r.baseboard(colour='#6a4024')
     for k in range(-2, 3):
-        G.box(None, 'ceiling_grid', (r.W, 0.025, 0.02), m('#d9d0bc'), (0, k * 0.6 - 0.3, r.H - 0.01))
+        G.box(None, 'ceiling_grid', (r.W, 0.025, 0.02), m('#968670'), (0, k * 0.6 - 0.3, r.H - 0.01))
     for k in range(-3, 4):
-        G.box(None, 'ceiling_grid', (0.025, r.D + 2, 0.02), m('#d9d0bc'), (k * 0.6, r.WY - r.D / 2, r.H - 0.01))
+        G.box(None, 'ceiling_grid', (0.025, r.D + 2, 0.02), m('#968670'), (k * 0.6, r.WY - r.D / 2, r.H - 0.01))
     sofa = P2.couch2('sofa', (0, 0, 0), 0, None, colour='#7a3a2a', width=1.9, seats=2, pillows=('#e9c46a', '#3f6b45'), ribs=False)
     r.place('back', sofa, -0.25, 0.5)
     rk.throw_blanket('throw', (-1.0, r.WY - 0.5, 0.72), col='#3f6b45')
@@ -210,8 +210,8 @@ def build_basement(variant='day'):
     r.poster('right', -1.0, 1.5, w=0.42, h=0.56, kind='alphabet', seed=12)
     r.switch('right', 1.4, 1.1); r.outlet('left', -0.8, 0.3)
     for k, x in enumerate((-0.8, 0.8)):
-        G.cyl(None, 'ceiling_light', 0.22, 0.05, MT.emission('#fff1d6', 3.0 if night else 1.0), (x, -0.2, r.H - 0.05), seg=20)
-        G.point_light(None, 'ceiling_light_l', (x, -0.2, r.H - 0.2), 45 if night else 15, (1.0, 0.82, 0.62), 0.2)
+        G.cyl(None, 'ceiling_light', 0.22, 0.05, MT.emission('#ffe9c8', 2.2 if night else 0.45), (x, -0.2, r.H - 0.05), seg=20)
+        G.point_light(None, 'ceiling_light_l', (x, -0.2, r.H - 0.55), 34 if night else 10, (1.0, 0.82, 0.62), 0.2)
     cam = ((0.6, -2.55, 1.35), (-0.15, 0.6, 1.0), 24)
     return dict(L=_L(r, cam[0], sun_el=35, sun_k=2.5), cam=cam, focus=(0.0, -0.2, 0.7), fstop=5.0)
 

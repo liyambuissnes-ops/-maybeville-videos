@@ -116,10 +116,46 @@ def view_image(kind='garden', night=False, W=256, H=256, seed=0):
     return np.clip(img, 0, 1)
 
 
+VIEW_PLATES = {('garden', False): 'garden_day', ('street', False): 'street_day', ('golden', False): 'garden_golden',
+               ('dawn', False): 'garden_dawn', ('snow', False): 'garden_snow', ('street', True): 'street_night'}
+for _k in ('garden', 'golden', 'dawn', 'snow'):
+    VIEW_PLATES[(_k, True)] = 'garden_night'
+
+
+def plate_mat(key, plate, seed, e, Sw=6.0, Sh=3.0):
+    """window view from a rendered 3D plate (tools/make_views.py). Mapped in metres on the view plane (no
+    stretching on tall/wide windows); each seed shows a different slice of the plate."""
+    path = os.path.join(HERE, 'views', plate + '.png')
+    im = bpy.data.images.get(plate + '.png') or bpy.data.images.load(path, check_existing=True)
+    mat, nt, b = MT._new(key, 0.9)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sp.inputs[0])
+    off = ((seed * 0.37) % 1.0 - 0.5) * 0.5
+    u = MT_math(nt, MT_math(nt, sp.outputs['X'], 1.0 / Sw, 'MULTIPLY'), 0.5 + off, 'ADD')
+    v = MT_math(nt, MT_math(nt, sp.outputs['Z'], 1.0 / Sh, 'MULTIPLY'), 0.5, 'ADD')
+    cb = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(u, cb.inputs[0]); nt.links.new(v, cb.inputs[1])
+    tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = im; tx.extension = 'EXTEND'; tx.interpolation = 'Cubic'
+    nt.links.new(cb.outputs[0], tx.inputs['Vector'])
+    nt.links.new(tx.outputs['Color'], b.inputs['Base Color']); nt.links.new(tx.outputs['Color'], b.inputs['Emission Color'])
+    b.inputs['Emission Strength'].default_value = e
+    mat.name = key
+    return mat
+
+
+def MT_math(nt, a, val, op):
+    n = nt.nodes.new('ShaderNodeMath'); n.operation = op
+    nt.links.new(a, n.inputs[0]); n.inputs[1].default_value = val
+    return n.outputs[0]
+
+
 def view_mat(kind, night, seed=0, strength=None):
     key = 'view_%s_%d_%d' % (kind, int(night), seed)
     if key in bpy.data.materials:
         return bpy.data.materials[key]
+    plate = VIEW_PLATES.get((kind, bool(night)))
+    if plate and os.path.exists(os.path.join(HERE, 'views', plate + '.png')):      # Dec 9: real 3D views
+        return plate_mat(key, plate, seed, strength if strength is not None else (1.1 if night else 1.55))
+    if plate:
+        print('WARNING: window view plate views/%s.png missing (gitignored) - run tools/make_views.py; using old painted view' % plate)
     img = view_image(kind, night, seed=seed)
     arr = np.concatenate([img, np.ones(img.shape[:2] + (1,))], 2)[::-1]
     e = strength if strength is not None else (0.5 if night else 1.6)

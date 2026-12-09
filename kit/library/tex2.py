@@ -225,4 +225,8 @@ def _darker(h, k=0.62):
 
 def grain(h, size=0.9, seed=0):
     """generic wood with visible grain in the given base colour (furniture default)"""
-    return _mat('grain_%s_%d' % (h.lstrip('#'), seed), _grain(512, 1024, h, _darker(h), seed), size, 0.55, 0.12)
+    name = 'grain_%s_%d' % (h.lstrip('#'), seed)
+    key = (name, size, 0.55, 0.12)
+    if key in _cache:                       # Dec 9: skip regenerating the 512x1024 grain image (was ~0.2 s per call)
+        return _cache[key]
+    return _mat(name, _grain(512, 1024, h, _darker(h), seed), size, 0.55, 0.12)

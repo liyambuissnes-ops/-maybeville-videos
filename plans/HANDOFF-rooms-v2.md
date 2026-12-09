@@ -40,6 +40,20 @@ Render time: 8-14 s per still (RX 5500 XT, HIP, 56 samples + OIDN, 540x960).
 - Outdoors widened (Liyams: "too zoomed in"): all outdoor cameras 20 mm and pulled back; porch/driveway/street now show
   whole houses with roofs, neighbours and the street; backyard got side fences, patio, grill.
 
+## Polish round 3 (Dec 9, done)
+- Window views: real 3D plates rendered once from the outdoor kit (`tools/make_views.py` -> `views/*.png`: garden
+  day/golden/dawn/snow/night, street day/night). `rk.view_mat` maps them in metres on the view plane (no stretching),
+  each window seed shows a different slice. Old painted views stay as fallback (interior/city).
+  Re-make: `blender -b --factory-startup -P kit/library/rooms_v2/tools/make_views.py -- [name ...]` (~17 s each).
+  The plates are PNGs, so gitignored: on a fresh checkout run make_views.py first (rk prints a WARNING if one is missing).
+- Shops rebuilt bigger (Liyams: "make the store and shops bigger"): supermarket = MAYBE MART big store, checkout =
+  3-lane store front with street windows, ice cream = parlour with booths, 18-tub case, ceiling fan.
+- Outdoor night: exposure -0.6, moon 0.45, camera fill scales with distance (readable on a phone, still moody).
+- Street car moved out of frame. Stairs: under-stair cupboard + hooks. Entry: tile border + runner. Boy/bunk room:
+  bed along the wall / camera pulled back. Basement ceiling toned down. Station, shed: props + warm vs cool light.
+- `fill_col` in L: rooms can ask for a cool fill against their warm key (light_presets._fill).
+- `tex2.grain` now caches (wood textures were regenerated every call: station build 13 s -> ~3 s).
+
 ## Left / weakest (next step)
-1. Outdoor night stills are moody-dark; fine for the night look, raise `outdoor_night` exposure if a video needs more.
-2. Street: the parked car is cut at the left edge (reads as foreground framing).
+1. Supermarket is ~15 s per still (build 4 s from the dense shelves); everything else 9-14 s.
+2. Diner + fast food are still the original size; can get the same "bigger" treatment if wanted.

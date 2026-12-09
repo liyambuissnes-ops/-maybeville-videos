@@ -132,72 +132,200 @@ def build_car_front(variant='outnight'):
     return dict(L=_Lout(cam[0], c=(0, -0.5, 0.8), size=(2, 3, 1.3), sun_az=160, sun_el=35, fill_k=0.25), cam=cam, focus=(-0.2, -1.0, 0.9), fstop=5.0)
 
 
-# ============================================================ 38. supermarket aisle
+# ============================================================ shop helpers (Dec 9)
+def _fruit_crate(name, loc, rot, col, n=(5, 4), r=0.055, scale=(1, 1, 1)):
+    """wooden crate heaped with round fruit (two layers in the middle)"""
+    R = G.root(name, loc, rot)
+    G.box(R, 'crate', (n[0] * r * 2 + 0.06, n[1] * r * 2 + 0.06, 0.16), wood('#b98552', 5), (0, 0, 0.08), bevel=0.006)
+    fm = m(col, 0.6)
+    for i in range(n[0]):
+        for j in range(n[1]):
+            G.ball(R, 'fruit', r, fm, (-(n[0] - 1) * r + i * 2 * r, -(n[1] - 1) * r + j * 2 * r, 0.16 + r * 0.8), scale=scale, seg=10, rings=6)
+            if 0 < i < n[0] - 1 and 0 < j < n[1] - 1:
+                G.ball(R, 'fruit', r, fm, (-(n[0] - 2) * r + (i - 1) * 2 * r + r * 0.0, -(n[1] - 2) * r + (j - 1) * 2 * r, 0.16 + r * 2.2), scale=scale, seg=10, rings=6)
+    return R
+
+
+def _gumball(name, loc):
+    R = G.root(name, loc); red = m('#c4322a', 0.5)
+    G.cyl(R, 'gb_foot', 0.18, 0.06, red, (0, 0, 0), seg=18)
+    G.cyl(R, 'gb_post', 0.06, 0.6, red, (0, 0, 0.05), seg=14)
+    G.box(R, 'gb_box', (0.24, 0.24, 0.22), red, (0, 0, 0.75), bevel=0.03)
+    G.box(R, 'gb_coin', (0.08, 0.02, 0.08), MT.metal('#c7cacd', 0.35), (0, -0.125, 0.75), bevel=0.01)
+    G.torus(R, 'gb_ring', 0.19, 0.012, MT.metal('#c7cacd', 0.35), (0, 0, 1.05), seg=24, rseg=4)
+    rg = random.Random(3)
+    for k in range(70):
+        a, e, rr = rg.uniform(0, 6.28), rg.uniform(-1.2, 1.2), rg.uniform(0.1, 0.17)
+        G.ball(R, 'gumball', 0.035, m(('#e9573f', '#e9c46a', '#2f6b9a', '#3f7a46', '#f2b6c4', '#fbf8f1')[k % 6], 0.6),
+               (math.cos(a) * math.cos(e) * rr, math.sin(a) * math.cos(e) * rr, 1.05 + math.sin(e) * rr), seg=8, rings=6)
+    G.cyl(R, 'gb_cap', 0.08, 0.06, red, (0, 0, 1.24), seg=14)
+    return R
+
+
+def _hang_sign(name, loc, w, h, col, txt, tcol='#f6e7c8', size=0.16, drop=0.6, rot=0):
+    R = G.root(name, loc, rot)
+    for sx in (-w * 0.4, w * 0.4):
+        G.rod(R, (sx, 0, h / 2), (sx, 0, h / 2 + drop), 0.005, MT.metal('#9a9ea2'), 'sign_wire', seg=4)
+    G.box(R, 'sign', (w, 0.05, h), m(col, 0.6), (0, 0, 0), bevel=0.012)
+    G.text(R, txt, size, m(tcol, 0.6), (0, -0.03, -size * 0.35))
+    return R
+
+
+def _aframe(name, loc, rot, lines):
+    af = G.root(name, loc, rot)
+    for s in (-1, 1):
+        G.box(af, 'af_board', (0.5, 0.03, 0.8), wood('#8a5530', 2), (0, s * 0.12, 0.4), rot=(math.radians(s * 12), 0, 0), bevel=0.01)
+    G.box(af, 'af_slate', (0.42, 0.01, 0.66), m('#2f3a36', 0.8), (0, -0.14, 0.42), rot=(math.radians(-12), 0, 0))
+    for k, (txt, z, c) in enumerate(lines):
+        G.text(af, txt, 0.07 if k else 0.06, m(c, 0.8), (0, -0.152 + (z - 0.42) * 0.212, z), rot=(math.radians(90 - 12), 0, 0), extrude=0.0)
+    return af
+
+
+# ============================================================ 38. supermarket (big store)
 def build_supermarket(variant='store'):
-    """long snack aisle: dense shelves both sides, hanging aisle signs, glowing freezer doors at the far end, ceiling
-    panels, cream + terracotta floor tiles, a cart, a promo stand, price tags."""
-    r = rk.Room('market', W=3.0, D=9.0, H=3.2, WY=5.0, wall=m('#e6d6b8', 0.85), floor=rk.checker('#efe4cc', '#d9b27a', 0.4))
+    """a big neighbourhood supermarket, our own layout: wide main aisle running back to a full wall of glowing
+    freezers under the store name, side aisles with hanging number signs, end caps with SALE toppers, produce
+    tables with fruit crates up front, a pyramid of cans, a cart, red brand band on the walls, rows of ceiling panels."""
+    r = rk.Room('market', W=12.0, D=19.0, H=4.6, WY=9.0, wall=m('#e6dfcc', 0.85), floor=rk.checker('#ece4d2', '#8fb3a2', 0.6), ceiling='#ebe6dc')
     r.build()
-    for sx, rot in ((-1, 90), (1, -90)):
-        for k in range(3):
-            P2.aisle_shelf2('aisle%d_%d' % (sx, k), (sx * 1.25, 3.5 - k * 3.05, 0), rot, None, L=3.0, h=1.9, seed=k * 7 + (sx > 0) * 3)
+    red = m('#c4322a', 0.6)
+    for w_ in ('left', 'right', 'back'):
+        a, b = r.span(w_)
+        G.box(r.F[w_], 'brand_band', (b - a, 0.02, 0.32), red, ((a + b) / 2, -0.011, 3.1))
+    # freezer wall + store name
     fz = r.F['back']
-    for k in range(4):
-        u = -1.1 + k * 0.73
-        G.box(fz, 'freezer_frame', (0.7, 0.08, 2.0), m('#c7cacd', 0.4), (u, -0.04, 1.0), bevel=0.01)
-        G.box(fz, 'freezer_glow', (0.6, 0.02, 1.85), MT.emission('#d9ecf6', 2.2), (u, -0.02, 1.0))
-        G.rod(fz, (u + 0.25, -0.1, 0.7), (u + 0.25, -0.1, 1.4), 0.012, MT.metal('#c7cacd'), 'freezer_handle', seg=8)
+    for k in range(12):
+        u = -5.06 + k * 0.92
+        G.box(fz, 'freezer_frame', (0.88, 0.1, 2.1), m('#c7cacd', 0.4), (u, -0.05, 1.05), bevel=0.01)
+        G.box(fz, 'freezer_glow', (0.78, 0.02, 1.9), MT.emission('#d9ecf6', 1.6), (u, -0.02, 1.05))
+        G.rod(fz, (u + 0.32, -0.12, 0.7), (u + 0.32, -0.12, 1.4), 0.012, MT.metal('#c7cacd'), 'freezer_handle', seg=8)
         for j in range(4):
-            G.box(fz, 'frozen', (0.5, 0.04, 0.12), m(('#2f6b9a', '#c4322a', '#e9c46a', '#3f7a46')[(j + k) % 4], 0.6), (u, -0.03, 0.4 + j * 0.42))
-    G.box(fz, 'freezer_header', (3.0, 0.1, 0.35), m('#2f6b9a', 0.6), (0, -0.1, 2.25))
-    G.text(fz, 'FROZEN', 0.2, m('#f6e7c8', 0.6), (0, -0.16, 2.25))
-    for k, (y, txt, c) in enumerate(((2.8, '7  SNACKS', '#c4322a'), (-0.4, '8  CEREAL', '#2f6b9a'))):
-        sg = G.root('aisle_sign%d' % k, (0, y, 2.7))
-        G.rod(sg, (0, 0, 0.5), (0, 0, 0.18), 0.006, MT.metal('#9a9ea2'), 'sign_wire', seg=4)
-        G.box(sg, 'sign', (1.2, 0.04, 0.32), m(c, 0.6), (0, 0, 0.0), bevel=0.01)
-        G.text(sg, txt, 0.13, m('#f6e7c8', 0.6), (0, -0.025, -0.01))
-    for k in range(4):
-        G.box(None, 'ceiling_panel', (0.6, 1.2, 0.02), MT.emission('#fff4e0', 3.0), (0, 3.8 - k * 2.4, r.H - 0.02))
-    P.shopping_cart('cart', (0.35, -2.0, 0), 15, None)
-    P.groceries('cart_food', (0.35, -2.0, 0.55), 15, None, n=8, seed=4, spread=(0.4, 0.25))
-    st = G.root('promo', (-0.6, -0.9, 0))
-    G.box(st, 'promo_box', (0.6, 0.6, 0.6), m('#e9c46a', 0.6), (0, 0, 0.3), bevel=0.01)
-    for k in range(9):
-        G.box(st, 'chips', (0.15, 0.06, 0.2), m(('#c4322a', '#2f6b9a', '#3f7a46')[k % 3], 0.6), (-0.18 + (k % 3) * 0.18, -0.15 + (k // 3) * 0.15, 0.7), bevel=0.02)
-    G.text(st, 'SALE', 0.12, m('#c4322a', 0.6), (0, -0.31, 0.35))
-    cam = ((0.25, -4.0, 1.45), (0.0, 3.0, 1.15), 26)
-    return dict(L=_L(r, cam[0], panels=4, panel_w=110, fill_k=0.6), cam=cam, focus=(0.3, -1.5, 0.9), fstop=6.0, preset='store')
+            G.box(fz, 'frozen', (0.62, 0.04, 0.13), m(('#2f6b9a', '#c4322a', '#e9c46a', '#3f7a46', '#f2b6c4')[(j + k) % 5], 0.6), (u, -0.03, 0.42 + j * 0.43))
+    G.box(fz, 'freezer_header', (11.2, 0.12, 0.42), m('#2f6b9a', 0.6), (0, -0.12, 2.35), bevel=0.01)
+    for u, txt in ((-2.8, 'DAIRY'), (2.8, 'FROZEN')):
+        G.text(fz, txt, 0.24, m('#f6e7c8', 0.6), (u, -0.19, 2.27))
+    G.text(fz, 'MAYBE MART', 0.55, red, (0, -0.03, 3.55), font='C:/Windows/Fonts/arialbd.ttf')
+    # gondola rows either side of the main aisle (faces toward the camera only; backs are plain panels)
+    labels = (('1  BAKERY', '#e9a03a'), ('2  CEREAL', '#2f6b9a'), ('3  SNACKS', '#c4322a'),
+              ('4  CANS', '#3f7a46'), ('5  DRINKS', '#2f6b9a'), ('6  PASTA', '#c4532f'))
+    for s in (-1, 1):
+        for i, y in enumerate((-2.6, 1.0, 4.6)):
+            P2.aisle_shelf2('row%d_%d' % (s, i), (s * 3.7, y, 0), 0, None, L=4.2, h=2.0, seed=i * 5 + (s > 0) * 2)
+            G.box(None, 'row_back', (4.2, 0.45, 2.0), m('#e9e6e0', 0.5), (s * 3.7, y + 0.42, 1.0), bevel=0.004)
+            ec = P2.aisle_shelf2('endcap%d_%d' % (s, i), (s * 1.38, y + 0.2, 0), 90 if s < 0 else -90, None, L=0.9, h=1.6, seed=40 + i + (s > 0) * 3)
+            G.box(None, 'endcap_top', (0.5, 0.9, 0.3), red, (s * 1.45, y + 0.2, 1.88), bevel=0.01)
+            G.text(None, 'SALE', 0.14, m('#f6e7c8', 0.6), (s * 1.19, y + 0.2, 1.84), rot=(math.radians(90), 0, math.radians(90 if s < 0 else -90)))
+        for i, y in enumerate((-0.8, 2.8, 6.6)):
+            txt, c = labels[i + (3 if s > 0 else 0)]
+            _hang_sign('aisle_sign%d_%d' % (s, i), (s * 3.7, y, 3.45), 1.5, 0.42, c, txt, size=0.15, drop=0.9)
+    # produce up front: tables of fruit crates, watermelon bin, sign
+    fruit = (('#c4322a', (1, 1, 1)), ('#e9a03a', (1, 1, 1)), ('#9fc43a', (1, 1, 1)), ('#f2d24c', (2.0, 0.75, 0.75)), ('#7a3b52', (1, 1, 1)), ('#e9c46a', (1, 1, 1)))
+    for s in (-1, 1):
+        for t, (tx, y) in enumerate(((-0.9 * s, -6.2 if s < 0 else -4.6),)):
+            G.box(None, 'produce_table', (1.95, 0.95, 0.6), wood('#8a5530', 3), (tx, y, 0.3), bevel=0.01)
+            G.box(None, 'produce_skirt', (1.97, 0.02, 0.5), m('#3f7a46', 0.6), (tx, y - 0.48, 0.3), bevel=0.004)
+            for kk in range(9):
+                G.box(None, 'skirt_stripe', (0.1, 0.022, 0.5), m('#efe4cc', 0.6), (tx - 0.88 + kk * 0.22, y - 0.482, 0.3))
+            for c in range(3):
+                col, sc = fruit[(c + (s > 0) * 3) % 6]
+                _fruit_crate('crate%d_%d_%d' % (s, t, c), (tx - 0.62 + c * 0.62, y - 0.08, 0.66), 0, col, scale=sc).rotation_euler.x = math.radians(14)
+        mx, my = (-2.3, -4.9) if s < 0 else (2.3, -6.4)
+        G.box(None, 'melon_bin', (1.0, 1.0, 0.62), MT.weave('#c79a62', 60.0, bump=0.08), (mx, my, 0.31), bevel=0.01)
+        for k in range(7):
+            G.ball(None, 'melon', 0.17, MT.stripes('#2f6b3a', '#4f8a46', freq=14.0, axis='X', name='melon'), (mx + (k % 3 - 1) * 0.3, my + (k // 3 - 1) * 0.3, 0.72 + (k % 2) * 0.05), scale=(1.25, 1, 1), seg=14, rings=8)
+        pass
+    # can pyramid + cart
+    _hang_sign('produce_sign', (0.0, -5.4, 3.75), 2.2, 0.46, '#3f7a46', 'FRESH PRODUCE', size=0.19, drop=0.4)
+    pyr = G.root('can_pyramid', (-0.75, -2.7, 0))
+    G.box(pyr, 'pallet', (0.8, 0.8, 0.12), wood('#b98552', 7), (0, 0, 0.06), bevel=0.005)
+    for lvl, n in enumerate((4, 3, 2, 1)):
+        for i in range(n):
+            for j in range(n):
+                p = ((i - (n - 1) / 2) * 0.17, (j - (n - 1) / 2) * 0.17, 0.12 + lvl * 0.13)
+                G.cyl(pyr, 'pyr_can', 0.075, 0.13, MT.metal('#b9bcc0', 0.4), p, seg=14)
+                G.cyl(pyr, 'pyr_label', 0.0755, 0.08, m('#c4322a' if (i + j + lvl) % 2 else '#e9c46a', 0.6), (p[0], p[1], p[2] + 0.025), seg=14, cap=False)
+    G.box(pyr, 'pyr_sign', (0.5, 0.04, 0.3), m('#e9c46a', 0.6), (0, -0.45, 0.85), bevel=0.01)
+    G.text(pyr, '2 FOR 1', 0.08, red, (0, -0.475, 0.82))
+    P.shopping_cart('cart', (1.25, -7.4, 0), -20, None)
+    P.groceries('cart_food', (1.25, -7.4, 0.55), -20, None, n=8, seed=4, spread=(0.4, 0.25))
+    # ceiling: rows of light panels + a few big soft lights so the big room stays even but warm
+    for x in (-3.7, 0.0, 3.7):
+        for k in range(6):
+            G.box(None, 'ceiling_panel', (0.7, 2.0, 0.03), MT.emission('#fbfaf5', 1.0), (x, -7.5 + k * 3.0, r.H - 0.02))
+    for x, y in ((0, -6.0), (0, -1.0), (0, 4.0), (-3.7, -1.0), (3.7, -1.0), (-3.7, -6.0), (3.7, -6.0)):
+        G.area_light(None, 'store_soft', (x, y, r.H - 0.15), 170, 2.4, (1.0, 0.96, 0.9))
+    cam = ((-0.35, -8.9, 1.65), (0.3, 6.0, 1.5), 20)
+    return dict(L=_L(r, cam[0], panels=3, panel_w=40, fill_k=0.4, exposure=-0.9), cam=cam, focus=(0.5, -3.5, 1.0), fstop=7.0, preset='store')
 
 
-# ============================================================ 39. supermarket checkout
+# ============================================================ 39. supermarket checkout (store front)
 def build_checkout(variant='store'):
-    """checkout lane: belt with groceries, register screen, card reader, candy + magazine rack, bagging area with
-    paper bags, lane number light, cart, a window wall with the parking lot beyond."""
-    r = rk.Room('checkout', W=4.2, D=6.0, H=3.2, WY=3.0, wall=m('#e6d6b8', 0.85), floor=rk.checker('#efe4cc', '#c98a52', 0.4))
-    for u in (-1.2, 0.0, 1.2):
-        r.window('back', u, 1.5, w=1.05, h=2.2, view='street', panes=(1, 2), seed=40 + int(u * 10), trim='#c7cacd')
+    """front of the store, our own layout: three checkout lanes (numbered lights, belts with groceries) in front of a
+    window wall onto the street, sliding-door entrance with a cart corral, gumball machine, kiddie rocket ride,
+    basket stack, flower buckets, balloons and a WELCOME banner. Warm pendants over the lanes vs cool window light."""
+    r = rk.Room('checkout', W=10.0, D=9.0, H=4.2, WY=3.5, wall=m('#d8bf98', 0.85), floor=rk.checker('#e0cfae', '#c07e48', 0.5), ceiling='#d6c4a2')
+    for k, u in enumerate((-3.7, -1.5, 0.7)):
+        r.window('back', u, 1.6, w=1.9, h=2.4, view='street', panes=(2, 2), seed=40 + k, trim='#c7cacd', sill_props=False)
+    r.holes['back'].append((3.3, 2.1, -0.05, 2.6))
     r.build()
-    r.baseboard(colour='#9a9ea2')
-    P2.checkout2('lane', (-0.2, 0.8, 0), 0, None, colour='#2f6b9a')
-    P.groceries('belt_food', (-0.5, 0.75, 0.92), 0, None, n=7, seed=9, spread=(0.6, 0.15))
-    for k, (x, c) in enumerate(((0.9, '#c79a62'), (1.2, '#b98a52'))):
-        G.box(None, 'paper_bag', (0.3, 0.2, 0.4), MT.weave(c, 80.0, bump=0.1), (x, 1.0, 1.1), bevel=0.004)
-        G.ball(None, 'bag_bread', 0.07, m('#d9a35a', 0.8), (x - 0.05, 1.0, 1.32), scale=(1.5, 1, 1), seg=10, rings=6)
-    lp = G.root('lane_light', (-1.35, 0.6, 0))
-    G.rod(lp, (0, 0, 0), (0, 0, 2.0), 0.03, MT.metal('#9a9ea2'), 'lane_pole', seg=10)
-    G.cyl(lp, 'lane_num', 0.18, 0.08, MT.emission('#f6e7c8', 3.0), (0, 0, 2.0), rot=(math.radians(90), 0, 0), seg=20)
-    G.text(lp, '3', 0.2, m('#c4322a', 0.5), (0, -0.05, 2.0))
-    rack = G.root('candy_rack', (-1.0, 0.35, 0))
-    G.box(rack, 'rack', (0.5, 0.25, 1.2), m('#c4322a', 0.6), (0, 0, 0.6), bevel=0.01)
-    for j in range(4):
-        for i in range(3):
-            G.box(rack, 'candy', (0.12, 0.04, 0.16), m(('#e9c46a', '#3f7a46', '#7a3b52', '#2f6b9a', '#f2b6c4')[(i + j) % 5], 0.6), (-0.15 + i * 0.15, -0.13, 0.25 + j * 0.25), bevel=0.01)
-    P.shopping_cart('cart', (-0.9, -0.6, 0), -20, None)
-    P.groceries('cart_food', (-0.9, -0.6, 0.55), -20, None, n=6, seed=11, spread=(0.4, 0.25))
-    G.box(None, 'store_sign', (2.0, 0.06, 0.4), m('#3f7a46', 0.6), (1.0, r.WY - 0.1, 2.75), bevel=0.01)
-    G.text(None, 'THANK YOU', 0.17, m('#f6e7c8', 0.6), (1.0, r.WY - 0.14, 2.75))
-    cam = ((1.2, -2.6, 1.55), (-0.3, 1.2, 1.05), 24)
-    return dict(L=_L(r, cam[0], panels=3, panel_w=120, fill_k=0.7), cam=cam, focus=(-0.2, 0.8, 1.0), fstop=6.0, preset='store')
+    F = r.F['back']; ch = MT.metal('#c7cacd', 0.35)
+    pl = G.plane(F, 'door_view', 4.0, 3.6, rk.view_mat('street', False, 7), (3.3, 1.4, 1.5)); rk.no_shadow(pl)
+    for sx in (-1, 1):
+        G.box(F, 'door_post', (0.1, 0.12, 2.6), ch, (3.3 + sx * 1.05, 0.0, 1.3), bevel=0.006)
+        G.box(F, 'door_slide', (0.06, 0.06, 2.5), ch, (3.3 + sx * 0.75, 0.02, 1.25), bevel=0.004)
+    G.box(F, 'door_head', (2.3, 0.14, 0.14), ch, (3.3, 0.0, 2.65), bevel=0.006)
+    G.box(F, 'entrance_sign', (1.4, 0.05, 0.3), m('#3f7a46', 0.6), (3.3, -0.06, 3.0), bevel=0.01)
+    G.text(F, 'WELCOME', 0.15, m('#f6e7c8', 0.6), (3.3, -0.09, 2.95))
+    G.box(None, 'entry_mat', (2.0, 1.2, 0.012), MT.weave('#3a3a44', 90.0, bump=0.3), (3.3, 2.7, 0.006), bevel=0.01)
+    a, b = r.span('back')
+    G.box(F, 'brand_band', (b - a, 0.02, 0.3), m('#c4322a', 0.6), ((a + b) / 2, -0.011, 3.3))
+    # lanes run toward the windows; own numbered lights (the prop's built-in sign is removed)
+    for k, x in enumerate((-3.4, -1.0, 1.4)):
+        ln = P2.checkout2('lane%d' % k, (x, 0.3, 0), 90, None, colour=('#2f6b9a', '#c4322a', '#3f7a46')[k])
+        for o in [o for o in ln.children_recursive if o.name.startswith('lane_sign') or o.type == 'FONT']:
+            bpy.data.objects.remove(o)
+        P.groceries('belt_food%d' % k, (x + 0.05, -0.15, 0.92), 90, None, n=6, seed=9 + k, spread=(0.15, 0.55))
+        lp = G.root('lane_light%d' % k, (x - 0.55, -1.0, 0))
+        G.rod(lp, (0, 0, 0), (0, 0, 2.3), 0.03, ch, 'lane_pole', seg=10)
+        lp.rotation_euler.z = math.radians(35)
+        G.box(lp, 'lane_box', (0.42, 0.12, 0.42), m('#2b2522', 0.6), (0, 0, 2.3), bevel=0.02)
+        for sy in (-1, 1):
+            G.box(lp, 'lane_num', (0.34, 0.01, 0.34), MT.emission('#f6e7c8', 1.6), (0, sy * 0.062, 2.3))
+        G.text(lp, str(k + 1), 0.24, m('#c4322a', 0.5), (0, -0.07, 2.21), font='C:/Windows/Fonts/arialbd.ttf')
+        P2.pendant2('co_pendant%d' % k, (x, 0.3, r.H), 0, None, shade='#c4532f', drop=1.5, power=70, on=True)
+        mg = G.root('mag_rack%d' % k, (x + 0.42, -1.12, 0))
+        G.box(mg, 'mag_stand', (0.5, 0.2, 1.1), m('#2b2522', 0.6), (0, 0, 0.55), bevel=0.01)
+        for i in range(6):
+            G.box(mg, 'magazine', (0.14, 0.02, 0.19), m(('#e9573f', '#2f6b9a', '#e9c46a', '#f2b6c4', '#3f7a46', '#7a3b52')[(i + k) % 6], 0.6),
+                  (-0.16 + (i % 3) * 0.16, -0.11, 0.62 + (i // 3) * 0.3), rot=(math.radians(-10), 0, 0))
+    # entrance side: cart corral, gumball, basket stack, balloons; window side: rocket ride + flower buckets
+    for k in range(3):
+        P.shopping_cart('corral_cart%d' % k, (3.3 + k * 0.28, 1.2, 0), 90, None)
+    _gumball('gumball', (2.0, 2.1, 0))
+    for k in range(4):
+        G.box(None, 'hand_basket', (0.46, 0.32, 0.22), m('#c4322a', 0.55), (2.75, -0.7, 0.11 + k * 0.08), rot=(0, 0, math.radians(k * 3)), bevel=0.02)
+    for k, c in enumerate(('#c4322a', '#e9c46a', '#2f6b9a', '#f2b6c4')):
+        P2.balloon2('co_balloon%d' % k, (2.5 + k * 0.12, 2.75 + (k % 2) * 0.1, 0), 0, None, colour=c, h=2.2 + k * 0.1)
+    rk_ = G.root('rocket_ride', (-4.3, -2.4, 0), 25)
+    G.box(rk_, 'ride_base', (0.95, 0.95, 0.28), m('#e9c46a', 0.55), (0, 0, 0.14), bevel=0.03)
+    G.cyl(rk_, 'rocket_body', 0.27, 1.0, m('#c4322a', 0.5), (0, 0, 0.28), seg=20)
+    G.cyl(rk_, 'rocket_nose', 0.27, 0.45, m('#fbf8f1', 0.5), (0, 0, 1.28), r2=0.02, seg=20)
+    G.cyl(rk_, 'porthole', 0.09, 0.02, m('#8ad0e8', 0.4), (0, -0.27, 0.95), rot=(math.radians(90), 0, 0), seg=16)
+    for a in range(3):
+        G.box(rk_, 'fin', (0.04, 0.28, 0.4), m('#2f6b9a', 0.5), (math.cos(a * 2.09) * 0.3, math.sin(a * 2.09) * 0.3, 0.45), rot=(0, 0, a * 2.09 + math.pi / 2), bevel=0.01)
+    G.box(rk_, 'ride_seat', (0.3, 0.3, 0.08), m('#2b2522', 0.6), (0, 0.0, 0.72), bevel=0.02)
+    G.box(rk_, 'ride_sign', (0.3, 0.02, 0.16), m('#fbf8f1', 0.6), (0, -0.48, 0.2))
+    G.text(rk_, 'RIDE 25c', 0.05, m('#c4322a', 0.6), (0, -0.495, 0.18))
+    for k, (x, vc) in enumerate(((-4.6, '#3f7a46'), (-4.2, '#2f6b9a'), (-3.8, '#3f7a46'))):
+        rk.vase_flowers('bucket%d' % k, (x, 2.9, 0.0), vase=vc, flowers=(('#e9573f', '#f6c453', '#f2b6c4'), ('#fbf8f1', '#f2b6c4', '#c9a0e0'), ('#f6c453', '#e9573f', '#fbf8f1'))[k], n=7, seed=k)
+    _hang_sign('deals_banner', (-1.0, -0.6, 3.3), 2.4, 0.45, '#e9c46a', 'FRESH DEALS', tcol='#c4322a', size=0.18, drop=0.6)
+    for x in (-3.0, 0.0, 3.0):
+        for y in (-3.5, -0.5, 2.0):
+            G.box(None, 'ceiling_panel', (0.7, 1.6, 0.03), MT.emission('#fff4e0', 0.9), (x, y, r.H - 0.02))
+    for k, u in enumerate((-3.7, -1.5, 0.7)):
+        G.area_light(None, 'window_cool%d' % k, (u, r.WY - 0.35, 1.7), 110, 1.9, (0.72, 0.83, 1.0), rot=(math.radians(-90), 0, 0), sy=2.4)
+    cam = ((2.9, -3.7, 1.62), (-1.4, 2.4, 1.25), 20)
+    return dict(L=_L(r, cam[0], panels=3, panel_w=45, fill_k=0.45, fill_col=(0.74, 0.84, 1.0), exposure=-0.7), cam=cam, focus=(-0.6, 0.3, 1.0), fstop=7.0, preset='store')
 
 
 # ============================================================ 40. diner booth
@@ -576,57 +704,97 @@ def build_kindergarten(variant='day'):
     return dict(L=_L(r, cam[0], sun_el=28 if variant == 'day' else 9), cam=cam, focus=(-0.2, 0.3, 0.6), fstop=6.0)
 
 
-# ============================================================ 48. ice cream shop
+# ============================================================ 48. ice cream parlour (bigger)
 def build_ice_cream(variant='day'):
-    """pastel parlour: mint + cream striped walls, curved freezer case with 12 colourful tubs, menu board with
-    cones, neon cone sign, waffle-cone stack, sprinkle jars, round marble tables with wire chairs, checker floor."""
+    """pastel ice cream parlour, our own layout: long curved case of 18 tubs on the back wall under three menu boards,
+    register + tip jar + cone stack on the counter end, two mint booths along a big street window, marble tables with
+    wire chairs, neon cone on the right wall, bunting, pink + cream checker floor. Warm pendants vs cool window light."""
     golden = variant != 'day'
-    r = rk.Room('icecream', W=4.4, D=5.0, H=2.8, WY=1.8, wall=MT.wallpaper('#f2dcc0', '#9fd0bc', 'stripes', freq=5.0, name='ic_stripes'), floor=rk.checker('#f2b6c4', '#fbf8f1', 0.3))
-    r.window('left', 0.0, 1.5, w=1.6, h=1.4, view='golden' if golden else 'street', panes=(2, 1), seed=48)
+    r = rk.Room('icecream', W=7.0, D=7.5, H=3.1, WY=2.5, wall=MT.wallpaper('#f2dcc0', '#9fd0bc', 'stripes', freq=5.0, name='ic_stripes'),
+                floor=rk.checker('#f2b6c4', '#fbf8f1', 0.4))
+    r.window('left', -1.0, 1.55, w=2.6, h=1.5, view='golden' if golden else 'street', panes=(3, 1), seed=48, sill_props=False)
+    r.window('back', -2.75, 1.7, w=0.8, h=1.0, view='golden' if golden else 'garden', panes=(1, 2), seed=49)
     r.build()
-    r.wainscot('#f2b6c4', h=0.85, kind='bead', walls=('back', 'right'))
+    r.wainscot('#f2b6c4', h=0.9, kind='bead', walls=('back', 'right'))
     r.baseboard(); r.crown()
-    case = G.root('freezer_case'); r.place('back', case, 0.3, 1.0)
-    G.box(case, 'case_body', (2.6, 0.7, 0.85), m('#fbf8f1', 0.5), (0, 0, 0.425), bevel=0.02)
-    G.box(case, 'case_front', (2.6, 0.02, 0.6), m('#9fd0bc', 0.5), (0, -0.36, 0.35))
-    for sx in (-1.3, 0.0, 1.3):
-        G.rod(case, (sx, -0.35, 0.85), (sx, -0.05, 1.22), 0.012, MT.metal('#c7cacd', 0.35), 'case_post', seg=8)
-    G.rod(case, (-1.3, -0.05, 1.22), (1.3, -0.05, 1.22), 0.012, MT.metal('#c7cacd', 0.35), 'case_rail', seg=8)
-    G.box(case, 'case_light', (2.5, 0.05, 0.02), MT.emission('#fff4e0', 4.0), (0, 0.15, 1.25))
+    # the case
+    case = G.root('freezer_case'); r.place('back', case, 0.55, 0.95)
+    G.box(case, 'case_body', (4.2, 0.75, 0.88), m('#fbf8f1', 0.5), (0, 0, 0.44), bevel=0.02)
+    G.box(case, 'case_front', (4.2, 0.02, 0.62), m('#9fd0bc', 0.5), (0, -0.385, 0.36))
+    G.box(case, 'case_kick', (4.2, 0.03, 0.12), m('#f2b6c4', 0.5), (0, -0.38, 0.06))
+    for sx in (-2.1, -0.7, 0.7, 2.1):
+        G.rod(case, (sx, -0.37, 0.88), (sx, -0.05, 1.25), 0.012, MT.metal('#c7cacd', 0.35), 'case_post', seg=8)
+    G.rod(case, (-2.1, -0.05, 1.25), (2.1, -0.05, 1.25), 0.012, MT.metal('#c7cacd', 0.35), 'case_rail', seg=8)
+    G.box(case, 'case_light', (4.1, 0.05, 0.02), MT.emission('#fff4e0', 3.0), (0, 0.15, 1.28))
     flav = ('#f2b6c4', '#6a3a2a', '#fbf2d8', '#9fd07a', '#e9573f', '#f6e27a', '#c9a0e0', '#8ad0e8', '#d9a35a', '#f29a76', '#e0e8b0', '#b0e0c8')
-    for k in range(12):
-        x = -1.05 + (k % 6) * 0.42; y = -0.08 + (k // 6) * 0.3
-        G.box(case, 'tub', (0.38, 0.26, 0.06), MT.metal('#b9bcc0', 0.45), (x, y, 0.85))
-        G.box(case, 'flavour', (0.35, 0.23, 0.05), m(flav[k], 0.85), (x, y, 0.88), bevel=0.02)
+    for k in range(18):
+        x = -1.84 + (k % 9) * 0.46; y = -0.1 + (k // 9) * 0.3
+        G.box(case, 'tub', (0.42, 0.27, 0.06), MT.metal('#b9bcc0', 0.45), (x, y, 0.88))
+        G.box(case, 'flavour', (0.39, 0.24, 0.05), m(flav[(k * 5) % 12], 0.85), (x, y, 0.91), bevel=0.02)
     for k, c in enumerate(('#e9573f', '#2f6b9a', '#f6c453')):
-        rk.jar('sprinkles%d' % k, tuple(r.world('back', -1.5 + k * 0.15, 0.85, 1.12 - 0.27)), col='#e6ecee', lid=c, h=0.14, r=0.05)
-    for k in range(5):
-        G.cyl(None, 'cone', 0.035, 0.12, m('#d9a35a', 0.8), tuple(r.world('back', 1.75, 0.9, 1.12 - 0.27 + k * 0.03)), r2=0.003, seg=12)
-    G.box(r.F['back'], 'menu_board', (1.6, 0.04, 0.7), m('#2f6b6b', 0.7), (0.3, -0.03, 2.1), bevel=0.01)
-    for k, (txt, z) in enumerate((('SCOOP  2', 2.3), ('CONE  3', 2.12), ('SUNDAE  5', 1.94))):
-        G.text(r.F['back'], txt, 0.09, m('#fbf8f1', 0.6), (0.3, -0.055, z))
+        rk.jar('sprinkles%d' % k, tuple(r.world('back', -1.45 + k * 0.15, 0.95, 0.88 - 0.25)), col='#e6ecee', lid=c, h=0.14, r=0.05)
+    for k in range(6):
+        G.cyl(None, 'cone', 0.035, 0.12, m('#d9a35a', 0.8), tuple(r.world('back', -1.0, 0.85, 0.88 - 0.25 + k * 0.03)), r2=0.003, seg=12)
+    reg = G.root('ic_register', tuple(r.world('back', 2.35, 1.05, 0.88)), 0)
+    G.box(reg, 'reg_body', (0.32, 0.26, 0.14), m('#2f6b6b', 0.6), (0, 0, 0.07), bevel=0.02)
+    G.box(reg, 'reg_screen', (0.2, 0.03, 0.12), m('#2b2522', 0.6), (0, 0.06, 0.22), rot=(math.radians(-15), 0, 0), bevel=0.01)
+    G.box(reg, 'reg_glow', (0.16, 0.005, 0.08), MT.emission('#b8e0d0', 1.5), (0, 0.04, 0.22), rot=(math.radians(-15), 0, 0))
+    G.cyl(None, 'tip_jar', 0.06, 0.15, m('#d9e6e8', 0.4), tuple(r.world('back', 1.95, 0.7, 0.88)), seg=14)
+    G.text(None, 'TIPS', 0.04, m('#e9573f', 0.6), tuple(r.world('back', 1.95, 0.64, 0.95)))
+    # menu boards + bunting + neon
+    for k, (u, title, lines) in enumerate(((-0.85, 'SCOOPS', ('ONE  2', 'TWO  3')), (0.55, 'SUNDAES', ('HOT FUDGE  5', 'BANANA  6')), (1.95, 'SHAKES', ('VANILLA  4', 'BERRY  4')))):
+        G.box(r.F['back'], 'menu_board', (1.2, 0.04, 0.72), m('#2f6b6b', 0.7), (u, -0.03, 2.25), bevel=0.01)
+        G.text(r.F['back'], title, 0.11, m('#f6c453', 0.6), (u, -0.055, 2.43))
+        for j, ln in enumerate(lines):
+            G.text(r.F['back'], ln, 0.075, m('#fbf8f1', 0.6), (u, -0.055, 2.25 - j * 0.14))
+    rk.bunting(r.F['back'], (-3.5, -0.05, 2.95), (3.5, -0.05, 2.95), n=21, cols=('#f2b6c4', '#9fd0bc', '#f6c453', '#fbf8f1', '#e9573f'), droop=0.2)
+    rk.bunting(r.F['right'], (-2.5, -0.05, 2.95), (4.9, -0.05, 2.95), n=19, cols=('#9fd0bc', '#f2b6c4', '#fbf8f1', '#f6c453'), droop=0.2)
     sign = r.F['right']
-    G.cyl(sign, 'neon_cone', 0.12, 0.4, MT.emission('#f6c453', 6.0), (0.6, -0.04, 1.6), r2=0.01, seg=12)
-    G.ball(sign, 'neon_scoop', 0.14, MT.emission('#ff7aa8', 6.0), (0.6, -0.04, 2.0), seg=14, rings=8)
-    G.point_light(sign, 'neon_glow', (0.6, -0.4, 1.8), 15, (1.0, 0.55, 0.7), 0.3)
-    r.frame('right', -0.6, 1.7, w=0.4, h=0.5, picture='sunset', seed=48, moulding='#f2b6c4')
-    for t, (x, y) in enumerate(((-1.2, -0.5), (0.9, -1.1))):
+    G.cyl(sign, 'neon_cone', 0.14, 0.45, MT.emission('#f6c453', 6.0), (0.4, -0.04, 1.65), r2=0.01, seg=12)
+    G.ball(sign, 'neon_scoop', 0.16, MT.emission('#ff7aa8', 6.0), (0.4, -0.04, 2.1), seg=14, rings=8)
+    G.point_light(sign, 'neon_glow', (0.4, -0.45, 1.9), 18, (1.0, 0.55, 0.7), 0.3)
+    r.frame('right', 1.6, 1.75, w=0.5, h=0.6, picture='sunset', seed=48, moulding='#f2b6c4')
+    r.frame('right', -0.9, 1.75, w=0.4, h=0.5, picture='flowers', seed=47, moulding='#9fd0bc')
+    # booths along the window
+    for k, y in enumerate((-1.85, -0.15)):
+        for s, ry in ((1, 0), (-1, 180)):
+            b = P2.booth2('ic_booth%d_%d' % (k, s), (0, 0, 0), 0, None, colour='#9fd0bc', w=1.2)
+            b.location = (-2.9, y + s * 0.62, 0); b.rotation_euler = (0, 0, math.radians(ry))
+        P2.diner_table2('ic_btable%d' % k, (-2.9, y, 0), 0, None, w=1.0, d=0.62, top='#f2b6c4')
+        P3.ice_cream('booth_sundae%d' % k, (-2.75, y + 0.08, 0.76), 0, None, scoop=('#9fd07a', '#c9a0e0')[k])
+        G.box(None, 'napkins', (0.09, 0.06, 0.11), MT.metal('#c7cacd', 0.35), (-3.2, y, 0.81), bevel=0.01)
+        P2.pendant2('booth_pendant%d' % k, (-2.9, y, r.H), 0, None, shade='#9fd0bc', drop=0.95, power=70 if golden else 45, on=True)
+    # marble tables
+    for t, (x, y) in enumerate(((0.05, -0.95), (1.75, -0.3), (0.2, -2.25))):
         tb = G.root('ic_table%d' % t, (x, y, 0))
-        G.cyl(tb, 'marble', 0.35, 0.03, MT.noisy('#f2efe8', '#d9d4cc', 6.0, 0.6, name='marble'), (0, 0, 0.74), seg=26)
+        G.cyl(tb, 'marble', 0.36, 0.03, MT.noisy('#f2efe8', '#d9d4cc', 6.0, 0.6, name='marble'), (0, 0, 0.74), seg=26)
         G.cyl(tb, 'ic_post', 0.035, 0.72, MT.metal('#c7cacd', 0.35), (0, 0, 0.02), seg=10)
         G.cyl(tb, 'ic_foot', 0.22, 0.02, MT.metal('#c7cacd', 0.35), (0, 0, 0), seg=16)
-        P3.ice_cream('sundae%d' % t, (x, y, 0.77), 0, None, scoop=('#f2b6c4', '#9fd07a')[t])
+        P3.ice_cream('sundae%d' % t, (x, y, 0.77), 0, None, scoop=('#f2b6c4', '#9fd07a', '#f6e27a')[t])
+        G.box(None, 'napkins', (0.09, 0.06, 0.11), MT.metal('#c7cacd', 0.35), (x - 0.15, y + 0.12, 0.825), bevel=0.01)
         for k in range(2):
-            a = k * math.pi + 0.6
-            ch = G.root('wire_chair', (x + math.cos(a) * 0.55, y + math.sin(a) * 0.55, 0), math.degrees(a) + 90)
+            a = k * math.pi + 0.6 + t
+            ch = G.root('wire_chair', (x + math.cos(a) * 0.58, y + math.sin(a) * 0.58, 0), math.degrees(a) + 90)
             G.cyl(ch, 'wc_seat', 0.2, 0.03, m('#f2b6c4', 0.6), (0, 0, 0.45), seg=18)
             G.torus(ch, 'wc_back', 0.18, 0.008, MT.metal('#c7cacd', 0.35), (0, 0.18, 0.75), rot=(math.radians(90), 0, 0), seg=20, rseg=4)
             for k2 in range(4):
                 a2 = k2 * math.pi / 2 + 0.78
                 G.rod(ch, (math.cos(a2) * 0.15, math.sin(a2) * 0.15, 0.45), (math.cos(a2) * 0.18, math.sin(a2) * 0.18, 0), 0.008, MT.metal('#c7cacd', 0.35), 'wc_leg', seg=6)
-    rk.plant('plant', (r.x1 - 0.35, -1.9, 0), size=1.3, pot='#9fd0bc', seed=4)
-    cam = ((0.6, -3.4, 1.5), (-0.1, 1.0, 1.05), 24)
-    return dict(L=_L(r, cam[0], sun_el=22 if not golden else 9), cam=cam, focus=(0.2, 0.0, 0.9), fstop=6.0)
+    for k, x in enumerate((-1.55, 1.25, 2.6)):
+        P2.pendant2('ic_pendant%d' % k, (x, 1.2, r.H), 0, None, shade='#f2b6c4', drop=0.85, power=70 if golden else 48, on=True)
+    rk.plant('plant', (r.x1 - 0.4, -4.3, 0), size=1.4, pot='#9fd0bc', seed=4)
+    rk.plant('plant2', (r.x0 + 0.4, -4.4, 0), size=1.2, pot='#f2b6c4', seed=6)
+    fan = G.root('ceiling_fan', (0.7, -1.3, r.H))
+    G.rod(fan, (0, 0, 0), (0, 0, -0.35), 0.015, m('#9fd0bc', 0.5), 'fan_rod', seg=8)
+    G.cyl(fan, 'fan_motor', 0.13, 0.14, m('#9fd0bc', 0.5), (0, 0, -0.48), seg=18)
+    G.ball(fan, 'fan_light', 0.09, MT.emission('#fff1d6', 1.2), (0, 0, -0.5), scale=(1, 1, 0.6), seg=14, rings=8)
+    for k in range(4):
+        G.box(fan, 'fan_blade', (0.62, 0.13, 0.015), wood('#c9a06a', 4), (math.cos(k * math.pi / 2) * 0.42, math.sin(k * math.pi / 2) * 0.42, -0.4), rot=(math.radians(8), 0, k * math.pi / 2), bevel=0.01)
+    _aframe('aframe', (2.6, -3.5, 0), -25, (('TODAY', 0.66, '#fbf8f1'), ('MINT', 0.52, '#9fd07a'), ('CHIP', 0.4, '#9fd07a'), ('2 SCOOPS', 0.24, '#f2b6c4')))
+    G.area_light(None, 'window_cool', tuple(r.world('left', -1.0, 0.4, 1.6)), 120 if not golden else 60, 2.2,
+                 (0.72, 0.83, 1.0) if not golden else (1.0, 0.68, 0.42), rot=(0, math.radians(-90), 0), sy=1.4)
+    cam = ((1.75, -3.45, 1.5), (-0.95, 1.4, 1.22), 20)
+    return dict(L=_L(r, cam[0], sun_el=22 if not golden else 9, fill_k=0.4, fill_col=(0.74, 0.84, 1.0)), cam=cam, focus=(-0.2, -0.6, 0.9), fstop=6.0)
 
 
 # ============================================================ 49. fair at golden hour
@@ -718,9 +886,50 @@ def build_station(variant='day'):
         rk.bush('tub_flowers%d' % k, (2.4, y, 1.25), r=0.3, flowers=('#e9573f', '#f6c453', '#f2b6c4'), seed=k)
     G.box(None, 'station_sign', (0.06, 1.6, 0.35), m('#2f5f3a', 0.6), (2.95, 3.5, 3.1), bevel=0.01)
     G.text(None, 'MAYBEVILLE', 0.17, m('#efe4cc', 0.6), (2.91, 3.5, 3.1), rot=(math.radians(90), 0, math.radians(-90)))
-    for k, (x, y, hh) in enumerate(((5.5, 10, 6), (-9, 16, 7), (6, 20, 6.5))):
+    # Dec 9: brick station house with warm-lit windows behind the platform, luggage trolley, pigeons, platform sign
+    brick = MT.stripes('#a8573f', '#93482f', freq=13.0, axis='Z', name='station_brick')
+    G.box(None, 'st_house', (3.4, 8.0, 3.6), brick, (4.8, 9.0, 1.8))
+    G.box(None, 'st_house_roof', (4.0, 8.8, 0.3), m('#4a4a48', 0.7), (4.8, 9.0, 3.75), bevel=0.04)
+    G.box(None, 'st_house_trim', (0.08, 8.0, 0.16), m('#efe4cc', 0.6), (3.08, 9.0, 3.5), bevel=0.005)
+    warm = MT.emission('#ffcf8a', 2.4 if golden else 1.4)
+    for k, y in enumerate((6.4, 8.0, 11.6)):
+        G.box(None, 'st_window', (0.04, 0.9, 1.15), warm, (3.08, y, 2.05))
+        G.box(None, 'st_window_trim', (0.06, 1.05, 1.3), m('#efe4cc', 0.6), (3.1, y, 2.05), bevel=0.005)
+        G.box(None, 'st_muntin', (0.05, 0.05, 1.15), m('#efe4cc', 0.6), (3.06, y, 2.05))
+        G.point_light(None, 'st_window_glow', (2.6, y, 2.0), 60 if golden else 25, (1.0, 0.72, 0.42), 0.4)
+    for k, x in enumerate((3.75, 5.0)):
+        G.box(None, 'st_end_window', (0.9, 0.04, 1.15), warm, (x, 4.98, 2.05))
+        G.box(None, 'st_end_trim', (1.05, 0.06, 1.3), m('#efe4cc', 0.6), (x, 5.0, 2.05), bevel=0.005)
+        G.box(None, 'st_end_muntin', (0.05, 0.05, 1.15), m('#efe4cc', 0.6), (x, 4.96, 2.05))
+        G.point_light(None, 'st_end_glow', (x, 4.4, 2.0), 60 if golden else 25, (1.0, 0.72, 0.42), 0.4)
+    G.box(None, 'st_door', (0.06, 1.0, 2.1), m('#2f5f3a', 0.6), (3.08, 9.8, 1.95), bevel=0.01)
+    G.box(None, 'st_door_glass', (0.07, 0.5, 0.6), warm, (3.07, 9.8, 2.45))
+    G.box(None, 'st_ticket_sign', (0.06, 1.2, 0.3), m('#2f5f3a', 0.6), (3.05, 9.8, 3.2), bevel=0.01)
+    G.text(None, 'TICKETS', 0.13, m('#efe4cc', 0.6), (3.01, 9.8, 3.15), rot=(math.radians(90), 0, math.radians(-90)))
+    tr = G.root('trolley', (1.5, 1.8, 0.9), 12)
+    G.box(tr, 'tr_deck', (0.6, 1.0, 0.05), m('#2f5f3a', 0.55), (0, 0, 0.25), bevel=0.01)
+    for sx in (-0.3, 0.3):
+        G.cyl(tr, 'tr_wheel', 0.12, 0.04, m('#2b2522', 0.7), (sx, -0.25, 0.12), rot=(0, math.radians(90), 0), seg=14)
+        G.rod(tr, (sx, 0.45, 0.25), (sx * 0.9, 0.55, 1.05), 0.015, m('#2f5f3a', 0.55), 'tr_handle', seg=6)
+    G.rod(tr, (-0.27, 0.55, 1.05), (0.27, 0.55, 1.05), 0.018, m('#2b2522', 0.6), 'tr_grip', seg=6)
+    G.box(tr, 'trunk', (0.5, 0.75, 0.34), m('#7a4a2a', 0.6), (0, -0.05, 0.45), bevel=0.02)
+    for sy in (-0.25, 0.15):
+        G.box(tr, 'trunk_strap', (0.52, 0.05, 0.36), m('#c9a06a', 0.6), (0, sy, 0.45))
+    G.box(tr, 'small_case', (0.42, 0.5, 0.22), m('#2f6b9a', 0.6), (0, -0.05, 0.73), bevel=0.02)
+    G.cyl(tr, 'hat_box', 0.16, 0.16, MT.stripes('#f2b6c4', '#fbf8f1', freq=20.0, axis='Z', name='hatbox'), (0.02, -0.05, 0.84), seg=18)
+    for k, (x, y, a) in enumerate(((0.15, 2.7, 20), (0.5, 3.15, -40), (-0.25, 3.5, 70))):
+        pg = G.root('pigeon%d' % k, (x, y, 0.9), a)
+        G.ball(pg, 'pg_body', 0.06, m('#8a8f96', 0.8), (0, 0, 0.07), scale=(0.9, 1.4, 0.9), seg=10, rings=6)
+        G.ball(pg, 'pg_head', 0.035, m('#6a7078', 0.8), (0, 0.08, 0.13), seg=8, rings=6)
+        G.box(pg, 'pg_beak', (0.01, 0.025, 0.01), m('#e9c46a', 0.7), (0, 0.115, 0.125))
+    ps = G.root('platform_sign', (0.6, 5.2, 3.45))
+    for sx in (-0.3, 0.3):
+        G.rod(ps, (sx, 0, 0.2), (sx, 0, 0.55), 0.008, m('#2f4f3a', 0.5), 'ps_rod', seg=6)
+    G.box(ps, 'ps_board', (0.9, 0.05, 0.32), m('#2f5f3a', 0.6), (0, 0, 0.05), bevel=0.01)
+    G.text(ps, 'PLATFORM 1', 0.11, m('#efe4cc', 0.6), (0, -0.03, 0.01))
+    for k, (x, y, hh) in enumerate(((8.5, 10, 6), (-9, 16, 7), (7, 20, 6.5))):
         rk.tree('st_tree%d' % k, (x, y, 0), 0, None, h=hh, leaf='#5a8a40')
     rk.ground(rk.lawn(False), 0, 6, w=60, d=60)
-    cam = ((1.8, -3.6, 2.45), (-0.9, 6.0, 1.9), 24)
+    cam = ((2.0, -4.4, 2.4), (-0.6, 6.0, 1.9), 21)
     return dict(L=_Lout(cam[0], c=(0, 3, 2.0), size=(8, 12, 5), sun_az=230, sun_el=35 if not golden else 8), cam=cam, focus=(0.0, 1.0, 1.5), fstop=7.0,
                 preset='outdoor_golden' if golden else 'outdoor_sun')

@@ -67,7 +67,7 @@ def build_boy_bedroom(variant='day'):
     r.build()
     r.wainscot('#2f5f62', h=0.9, kind='bead')
     r.baseboard(); r.crown()
-    bed = P2.bed2('bed', (0, 0, 0), 0, None, w=1.0, L=2.0, wood='#7a4a2a', quilt='#2f4f6f', quilt2='#c4532f', pattern='plaid'); r.place('left', bed, -0.6, 2.02)
+    bed = P2.bed2('bed', (0, 0, 0), 0, None, w=1.0, L=2.0, wood='#7a4a2a', quilt='#2f4f6f', quilt2='#c4532f', pattern='plaid'); r.place('back', bed, -1.27, 2.02)   # Dec 9: along the left wall, out of the foreground
     desk = P2.desk2('desk', (0, 0, 0), 0, None, w=1.1, wood='#8a5530', colour='#efe4cc', lamp=True, on=night); r.place('back', desk, 0.5, 0.33)
     P2.chair2('desk_chair', r.world('back', 0.5, 0.85, 0), 180, None, cushion='#c4532f')
     r.poster('back', -0.65, 1.6, w=0.4, h=0.56, kind='planet', seed=3)
@@ -88,7 +88,7 @@ def build_boy_bedroom(variant='day'):
     rk.shoes_pair('sneakers', (-0.45, -0.95, 0), 20, col='#2f6b9a', size=0.75)
     if night:
         P2.night_light2(r.F['left'], -1.3, 0.32, 0.0, on=True)
-    cam = ((0.75, -2.5, 1.4), (-0.3, 0.6, 1.0), 24)
+    cam = ((0.8, -3.1, 1.45), (-0.3, 0.6, 1.0), 22)
     return dict(L=_L(r, cam[0], sun_el=28), cam=cam, focus=(-0.2, 0.3, 0.9), fstop=5.0)
 
 
@@ -148,7 +148,7 @@ def build_bunk_room(variant='night'):
     rk.shoes_pair('slippers', (-0.2, -0.3, 0), 10, col='#f2b6c4', size=0.7)
     if night:
         P2.night_light2(r.F['left'], 0.9, 0.32, 0.0, on=True)
-    cam = ((0.7, -2.5, 1.35), (-0.3, 0.6, 1.15), 24)
+    cam = ((0.8, -3.35, 1.45), (-0.3, 0.6, 1.15), 22)   # Dec 9: pulled back so the bunk stops filling the frame
     return dict(L=_L(r, cam[0], sun_el=25), cam=cam, focus=(-0.4, 0.4, 1.0), fstop=5.0)
 
 

@@ -291,6 +291,24 @@ def build_stairs(variant='day'):
     r.mirror('right', 0.3, 1.45, w=0.5, h=0.7, frame='#b08a4a', oval=True)
     rk.vase_flowers('console_flowers', r.world('right', 0.2, 0.25, 0.8) - Vector((0, 0, 0)), vase='#c4532f')
     rk.basket('laundry', (-0.9, -1.75 + run * 1.5, rise * 2), col='#b98a4a', fill=('#f2ead8', '#2f6b9a', '#c4532f'))
+    # under the stair (Dec 9): little cupboard door, a picture, shoes + a basket of balls on the floor
+    xs = -0.34                                                    # open side face of the stair (stringer outer face)
+    G.box(None, 'cupboard_trim', (0.03, 0.74, 1.42), m('#efe4cc', 0.6), (xs + 0.01, 0.55, 0.71), bevel=0.006)
+    G.box(None, 'cupboard_door', (0.03, 0.62, 1.3), m('#2f4f55', 0.6), (xs + 0.025, 0.55, 0.66), bevel=0.006)
+    for z0 in (0.38, 0.95):
+        G.box(None, 'cupboard_panel', (0.012, 0.46, 0.42), m('#27434a', 0.6), (xs + 0.045, 0.55, z0), bevel=0.004)
+    G.ball(None, 'cupboard_knob', 0.022, MT.metal('#c9a45a', 0.3), (xs + 0.06, 0.32, 0.7), seg=10, rings=6)
+    G.box(None, 'under_frame', (0.025, 0.26, 0.3), m('#6a4024', 0.6), (xs + 0.015, -0.55, 0.6), bevel=0.004)
+    G.box(None, 'under_pic', (0.01, 0.2, 0.24), MT.stripes('#f29a76', '#e9c46a', freq=14.0, axis='Z', name='pic_sunset'), (xs + 0.03, -0.55, 0.6))
+    G.box(None, 'hook_rail', (0.03, 0.5, 0.05), wood('#6a4024', 2), (xs + 0.02, -0.1, 0.92), bevel=0.004)
+    for k, c in enumerate(('#c4532f', '#2f6b9a')):
+        G.rod(None, (xs + 0.03, -0.25 + k * 0.3, 0.92), (xs + 0.09, -0.25 + k * 0.3, 0.95), 0.008, MT.metal('#c9a45a', 0.3), 'hook', seg=6)
+        G.box(None, 'hung_scarf', (0.03, 0.1, 0.4), MT.knit(c), (xs + 0.07, -0.25 + k * 0.3, 0.72), bevel=0.01)
+    rk.shoes_pair('under_shoes', (-0.15, -0.75, 0), 90, col='#2b2522')
+    rk.shoes_pair('under_shoes_kid', (-0.18, -0.4, 0), 80, col='#e9573f', size=0.7)
+    rk.basket('ball_basket', (-0.2, 0.05, 0), col='#b98a4a', w=0.34, d=0.28, h=0.22)
+    for k, c in enumerate(('#e9573f', '#2f6b9a', '#e9c46a')):
+        G.ball(None, 'basket_ball', 0.07, m(c, 0.6), (-0.28 + k * 0.08, 0.05 + (k % 2) * 0.05, 0.25), seg=12, rings=8)
     for k in range(4):
         r.frame('left', -1.2 + k * 0.6, 1.5 + k * 0.5, w=0.3, h=0.38 if k % 2 else 0.3, picture=('family', 'landscape', 'flowers', 'sunset')[k], seed=50 + k,
                 moulding='#2b2522' if k % 2 else '#6a4024')
@@ -334,6 +352,13 @@ def build_entry(variant='day'):
     G.box(None, 'boot_tray', (0.7, 0.4, 0.03), m('#2b2522', 0.8), (-0.95, -0.9, 0.015))
     rk.shoes_pair('boots', (-0.95, -0.9, 0.03), 0, col='#e9c46a', size=0.9)
     G.box(None, 'mat', (0.8, 0.55, 0.015), MT.weave('#b98a4a', 90.0, bump=0.4), (r.x0 + 0.45, 0.35, 0.008))
+    # break up the tile (Dec 9): dark tile border inset from the walls + a long runner from the door to the bench
+    bd = m('#6a3424', 0.8)
+    for (sx, sy, cx, cy) in ((2.7, 0.12, 0.0, 1.0), (2.7, 0.12, 0.0, -2.25), (0.12, 3.37, -1.29, -0.625), (0.12, 3.37, 1.29, -0.625)):
+        G.box(None, 'tile_border', (sx, sy, 0.004), bd, (cx, cy, 0.002))
+    for (sx, sy, cx, cy) in ((2.42, 0.05, 0.0, 0.87), (2.42, 0.05, 0.0, -2.12), (0.05, 3.0, -1.16, -0.625), (0.05, 3.0, 1.16, -0.625)):
+        G.box(None, 'tile_border_in', (sx, sy, 0.004), m('#e6d6b4', 0.8), (cx, cy, 0.002))
+    rk.rug('runner', (0.15, -0.7, 0), w=0.9, d=1.9, kind='diamond', cols=('#2f4f55', '#e9c46a', '#c4532f', '#efe4cc'))
     r.switch('back', -0.9, 1.15); r.drawing('right', -0.45, 1.55, seed=33, w=0.2)
     r.clock('back', 1.25, 2.2, r=0.11, hour=7, minute=50)
     cam = ((0.85, -2.6, 1.4), (-0.15, 0.8, 1.15), 24)

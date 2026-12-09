@@ -193,6 +193,7 @@ DAWN_BLUE = (0.62, 0.72, 1.0)
 
 def _fill(L, energy, col=WARM_FILL, size=3.0):
     c = Vector(L['c']); w, d, h = L['size']
+    col = L.get('fill_col', col)                                  # Dec 9: rooms can ask for a cool fill vs their warm key
     cam = Vector(L.get('cam', (c.x + 0.6, c.y - d * 0.55, h * 0.55)))
     pos = cam + Vector((0.5, -0.4, 0.5))
     return light('AREA', 'fill', pos, energy, col, size=size, target=c)
@@ -218,7 +219,7 @@ def apply(preset, L):
     """L: c, size, window (opt), cam (opt), key (opt: (loc, target) of a key light when there is no window),
     lamps (opt), fill_k (opt multiplier), sun_az/sun_el (outdoor)"""
     k = L.get('fill_k', 1.0)
-    EXPO = dict(night_lamp=-1.15, dawn=-0.8, outdoor_night=-0.9, golden=-0.3, outdoor_golden=-0.3)
+    EXPO = dict(night_lamp=-1.15, dawn=-0.8, outdoor_night=-0.6, golden=-0.3, outdoor_golden=-0.3)
     bpy.context.scene.view_settings.exposure = L.get('exposure', EXPO.get(preset, EXPOSURE))
     win = L.get('window')
     out = []
@@ -278,9 +279,11 @@ def apply(preset, L):
         out.append(sun('sun', L.get('sun_el', 9), L.get('sun_az', 200), L.get('sun_k', 3.4), GOLD_SUN, angle=3))
         out.append(_fill(L, 110 * k, (1.0, 0.74, 0.55), size=5))
     elif preset == 'outdoor_night':
-        sky_world('#070b1c', '#0f1a3a', '#22325e', 0.35, ground='#05070d', clouds=('#26355e', 0.4, '#141c36'))
-        out.append(sun('moon', 35, L.get('sun_az', 140), 0.32, MOON, angle=4))
-        out.append(_fill(L, 13 * k, (0.7, 0.75, 1.0), size=5))
+        sky_world('#070b1c', '#0f1a3a', '#22325e', 0.45, ground='#05070d', clouds=('#26355e', 0.4, '#141c36'))
+        out.append(sun('moon', 35, L.get('sun_az', 140), 0.45, MOON, angle=4))
+        # Dec 9: wide outdoor shots put the set ~9 m from the camera, so the camera-side fill scales with distance
+        dist = (Vector(L.get('cam', L['c'])) - Vector(L['c'])).length
+        out.append(_fill(L, min(55.0, 13 * max(1.0, (dist / 4.0) ** 2)) * k, (0.7, 0.75, 1.0), size=6))
     elif preset == 'snow':
         sky_world('#9fb3cc', '#c9d4e0', '#e8e6e2', 0.9, ground='#d8dde4', clouds=('#f1f3f6', 0.65, '#b9c3d0'))
         out.append(sun('sun', L.get('sun_el', 18), L.get('sun_az', 210), 1.4, (1.0, 0.86, 0.72), angle=6))
