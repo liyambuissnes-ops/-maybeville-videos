@@ -18,6 +18,8 @@ import geo as G, mats as MT, tex2 as TX, props as P, props2 as P2, props3 as P3
 
 BEV = 0.005
 TRIM = '#efe4cc'
+ANCH_LOG = []   # anchors.py reads this: seats / stand spots / doors / windows the room builders place
+_FACE = dict(back=180.0, left=-90.0, right=90.0)   # yaw that faces each wall (kit yaw 0 = facing -Y)
 
 
 def m(h, r=0.85):
@@ -332,6 +334,7 @@ class Room:
                curtain_kind='gingham', blinds=False, seed=0, sill_props=True, depth=0.16, view_dist=1.6):
         """window hole + casing + sash + sill; a painted view plane outside (casts no shadow so the sun comes in)"""
         self.holes[wall].append((u, w, z - h / 2, z + h / 2))
+        ANCH_LOG.append(dict(kind='window', p=tuple(self.world(wall, u, 0.55, 0.0)), yaw=_FACE[wall], z=z, w=w))
         F = self.F[wall]; tm = m(trim, 0.6)
         vw, vh = w * 3.2, h * 3.2
         pl = G.plane(F, 'view', vw, vh, view_mat(view, night, seed), (u, view_dist, z + 0.15))
@@ -387,6 +390,8 @@ class Room:
         """interior/front door: hole, casing, panel slab (open_deg swings into the room around the hinge side),
         and a lit space behind (hall | outside | dark)"""
         self.holes[wall].append((u, w, -0.05, h))
+        ANCH_LOG.append(dict(kind='door', p=tuple(self.world(wall, u, 0.55, 0.0)), yaw=_FACE[wall],
+                             out=tuple(self.world(wall, u, -0.6, 0.0)), w=w))
         F = self.F[wall]; tm = m(trim, 0.6)
         for sx in (-1, 1):
             G.box(F, 'casing', (0.085, 0.035, h + 0.05), tm, (u + sx * (w / 2 + 0.042), -0.017, (h + 0.05) / 2), bevel=0.004)
@@ -739,6 +744,7 @@ CAST = {
 
 def person(who, loc, yaw=0.0, expr="soft", name=None, **over):
     """kit character; OFF unless env PEOPLE=1 (Liyams Dec 8: rooms only, people only when needed)"""
+    ANCH_LOG.append(dict(kind='stand', p=(loc[0], loc[1], 0.0), yaw=float(yaw), who=who))
     if os.environ.get("PEOPLE", "0") != "1":
         return None
     import people as PP, pose as PO
@@ -756,6 +762,7 @@ def person(who, loc, yaw=0.0, expr="soft", name=None, **over):
 
 
 def sit(p, seat, yaw=0.0):
+    ANCH_LOG.append(dict(kind='seat', p=tuple(seat), yaw=float(yaw)))
     if p is None:
         return
     import motions as MO

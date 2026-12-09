@@ -40,6 +40,11 @@ Every module is plain Python; add `kit/library` to `sys.path` and import.
 living, kitchen, bedroom (kid), hallway, porch, bunk, parents, bathroom, grandma, garage, driveway (+sidewalk), backyard, backyard_snow, carseat, diner, supermarket (+checkout), doctor, christmas, halloween, nursery (crib + baby; night: dad leans over), fair (stall alley, ferris wheel, string lights, balloon)
 fair props (props2): fair_stall2(colour, sign, lit), ferris2(r, lit), balloon2(colour, h), cotton_candy2. car2 = one hatchback shell.
 (shared setup: `checks/scene_common.py`)
+- **Anchors (Dec 9):** `registry.build(key, variant)` -> (info, variant, spec) with `spec['anchors']` (named spots: seat_N, bed_N, step_N, floor_N, stand_N, front_N, table, top_N, door_N, window_N, pair_a/b, trio_a/b/c, centre, cam). All 50 rooms listed in `rooms_v2/ANCHORS.md` (rebuild: `anchors.py -- all`, one room: `anchors.py -- <room>`). Hand fixes: `anchors.FIX`. Stories use them as `'#seat_1'` (see `kit/stories/README.md`).
+
+## Pipeline — `kit/story_run.py`, `tools/make_video.ps1`, `tools/join_shots.ps1`
+- one story = one shot; `camera=dict(shots=[...])` = cuts inside a story, `on='mom', size='close|medium|two'` = auto framing
+- `join_shots.ps1 -Video <name> [-Render]`: several story folders -> one 1080x1920 MP4 (captions/label over the whole video, one sound.wav)
 
 ## Sets — `sets.py`  (`sets.build(name, light)` -> dict(cam=(loc, look, lens), anchors={...}, room=...))
 - living_room (green couch, braided rug, lamps, frames, clock, window + curtains, shelves; tv=True adds a TV stand)

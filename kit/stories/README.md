@@ -11,7 +11,20 @@ powershell -ExecutionPolicy Bypass -File tools\make_video.ps1 -Story kit\stories
 ```
 Full run = glitch scan (stops on any pop) -> render -> captions/label (+ `sound.wav` from the story folder) -> MP4 ->
 contact sheet. Output in the story folder: `<name>.mp4`, `<name>_sheet.png`, `frames\`, `log.txt`.
-Options: `-Samples 24`, `-Start 1 -End 60`, `-SkipScan`, `-MaxPops 2`. Run it in the background and wait for the notification.
+Options: `-Samples 12`, `-Start 1 -End 60`, `-SkipScan`, `-MaxPops 2`. Run it in the background and wait for the notification.
+
+**Several shots, one video:** one story folder per shot (`<video>_s1`, `<video>_s2` ...), then
+```
+powershell -ExecutionPolicy Bypass -File tools\join_shots.ps1 -Video <video> -Render   # renders every shot, then joins
+powershell -ExecutionPolicy Bypass -File tools\join_shots.ps1 -Video <video>           # shots already rendered: join only
+```
+`kit/stories/<video>/video.py`: `VIDEO = dict(shots=['<video>_s1', ('<video>_s2', 1, 60)], text=dict(...))` (text frames
+count over the WHOLE video; shot text is ignored) + `sound.wav` in the same folder. Output: `<video>.mp4`,
+`<video>_sheet.png` (first + last frame of every shot), `shots.txt`. Example: `kit/stories/test_shots/`.
+
+**Room anchors (never measure coordinates):** `kit/library/rooms_v2/ANCHORS.md` lists every room's named spots
+(seats, beds, steps, table, doors, windows, 2/3-person blocking). Read the room's block there, no Blender needed.
+`ANCHORS=1` + the runner prints them for a story after its own `drop`/`props` (`$env:ANCHORS=1` then the blender line).
 
 ## Cheap workflow (keep to this)
 1. Copy `kit/stories/test_template/story.py` to `kit/stories/<name>/story.py`, edit it.
@@ -29,7 +42,8 @@ Options: `-Samples 24`, `-Start 1 -End 60`, `-SkipScan`, `-MaxPops 2`. Run it in
 | `props` | `dict(fn='P2.chair2', name=, at=(x,y,z), rot=deg, **options)`; modules P (props), P2 (props2), P3 (props3), rk |
 | `cast` | `dict(id, kind, hair, outfit, skin, hair_col, colors={top, bottom, ...}, at=(x,y), yaw, beard=, glasses=, wear=[...])`; palette names allowed (`mustard`, `navy`, `light`, `brown` ...) |
 | `beats` | `dict(f=frame, who='mom' or ['dad','kid'], do=<move>, **args)`, see below |
-| `camera` | `start`, `end` (eased move; omit end = still), `aim`, `aim_end`, `lens`, `fstop`, `focus`; aim/focus can be `'^mom'` (her head); omit all = the room's camera |
+| `camera` | `start`, `end` (eased move; omit end = still), `aim`, `aim_end`, `lens`, `lens_end`, `fstop`, `focus`, `push` (m dolly-in); aim/focus can be `'^mom'` (her head) or `'#table'`; omit all = the room's camera |
+| `camera=dict(shots=[...])` | hard CUTS inside one story: `shots=[dict(f=1), dict(f=49, on='mom', size='close'), dict(f=80, start=..., aim=...)]`; each shot takes the keys above from its own `f` to the next shot; `on='mom'` or `on=['mom','kid']` + `size=close / medium / two` = automatic framing (3/4 to the face, nothing in the way); `dict(f=1)` = the room camera |
 | `light` | `preset` (else the room variant's), `lamps=[(x,y,z)]` bulbs to boost, `exposure`, `view_k` (brighten window views, 4.0 at night) |
 | `text` | finish_clip spec: `captions=[dict(text, start, end, gold)]`, `label=dict(title, counts, sub)`, `brand` |
 | `feet_on_floor`, `secondary` | safety + follow-through passes, both on by default |
@@ -43,6 +57,12 @@ Options: `-Samples 24`, `-Start 1 -End 60`, `-SkipScan`, `-MaxPops 2`. Run it in
   - `dict(f=10, who='mom', do='look_at', target_world='^boy')`
   - `dict(f=30, who=['dad','kid'], do='hug', hold=40)`, `dict(f=1, who='dad', do='walk', until=60, path=[(0,0),(1,0.5)])`
 - Values: `'mom'` = that person, `'^mom'` = her head point, `'@chair_boy'` = an object by name.
+- Anchors: `'#seat_1'` (point), `'#seat_1.yaw'`, `'#pair_a.xy'`, `'#door_1.out'` (beyond the door), `'#table+0.1,-0.2,0'`
+  (offset). Work in `cast at=`, `props at=`, beats and camera. A beat with an anchor and no `yaw=` gets the anchor's yaw;
+  `face='^boy'` (or `'#door_1'`) sets `yaw` / `yaw_deg` to face it. Example (no numbers at all):
+  - `cast=[dict(id='dad', ..., at='#seat_1'), dict(id='mom', ..., at='#pair_a')]`
+  - `dict(f=-6, who='dad', do='sit_chair', seat_world='#seat_1', dur=2)`
+  - `dict(f=12, who='mom', do='turn_to', face='^dad', dur=24)`, `props=[dict(fn='P.mug', name='mug', at='#table+0.1,0,0')]`
 
 ### Hooks (only when the kit has no move for it)
 ```python

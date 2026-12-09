@@ -16,6 +16,9 @@ def _L(r, cam, **kw):
 
 
 def _floor_spot(p, spot, yaw=0, style='legs'):
+    rk.ANCH_LOG.append(dict(kind='floor', p=tuple(spot), yaw=float(yaw)))
+    if p is None:
+        return
     import motions as MO
     MO.sit_floor(p, 1, spot, yaw=yaw, dur=1, style=style)
 
@@ -173,7 +176,7 @@ def build_kitchen_day(variant='day'):
     # breakfast table + bench in the sun
     P2.dining_table2('table', (-0.55, -0.55, 0), 90, None, w=1.4, d=0.8)
     bn = rk.bench('bench', (-1.12, -0.55, 0), -90, w=1.3, cushion='#c4532f', cubbies=False)
-    P2.chair2('chair', (0.05, -0.55, 0), 90, None, cushion='#3f7a46')
+    P2.chair2('chair', (0.05, -0.55, 0), -90, None, cushion='#3f7a46')   # faces the table (was backwards)
     P3.bowl('b1', (-0.75, -0.25, 0.76), 0, None, col='#f2e8d2', food='cereal'); P3.bowl('b2', (-0.75, -0.85, 0.76), 0, None, col='#2f6b9a', food='cereal')
     rk.cereal_box('cereal_t', (-0.45, -0.95, 0.76), 70, col='#f6c453', band='#2f6b9a')
     rk.glass_milk('juice', (-0.4, -0.3, 0.76)); P.plate_food('toast', (-0.5, -0.6, 0.76), 0, None, food='pancakes')

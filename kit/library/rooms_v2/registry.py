@@ -68,3 +68,16 @@ def get(key):
 
 
 GROUPS = ('core', 'bedrooms', 'other', 'grandparents', 'outside', 'places')
+
+
+def build(key, variant=None):
+    """build a room the way every story does: -> (info, variant, spec); spec['anchors'] = named spots (anchors.py)"""
+    import importlib, rk, anchors
+    info = get(key)
+    variant = variant or info['variants'][0]
+    del rk.ANCH_LOG[:]
+    spec = getattr(importlib.import_module(info['module']), 'build_' + key)(variant)
+    rk.finish_pose()
+    spec['key'] = key
+    spec['anchors'] = anchors.collect(spec)
+    return info, variant, spec

@@ -16,7 +16,7 @@ for p in (LIB, RV2):
     if p not in sys.path:
         sys.path.insert(0, p)
 import bpy
-from mathutils import Vector
+from mathutils import Vector, Matrix
 T0 = time.time()
 a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 STORY_PATH = os.path.abspath(a[0])
@@ -50,10 +50,8 @@ def eio(t):
 
 
 # ================================================================ room (rooms_v2 library)
-info = REG.get(S['room'])
-variant = S.get('variant') or info['variants'][0]
-spec = getattr(importlib.import_module(info['module']), 'build_' + S['room'])(variant)
-rk.finish_pose()
+info, variant, spec = REG.build(S['room'], S.get('variant'))      # spec['anchors']: named spots, see rooms_v2/anchors.py
+import anchors as AN
 
 
 def drop(name):
@@ -73,11 +71,46 @@ for nm in S.get('drop', ()):
         print('WARN drop: no object', nm)
 
 # ================================================================ props:  dict(fn='P2.chair2', name='chair', at=(x,y,z), rot=deg, **opts)
+ANCH = spec['anchors']
+
+
+def anch(v):
+    """room anchors: '#seat_1' -> (x, y, z)   '#seat_1.yaw' -> deg   '#seat_1.xy' -> (x, y)   '#door_1.out' -> beyond the
+    door   '#table+0.1,-0.2,0' -> the point plus an offset. Anything else comes back unchanged."""
+    if not (isinstance(v, str) and v.startswith('#')):
+        return v
+    s, off = v[1:], None
+    if '+' in s:
+        s, o = s.split('+', 1); off = [float(x) for x in o.split(',')]
+    s, attr = (s.split('.', 1) + [None])[:2]
+    if s not in ANCH:
+        raise KeyError('no anchor %r in room %s; have: %s' % (s, S['room'], ', '.join(ANCH)))
+    a = ANCH[s]
+    if attr == 'yaw':
+        return a['yaw']
+    p = list(a['out'] if attr == 'out' else a.get('aim') if attr == 'aim' else a['p'])
+    if off:
+        p = [x + d for x, d in zip(p, off + [0] * (3 - len(off)))]
+    return tuple(p[:2]) if attr == 'xy' else tuple(p)
+
+
+def anch_yaw(v):
+    """the yaw of the anchor a value names ('#seat_1', '#pair_a+0.1,0'), or None"""
+    if isinstance(v, str) and v.startswith('#'):
+        s = v[1:].split('+')[0].split('.')[0]
+        return ANCH.get(s, {}).get('yaw')
+    return None
+
+
 objs = {}
 for pr in S.get('props', ()):
     pr = dict(pr); mod, fn = pr.pop('fn').split('.')
-    name = pr.pop('name', fn); at = tuple(pr.pop('at', (0, 0, 0))); rot = pr.pop('rot', 0)
+    name = pr.pop('name', fn); at = tuple(anch(pr.pop('at', (0, 0, 0)))); rot = anch(pr.pop('rot', 0))
     objs[name] = getattr(MODS[mod], fn)(name, at, rot, None, **pr)
+if S.get('drop') or S.get('props'):                     # the story changed the room: find the anchors again
+    ANCH.clear(); ANCH.update(AN.collect(spec))
+if os.environ.get('ANCHORS'):                            # ANCHORS=1: print this story's anchors and stop (no render)
+    print(AN.fmt(ANCH)); raise SystemExit
 
 # ================================================================ cast
 def _col(table, v, default):
@@ -88,11 +121,15 @@ cast = {}
 for c in S.get('cast', ()):
     c = dict(c); pid = c.pop('id')
     colors = {k: (CLOTH.get(v, SHOE.get(v, v)) if isinstance(v, str) else v) for k, v in c.pop('colors', {}).items()}
-    at = c.pop('at', (0, 0)); at = tuple(at) + (0,) * (3 - len(at))
+    at_ = c.pop('at', (0, 0)); yaw = anch(c.pop('yaw', anch_yaw(at_) or 0))   # at='#pair_a' also sets the yaw
+    p_ = tuple(anch(at_))
+    stand = isinstance(at_, str) and ANCH.get(at_[1:].split('+')[0].split('.')[0], {}).get('kind') in (
+        'block', 'stand', 'front', 'door', 'window', 'centre')
+    at = p_[:2] + ((p_[2] if stand and len(p_) > 2 else 0),)    # standing spots keep their floor height (porch deck)
     per = PP.build_person(pid, c.pop('kind', 'man'), c.pop('hair', 'short'), c.pop('outfit', 'tshirt'),
                           skin=_col(SKIN, c.pop('skin', 'light'), SKIN['light']), colors=colors,
                           hair_col=_col(HAIR, c.pop('hair_col', 'brown'), HAIR['brown']),
-                          expr=c.pop('expr', 'soft'), loc=at, yaw_deg=c.pop('yaw', 0), **c)
+                          expr=c.pop('expr', 'soft'), loc=at, yaw_deg=yaw, **c)
     PO.relax(per); cast[pid] = per
 sc.frame_set(1); PO.upd()
 
@@ -117,7 +154,7 @@ def resolve(v):
             return head_of(cast[v[1:]])
         if v.startswith('@'):
             return objs.get(v[1:]) or bpy.data.objects[v[1:]]
-        return v
+        return anch(v)                                   # '#seat_1' etc: room anchors
     if isinstance(v, (list, tuple)) and v and all(isinstance(x, (int, float)) for x in v):
         return tuple(v)
     if isinstance(v, list):
@@ -145,6 +182,16 @@ for b in beats:
     else:                                                # people fill the first params, the beat frame goes to f0 / f
         fn = getattr(MO, do)
         prm = inspect.signature(fn).parameters
+        if 'face' in kw and 'face' not in prm:           # face='^boy' / '#door_1' -> the yaw that faces it from here
+            t_ = kw.pop('face'); t_ = head_of(t_) if hasattr(t_, 'arm') else Vector(t_)
+            d_ = t_ - people[0].arm.matrix_world.translation
+            y0_ = math.degrees(people[0].arm.rotation_euler.z)
+            y1_ = math.degrees(math.atan2(d_.x, -d_.y))
+            kw['yaw_deg' if 'yaw_deg' in prm else 'yaw'] = y0_ + (y1_ - y0_ + 180) % 360 - 180   # the short way round
+        if 'yaw' in prm and 'yaw' not in kw:             # seat_world='#seat_1' and no yaw -> the anchor's yaw
+            ys = [anch_yaw(x) for x in b.values() if anch_yaw(x) is not None]
+            if ys:
+                kw['yaw'] = ys[0]
         fk = 'f0' if 'f0' in prm else ('f' if 'f' in prm else None)
         if fk:
             kw[fk] = f
@@ -169,8 +216,9 @@ MO.install_face_handler()
 L_ = spec['L']
 cam_cfg = S.get('camera', {})
 room_cam = spec['cam']
-CA = V(cam_cfg.get('start', room_cam[0])); CB = V(cam_cfg.get('end', cam_cfg.get('start', room_cam[0])))
-L_['cam'] = tuple(CA)
+SHOTS = sorted([dict(s) for s in cam_cfg['shots']], key=lambda s: s.get('f', 1)) if cam_cfg.get('shots') else [dict(cam_cfg)]
+SHOTS[0]['f'] = 1
+L_['cam'] = tuple(anch(SHOTS[0].get('start', room_cam[0])))      # the camera-side fill light follows the first shot
 lt = S.get('light', {})
 if 'lamps' in lt:
     L_['lamps'] = [V(x) for x in lt['lamps']]
@@ -188,28 +236,88 @@ if 'exposure' in lt:
     sc.view_settings.exposure = lt['exposure']
 
 # ================================================================ camera: still, or an eased move start -> end; aim + focus can follow a person
-AIM0 = cam_cfg.get('aim', room_cam[1]); AIM1 = cam_cfg.get('aim_end', AIM0)
-FOC = cam_cfg.get('focus', AIM0)
-
-
+# camera=dict(start, end, aim, aim_end, lens, lens_end, fstop, focus)  = one shot (eased move start -> end)
+# camera=dict(shots=[dict(f=1, ...same keys...), dict(f=49, on='mom', size='close'), ...])  = hard cuts inside one story
+#   on='mom' / on=['mom','kid'] + size= close | medium | two  -> auto framing from the room camera's side, no coordinates
+#   push=0.15 (m, a slow dolly in during the shot).  Anchors work everywhere: start='#cam', aim='#table', focus='^mom'
 def pt(v):
     v = resolve(v)
     return head_of(v) if hasattr(v, 'arm') else Vector(v)
 
 
-sc.frame_set(1)
-RU.camera(tuple(CA), tuple(pt(AIM0)), lens=cam_cfg.get('lens', room_cam[2]), fstop=cam_cfg.get('fstop', spec.get('fstop', 4.0)),
-          focus=tuple(pt(FOC)))
-cam = sc.camera
-for f in range(1, NF + 1):
-    k = eio((f - 1) / max(1, NF - 1))
+def _los(a, b, skip=0.35):
+    """no wall / furniture box between a and b (the first `skip` m next to a are ignored: the person's own chair)"""
+    d = b - a; n = max(2, int(d.length / 0.08))
+    for i in range(n + 1):
+        p = a + d * (i / n)
+        if (p - a).length < skip:
+            continue
+        for lo, hi, nm in AN._OBST:
+            if lo.x - 0.05 < p.x < hi.x + 0.05 and lo.y - 0.05 < p.y < hi.y + 0.05 and lo.z < p.z < hi.z:
+                return nm
+    return None
+
+
+def frame_on(who, size, f):
+    """auto framing at frame f -> (cam_loc, aim, focus, lens). Starts on the line from the person(s) to the room camera
+    (turned a bit toward the face for one person), then swings / shortens until nothing is in the way."""
+    ids = who if isinstance(who, (list, tuple)) else [who]
     sc.frame_set(f); bpy.context.view_layer.update()
-    cam.location = CA.lerp(CB, k)
-    aim = pt(AIM0).lerp(pt(AIM1), k)
-    cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
-    cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f)
-    cam.data.dof.focus_distance = (pt(FOC) - cam.location).length
-    cam.data.keyframe_insert('dof.focus_distance', frame=f)
+    heads = [head_of(cast[w]) for w in ids]
+    tgt = sum(heads, Vector()) / len(heads)
+    d = Vector(room_cam[0]) - tgt; d.z = 0; d.normalize()
+    if len(ids) == 1:
+        fw = cast[ids[0]].arm.matrix_world.to_3x3() @ Vector((0, -1, 0)); fw.z = 0
+        if fw.length > 1e-4:                             # half-way between the room camera side and the face: a 3/4 view
+            fw.normalize()
+            d = (d + fw).normalized() if (d + fw).length > 0.3 else fw
+    size = size or ('two' if len(ids) > 1 else 'close')
+    hr = max(cast[w].head_r for w in ids)
+    tgt = tgt + Vector((0, 0, hr * 0.8))                 # head_of() sits at the jaw: move up to the middle of the face
+    dist, lens, drop = dict(close=(1.15, 40, 0.12), medium=(1.6, 40, 0.35), two=(1.7, 32, 0.30))[size]
+    if len(ids) > 1:
+        dist = max(dist, 1.1 * max((a - b).length for a in heads for b in heads) + 1.0)
+    aim = tgt - Vector((0, 0, drop))                     # frame centre below the face: head in the top third, room above it
+    for turn in (0, 15, -15, 30, -30, 45, -45, 60, -60):
+        dd = Matrix.Rotation(math.radians(turn), 3, 'Z') @ d
+        for k in (1.0, 0.9, 0.8, 0.7):
+            c = tgt + dd * dist * k; c.z = tgt.z - 0.04
+            if not _los(tgt, c) and not AN.blocked(c, 0.12):
+                return c, aim, tgt, lens * (k ** 0.5)
+    print('WARN frame_on: no clear view of', who, 'at', f, '- using the room camera')
+    return Vector(room_cam[0]), aim, tgt, room_cam[2]
+
+
+sc.frame_set(1)
+RU.camera(tuple(room_cam[0]), tuple(room_cam[1]), lens=room_cam[2], fstop=cam_cfg.get('fstop', spec.get('fstop', 4.0)))
+cam = sc.camera
+for i, sh in enumerate(SHOTS):
+    fa = sh['f']; fb = SHOTS[i + 1]['f'] - 1 if i + 1 < len(SHOTS) else NF
+    if sh.get('on'):
+        CA, aim0, foc, lens0 = frame_on(sh['on'], sh.get('size'), (fa + fb) // 2)   # framed on the middle of the shot
+        CB = CA + (aim0 - CA).normalized() * sh.get('push', 0.0)
+        AIM0 = AIM1 = tuple(aim0); FOC = sh.get('focus', tuple(foc)); lens0 = sh.get('lens', lens0)
+    else:
+        CA = V(anch(sh.get('start', room_cam[0]))); CB = V(anch(sh.get('end', sh.get('start', room_cam[0]))))
+        if sh.get('push'):
+            CB = CA + (pt(sh.get('aim', room_cam[1])) - CA).normalized() * sh['push']
+        AIM0 = sh.get('aim', room_cam[1]); AIM1 = sh.get('aim_end', AIM0); FOC = sh.get('focus', AIM0)
+        lens0 = sh.get('lens', room_cam[2])
+    lens1 = sh.get('lens_end', lens0)
+    fst = sh.get('fstop', cam_cfg.get('fstop', spec.get('fstop', 4.0)))
+    print('SHOT %d f%d-%d cam (%.2f, %.2f, %.2f) lens %.0f' % (i + 1, fa, fb, CA.x, CA.y, CA.z, lens0))
+    for f in range(fa, fb + 1):
+        k = eio((f - fa) / max(1, fb - fa))
+        sc.frame_set(f); bpy.context.view_layer.update()
+        cam.location = CA.lerp(CB, k)
+        aim = pt(AIM0).lerp(pt(AIM1), k)
+        cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        cam.data.lens = lens0 + (lens1 - lens0) * k
+        cam.data.dof.aperture_fstop = fst
+        cam.data.dof.focus_distance = (pt(FOC) - cam.location).length
+        cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f)
+        for p_ in ('lens', 'dof.focus_distance', 'dof.aperture_fstop'):
+            cam.data.keyframe_insert(p_, frame=f)
 
 # ================================================================ glitch scan (same pop finder as checks/motion_clip.py)
 if os.environ.get('JCHECK'):
