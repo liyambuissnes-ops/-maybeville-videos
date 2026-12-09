@@ -276,7 +276,7 @@ def paint_mouth(state='soft'):
     return c.rgba()
 
 
-EYES = ('open', 'blink', 'happy', 'sad', 'worried', 'surprised', 'sleepy', 'angry', 'teary', 'cry', 'wink',
+EYES = ('open', 'blink', 'happy', 'sad', 'worried', 'surprised', 'sleepy', 'angry', 'teary', 'cry', 'wink', 'brave', 'thinking',
         'confused', 'annoyed', 'scared', 'squint', 'proud', 'heart', 'determined')
 MOUTHS = ('flat', 'soft', 'smile', 'grin', 'laugh', 'frown', 'wobble', 'cry_open', 'O', 'whistle', 'talk_a', 'talk_e', 'talk_o', 'talk_m',
           'smirk', 'side', 'scream', 'yawn', 'pout', 'yuck', 'grit')   # any mouth + '_blush' = rosy cheeks
@@ -294,6 +294,8 @@ EXPR = {
     'embarrassed': ('happy', 'wobble_blush'), 'shy': ('open', 'soft_blush'), 'blush': ('open', 'smile_blush'),
     'proud': ('proud', 'smile'), 'love': ('heart', 'smile_blush'), 'yawn': ('blink', 'yawn'),
     'pout': ('sad', 'pout'), 'determined': ('determined', 'grit'),
+    # Dec 9 (calm faces)
+    'brave_smile': ('brave', 'soft'), 'thinking': ('thinking', 'side'),
 }
 
 _cache = {}
@@ -308,12 +310,212 @@ def image(kind, state, pixels_fn):
     return im
 
 
+# ================================================================== Dec 9: calm, hand-drawn faces (parametric)
+# Liyams: the old faces felt "AI heavy" (emoji shapes, mirror symmetry, floating brows, one line weight, loud).
+# Every eye / mouth state is now a small set of numbers; the painter draws small calm dot eyes, brows that sit close
+# and press on the eyes, upper + lower EYELIDS that carry the feeling, a small tapered mouth, and built-in asymmetry.
+# Because states are numbers, motions can blend them (brows lead, lids follow, mouth last, ease + overshoot).
+# The old painters stay: LEGACY=True (or env FACES_LEGACY=1) brings the whole old look back; EMOJI=True brings back
+# only the emoji extras (heart eyes, white panic eyes, > < squint, zigzag mouths) - both OFF by default.
+import os
+LEGACY = os.environ.get('FACES_LEGACY') == '1'
+EMOJI = False
+EMOJI_EYES = ('heart', 'scared', 'worried', 'surprised', 'squint')
+EMOJI_MOUTHS = ('wobble', 'yuck')
+
+ERX, ERY = 4.4, 5.7          # eye oval radii (deg on the head): small calm dots (old: ~5.4 x 7.0)
+BROW_X, BROW_Y0 = 18.6, 10.4  # brows sit close above the eyes (old: 18.5 above)
+BROW_W, BROW_TH, BROW_ARCH = 5.2, 1.75, 0.6
+
+EYE_FIELDS = ('by_l', 'by_r', 'bt_l', 'bt_r', 'lt_l', 'lt_r', 'ls_l', 'ls_r', 'lb_l', 'lb_r', 'sz', 'tear')
+BROW_FIELDS = ('by_l', 'by_r', 'bt_l', 'bt_r')
+
+
+def _ep(by=(0.0, 0.0), bt=(0.0, 0.0), lt=(0.08, 0.12), ls=(0.0, 0.0), lb=(0.04, 0.04), sz=1.0, tear=0.0):
+    """by: brow up/down per side, bt: brow tilt (+ = inner end up), lt: upper lid drop 0..1, ls: lid slant
+    (+ = outer side lower / sad, - = inner side lower / angry), lb: lower lid push up 0..1 (real smile), sz: eye size"""
+    return dict(by_l=by[0], by_r=by[1], bt_l=bt[0], bt_r=bt[1], lt_l=lt[0], lt_r=lt[1], ls_l=ls[0], ls_r=ls[1],
+                lb_l=lb[0], lb_r=lb[1], sz=sz, tear=tear)
+
+
+EYE_P = {   # (l, r) pairs are never equal on purpose: one brow higher, one eye a touch more closed
+    'open': _ep(by=(0.0, 0.45), bt=(2, -1), lt=(0.08, 0.13)),
+    'look': _ep(by=(0.0, 0.45), bt=(2, -1), lt=(0.08, 0.13)),
+    'blink': _ep(by=(0.0, 0.4), bt=(2, -1), lt=(1.0, 1.0), lb=(0.0, 0.0)),
+    'happy': _ep(by=(2.0, 2.5), bt=(3, 0), lt=(0.3, 0.26), lb=(0.78, 0.84)),
+    'sad': _ep(by=(0.5, 1.0), bt=(16, 12), lt=(0.36, 0.44), ls=(0.55, 0.5), lb=(0.02, 0.04), sz=0.95),
+    'worried': _ep(by=(1.3, 1.8), bt=(13, 18), lt=(0.12, 0.2), ls=(0.35, 0.3), lb=(0.14, 0.1), sz=0.92),
+    'surprised': _ep(by=(3.0, 3.5), bt=(5, 2), lt=(0.0, 0.0), lb=(0.0, 0.0), sz=1.12),
+    'sleepy': _ep(by=(-0.6, -0.2), bt=(3, 1), lt=(0.62, 0.55), ls=(0.15, 0.12), lb=(0.05, 0.05)),
+    'angry': _ep(by=(-2.3, -1.8), bt=(-20, -15), lt=(0.32, 0.26), ls=(-0.75, -0.6), lb=(0.16, 0.12), sz=0.95),
+    'teary': _ep(by=(0.8, 1.2), bt=(17, 13), lt=(0.3, 0.38), ls=(0.5, 0.45), lb=(0.12, 0.14), sz=0.95, tear=1.0),
+    'cry': _ep(by=(0.4, 0.9), bt=(19, 15), lt=(0.62, 0.7), ls=(0.4, 0.4), lb=(0.4, 0.36), tear=2.0),
+    'wink': _ep(by=(0.6, 0.1), bt=(2, -2), lt=(0.1, 0.34), lb=(0.06, 0.72)),
+    'confused': _ep(by=(2.4, -0.7), bt=(8, -10), lt=(0.04, 0.3), ls=(0.0, -0.25), lb=(0.02, 0.12)),
+    'annoyed': _ep(by=(-0.9, -0.3), bt=(-6, -2), lt=(0.52, 0.44), ls=(-0.12, 0.0), lb=(0.08, 0.06)),
+    'scared': _ep(by=(2.6, 3.2), bt=(14, 17), lt=(0.0, 0.03), lb=(0.1, 0.13), sz=0.86),
+    'squint': _ep(by=(-1.3, -0.8), bt=(-8, -4), lt=(0.56, 0.62), lb=(0.36, 0.4)),
+    'proud': _ep(by=(1.9, 1.4), bt=(0, -3), lt=(0.55, 0.6), lb=(0.48, 0.46)),
+    'heart': _ep(by=(2.2, 2.6), bt=(5, 3), lt=(0.3, 0.28), lb=(0.74, 0.8)),
+    'determined': _ep(by=(-1.5, -1.0), bt=(-14, -9), lt=(0.26, 0.2), ls=(-0.42, -0.35), lb=(0.18, 0.15)),
+    # new (Dec 9)
+    'brave': _ep(by=(1.0, 1.4), bt=(11, 8), lt=(0.1, 0.15), ls=(0.25, 0.2), lb=(0.24, 0.2)),
+    'thinking': _ep(by=(2.0, 0.2), bt=(6, -4), lt=(0.1, 0.22), lb=(0.06, 0.1)),
+}
+
+MOUTH_FIELDS = ('c', 'w', 'o', 'th', 'x', 'tl', 'teeth', 'tongue', 'rnd')
+
+
+def _mp(c=0.0, w=3.0, o=0.0, th=0.8, x=0.0, tl=0.0, teeth=0.0, tongue=0.0, rnd=0.0):
+    """c: curve (+ smile / - frown), w: half width, o: how open, th: line weight, x: shift to one side,
+    tl: one corner higher than the other, teeth / tongue 0..1, rnd: 0 = D shape, 1 = round O"""
+    return dict(c=c, w=w, o=o, th=th, x=x, tl=tl, teeth=teeth, tongue=tongue, rnd=rnd)
+
+
+MOUTH_P = {   # small and quiet by default; open mouths are a little heavier
+    'flat': _mp(c=0.15, w=2.5, th=0.8, x=0.3, tl=0.18),
+    'soft': _mp(c=0.95, w=3.1, th=0.8, x=0.2, tl=0.22),
+    'smile': _mp(c=1.9, w=4.1, th=0.9, x=0.3, tl=0.4),
+    'grin': _mp(c=1.3, w=4.3, o=2.2, th=0.95, x=0.2, tl=0.3, teeth=1.0, tongue=0.4),
+    'laugh': _mp(c=1.5, w=4.9, o=3.4, th=1.0, x=0.2, tl=0.3, teeth=1.0, tongue=1.0),
+    'frown': _mp(c=-1.4, w=3.2, th=0.85, x=-0.2, tl=-0.35),
+    'wobble': _mp(c=-0.95, w=2.6, th=0.8, x=0.4, tl=0.45),
+    'cry_open': _mp(c=-1.5, w=3.6, o=2.4, th=0.95, x=0.3, tl=0.35, tongue=0.8),
+    'O': _mp(w=1.5, o=3.0, rnd=1.0, tongue=0.6, x=0.15),
+    'whistle': _mp(w=0.9, o=1.6, rnd=1.0, x=0.3),
+    'talk_a': _mp(c=0.4, w=2.7, o=2.4, tongue=0.8, rnd=0.3),
+    'talk_e': _mp(c=0.6, w=3.3, o=1.2, teeth=1.0),
+    'talk_o': _mp(w=1.2, o=2.2, rnd=1.0),
+    'talk_m': _mp(c=0.15, w=2.4, th=1.1),
+    'smirk': _mp(c=1.1, w=3.0, x=0.9, tl=0.95, th=0.85),
+    'side': _mp(c=-0.2, w=1.9, x=1.7, tl=-0.35),
+    'scream': _mp(c=-0.6, w=3.3, o=5.0, rnd=0.5, teeth=0.8, tongue=1.0),
+    'yawn': _mp(w=1.9, o=4.2, rnd=1.0, tongue=1.0),
+    'pout': _mp(c=-1.1, w=1.7, th=1.15, x=0.15),
+    'yuck': _mp(c=-0.7, w=3.1, x=0.5, tl=-0.8, th=0.9),
+    'grit': _mp(c=0.1, w=3.0, o=1.3, teeth=2.0),
+}
+
+
+def _stroke(c, cx, cy, w, th, rot, arch):
+    """hand-drawn stroke: gentle arch, thick in the middle, thinner at the tips"""
+    co, si = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+    dx, dy = c.X - cx, c.Y - cy
+    xr = dx * co + dy * si; yr = -dx * si + dy * co
+    t = np.clip(xr / w, -1, 1)
+    thick = th * (1 - 0.5 * t * t)
+    band = 1 - _sm(thick * 0.5, thick * 0.5 + 0.3, np.abs(yr - arch * (1 - t * t)))
+    return band * (1 - _sm(w - 0.3, w + 0.3, np.abs(xr)))
+
+
+def paint_eyes_p(p, brow_col=BROW):
+    c = Canvas()
+    for side, sx in (('l', -1), ('r', 1)):
+        cx = sx * EX; rx, ry = ERX * p['sz'], ERY * p['sz']
+        lt, lb, ls = p['lt_' + side], p['lb_' + side], p['ls_' + side]
+        u = c.X - cx; v = c.Y - EY
+        slope = -sx * ls * 0.45 * min(1.0, 0.3 + lt * 2.0)
+        top = ry * (1 - 2 * lt) + slope * u
+        bot = -ry + 2 * ry * lb + 0.9 * ry * lb * (1 - np.clip(u / rx, -1, 1) ** 2)
+        vis = c.ell(cx, EY, rx, ry, soft=0.35) * _sm(-0.25, 0.25, top - v) * _sm(-0.25, 0.25, v - bot)
+        top0 = ry * (1 - 2 * lt); bot0 = -ry + 2 * ry * lb + 0.9 * ry * lb
+        h = top0 - bot0                                              # how open the eye is at its centre
+        lash = 1 - _sm(0.8, 1.7, h)                                  # nearly closed -> a lash line takes over
+        c.put(vis, EYE, 1 - lash * 0.6)
+        if lash > 0.01:
+            k = max(-1.0, min(1.0, (lb - lt * 0.7) * 3.0))
+            curve = -1.6 * k if k > 0 else 0.9 * (-k)                # smile-closed = arch, sleepy-closed = soft dip
+            ymid = EY + max(-1.8, min(1.2, (top0 + bot0) / 2)) + (0.5 * abs(curve) if curve < 0 else -0.2)
+            c.put(c.arc(cx, ymid, rx * 1.05, curve, 1.15, soft=0.3), EYE, lash)
+        if p['tear'] > 0.01 and (side == 'r' or p['tear'] > 1.5):
+            c.put(c.ell(cx + sx * 1.6, EY - ry - 1.2, 0.85, 1.25, soft=0.35), TEAR, min(1.0, p['tear']) * 0.9)
+            if p['tear'] > 1.5 and side == 'l':
+                c.put(c.ell(cx + sx * 1.4, EY - ry - 4.5, 0.55, 3.0, soft=0.45), TEAR, 0.6)
+        # brow: short tapered arch, close to the eye; tilt + height carry the feeling
+        bt = p['bt_' + side]
+        c.put(_stroke(c, sx * BROW_X, EY + BROW_Y0 + p['by_' + side], BROW_W, BROW_TH, -sx * bt, BROW_ARCH), brow_col)
+    return c.rgba()
+
+
+BLUSH_ON = ('embarrassed', 'shy', 'blush', 'love')
+
+
+def paint_mouth_p(p, blush=False):
+    c = Canvas()
+    if blush:
+        for sx in (-1, 1):
+            c.put(c.ell(sx * 23.5, -15.0, 5.2, 3.0, soft=1.5), BLUSH, 0.7)
+    c.X = c.X / MOUTH_K; c.Y = MY + (c.Y - MY) / MOUTH_K
+    w = p['w']; dx = c.X - p['x']; t = np.clip(dx / w, -1, 1)
+    o = p['o']
+    yline = MY + p['c'] * (t * t) - p['c'] * 0.4 + p['tl'] * t * 0.5
+    inside = np.abs(dx) < w
+    closed_a = 1 - _sm(0.2, 0.55, o)
+    if closed_a > 0.01:
+        thick = p['th'] * (1 - 0.4 * t * t)
+        band = (1 - _sm(thick * 0.5, thick * 0.5 + 0.3, np.abs(c.Y - yline))) * (1 - _sm(w - 0.3, w + 0.3, np.abs(dx)))
+        c.put(band, MOUTH, closed_a)
+    if o > 0.15:
+        top = yline + 0.22 * o
+        bottom = top - o * (1 - t * t)
+        dshape = _sm(-0.3, 0.3, top - c.Y) * _sm(-0.3, 0.3, c.Y - bottom) * inside
+        roundm = c.ell(p['x'], MY - 0.1 * o, max(w, 0.6), 0.5 * o + 0.35, soft=0.35)
+        reg = dshape * (1 - p['rnd']) + roundm * p['rnd']
+        oa = _sm(0.15, 0.45, o)
+        c.put(reg, INSIDE, oa)
+        if p['tongue'] > 0.01:
+            c.put(reg * c.ell(p['x'], MY - 0.55 * o, w * 0.5, 0.28 * o + 0.3, soft=0.5), TONGUE, p['tongue'] * oa)
+        if p['teeth'] > 1.5:
+            c.put(reg, TEETH, oa)
+            c.put(reg * (1 - _sm(0.1, 0.3, np.abs(c.Y - (MY + 0.1)))), '#c9bfb2', oa)
+        elif p['teeth'] > 0.01:
+            ttop = top if p['rnd'] < 0.5 else MY - 0.1 * o + 0.5 * o + 0.35
+            c.put(reg * _sm(-0.75, -0.45, c.Y - ttop), TEETH, p['teeth'] * oa)
+    return c.rgba()
+
+
+def _qkey(p, fields, q=0.04):
+    return '_'.join('%d' % round(p[k] / q) for k in fields)
+
+
+def eye_params(state):
+    return EYE_P.get(state)
+
+
+def mouth_params(state):
+    base = state[:-6] if state.endswith('_blush') else state
+    return MOUTH_P.get(base)
+
+
+def _use_old_eyes(state):
+    return LEGACY or state not in EYE_P or (EMOJI and state in EMOJI_EYES)
+
+
+def _use_old_mouth(state):
+    base = state[:-6] if state.endswith('_blush') else state
+    return LEGACY or base not in MOUTH_P or (EMOJI and base in EMOJI_MOUTHS)
+
+
 def eyes_img(state):
-    return image('eyes', state, lambda: paint_eyes(state))
+    if _use_old_eyes(state):
+        return image('eyes', state, lambda: paint_eyes(state))
+    return image('eyes', 'v2_' + state, lambda: paint_eyes_p(EYE_P[state]))
 
 
 def mouth_img(state):
-    return image('mouth', state, lambda: paint_mouth(state))
+    if _use_old_mouth(state):
+        return image('mouth', state, lambda: paint_mouth(state))
+    base = state[:-6] if state.endswith('_blush') else state
+    return image('mouth', 'v2_' + state, lambda: paint_mouth_p(MOUTH_P[base], state.endswith('_blush')))
+
+
+def eyes_img_p(p):
+    """image for blended eye numbers (motions face handler); cached on quantised values"""
+    return image('eyes', 'v2b_' + _qkey(p, EYE_FIELDS), lambda: paint_eyes_p(p))
+
+
+def mouth_img_p(p, blush=False):
+    return image('mouth', 'v2b_%d_' % int(blush) + _qkey(p, MOUTH_FIELDS), lambda: paint_mouth_p(p, blush))
 
 
 def face_material(name, base_pixels):

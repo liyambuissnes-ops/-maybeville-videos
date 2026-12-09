@@ -47,11 +47,15 @@ def gaze(per, f, dx, dy=0.0):
     t = _tl(per); t['gaze'].append((f, dx, dy)); t['gaze'].sort(key=lambda e: e[0])
 
 
-def blinks(per, f0, f1, seed=0, every=(55, 100)):
-    rnd = random.Random(seed + hash(per.name) % 1000); f = f0 + rnd.randint(8, 30)
+def blinks(per, f0, f1, seed=0, every=(48, 144)):
+    """blinks at uneven gaps (Dec 9: 2-6 s, sometimes a quick double blink)"""
+    rnd = random.Random(seed + sum(map(ord, per.name)) * 7); f = f0 + rnd.randint(8, 30)
     t = _tl(per)
     while f < f1:
-        t['blinks'].append(f); f += rnd.randint(*every)
+        t['blinks'].append(f)
+        if rnd.random() < 0.15:
+            t['blinks'].append(f + 7)                     # double blink now and then
+        f += rnd.randint(*every)
 
 
 def _at(lst, f):
@@ -64,23 +68,164 @@ def _at(lst, f):
     return cur
 
 
-BLINKABLE = ('open', 'sad', 'worried', 'angry', 'teary', 'surprised')
+BLINKABLE = ('open', 'sad', 'worried', 'angry', 'teary', 'surprised', 'look', 'brave', 'thinking', 'confused',
+             'determined', 'annoyed', 'scared')
+
+# ---- Dec 9: hand-animated acting on the calm parametric faces (faces.EYE_P / MOUTH_P) -------------------------
+# brows move first, the lids a couple of frames later, the mouth last; every change eases in/out and big changes
+# overshoot a little and settle; then the face HOLDS still (only blinks / small eye darts). Blinks also fire on big
+# emotion changes. Sad / thinking faces look away. Talk shapes (lip sync) still switch instantly.
+TIMING = dict(brow=(0, 6), lid=(2, 7), mouth=(4, 7))          # (delay, duration) in frames
+TALK = ('talk_a', 'talk_e', 'talk_o', 'talk_m')
+BLINK_SHAPE = (0.55, 1.0, 0.8, 0.4, 0.12)                      # lid amount per frame: fast close, slower open
+LOOK_AWAY = {'sad': (-5.0, -3.5), 'teary': (-4.0, -4.0), 'cry': (-2.0, -3.0), 'worried': (2.5, -1.0),
+             'confused': (5.0, 3.5), 'thinking': (5.5, 4.0), 'annoyed': (-4.0, 0.0), 'sleepy': (0.0, -2.0),
+             'brave': (-2.0, -1.0), 'pout': (-3.0, -2.0)}
+DARTS = {'worried': (18, 40, 1.8), 'scared': (14, 32, 2.0), 'thinking': (30, 60, 1.6), 'confused': (30, 60, 1.4),
+         'sad': (40, 90, 1.2), 'brave': (40, 80, 1.0), 'open': (60, 140, 1.0), 'look': (60, 140, 1.0)}
+
+
+def _ease(t, over=0.0):
+    t = min(max(t, 0.0), 1.0)
+    if over <= 0:
+        return t * t * (3 - 2 * t)
+    t = t ** 1.35                                              # soft start, then ease-out with a small overshoot
+    c1 = over; c3 = c1 + 1
+    return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2
+
+
+def _pdist(a, b, keys):
+    return max(abs(a[k] - b[k]) for k in keys)
+
+
+def _track(entries, f, getp, keys, delay, dur, instant=()):
+    """parameter values at frame f for a state timeline [(frame, state)], eased from whatever was showing"""
+    idx = -1
+    for i, e in enumerate(entries):
+        if e[0] + delay <= f:
+            idx = i
+        else:
+            break
+    if idx < 0:
+        return getp(entries[0][1])
+    fi, si = entries[idx]
+    target = getp(si)
+    start = fi + delay
+    if idx == 0 or f >= start + dur or si in instant or entries[idx - 1][1] in instant:
+        return target
+    prev = _track(entries[:idx], start, getp, keys, delay, dur, instant)
+    big = _pdist(prev, target, keys) > (0.35 if 'lt_l' in keys else 6.0 if 'bt_l' in keys else 0.8)
+    w = _ease((f - start) / float(dur), 1.1 if big else 0.0)
+    return {k: prev[k] + (target[k] - prev[k]) * w for k in keys}
+
+
+def _eye_p(state):
+    return F.EYE_P.get(state) or F.EYE_P['open']
+
+
+def _mouth_p(state):
+    return F.mouth_params(state) or F.MOUTH_P['soft']
+
+
+def _darts(name, state, f, since):
+    """small held eye darts (saccades) while a state lasts"""
+    d = DARTS.get(state)
+    if not d:
+        return 0.0, 0.0
+    rnd = random.Random(sum(map(ord, name)) * 31 + since); g = since + rnd.randint(d[0], d[1])
+    dx = dy = 0.0
+    while g <= f:
+        dx, dy = rnd.uniform(-d[2], d[2]), rnd.uniform(-d[2] * 0.5, d[2] * 0.5)
+        g += rnd.randint(d[0], d[1])
+    return dx, dy
+
+
+def face_at(name, t, f):
+    """eye numbers, mouth numbers (+blush), extra gaze for one person at frame f"""
+    ev = t['eyes']
+    brow = _track(ev, f, _eye_p, F.BROW_FIELDS, *TIMING['brow'])
+    lidk = tuple(k for k in F.EYE_FIELDS if k not in F.BROW_FIELDS)
+    lids = _track(ev, f, _eye_p, lidk, *TIMING['lid'])
+    eye = dict(brow); eye.update(lids)
+    mstate = _at(t['mouth'], f)[1]
+    mouth = _track(t['mouth'], f, _mouth_p, F.MOUTH_FIELDS, *TIMING['mouth'], instant=TALK)
+    blush = mstate.endswith('_blush')
+    # blinks: scheduled ones + one on every big emotion change
+    cur = _at(ev, f); state = cur[1]
+    bl = [b for b in t['blinks'] if b <= f < b + len(BLINK_SHAPE)]
+    i = ev.index(cur)
+    if i > 0 and cur[0] > -10 ** 5 and _pdist(_eye_p(ev[i - 1][1]), _eye_p(state), lidk + F.BROW_FIELDS) > 0.3:
+        if cur[0] + 1 <= f < cur[0] + 1 + len(BLINK_SHAPE):
+            bl.append(cur[0] + 1)
+    if bl and state in BLINKABLE:
+        amt = BLINK_SHAPE[f - max(bl)]
+        for s in ('l', 'r'):
+            eye['lt_' + s] = eye['lt_' + s] + (1 - eye['lt_' + s]) * amt
+    # look away (eased in after the lids) + small darts
+    gx = gy = 0.0
+    la = LOOK_AWAY.get(state)
+    if la and cur[0] > -10 ** 5:
+        w = _ease((f - cur[0] - 5) / 9.0)
+        gx, gy = la[0] * w, la[1] * w
+    dx, dy = _darts(name, state, f, max(cur[0], 0) + 12)
+    return eye, mouth, blush, gx + dx, gy + dy
 
 
 def _face_handler(scene, *a):
     f = scene.frame_current
     for name, t in TL.items():
         eyes = _at(t['eyes'], f)[1]; mouth = _at(t['mouth'], f)[1]
-        if eyes in BLINKABLE and any(b <= f < b + 3 for b in t['blinks']):
-            eyes = 'blink'
-        F.set_expr(t['face'], eyes=eyes, mouth=mouth)
+        gx = gy = 0.0
+        if F._use_old_eyes(eyes) or F._use_old_mouth(mouth):            # legacy / emoji opt-in: old switching
+            if eyes in BLINKABLE and any(b <= f < b + 3 for b in t['blinks']):
+                eyes = 'blink'
+            F.set_expr(t['face'], eyes=eyes, mouth=mouth)
+        else:
+            ep, mp, blush, gx, gy = face_at(name, t, f)
+            t['face']['eyes'].image = F.eyes_img_p(ep)
+            t['face']['mouth'].image = F.mouth_img_p(mp, blush)
         g = t['gaze']; i = max(k for k in range(len(g)) if g[k][0] <= f) if g[0][0] <= f else 0
         if i + 1 < len(g):
             u = ss(g[i][0], g[i + 1][0], f) if g[i + 1][0] - f < 8 else 0.0
             dx = g[i][1] + (g[i + 1][1] - g[i][1]) * u; dy = g[i][2] + (g[i + 1][2] - g[i][2]) * u
         else:
             dx, dy = g[i][1], g[i][2]
-        F.set_gaze(t['face'], dx, dy)
+        F.set_gaze(t['face'], dx + gx, dy + gy)
+
+
+# head acting that goes with a face (degrees: x = nod down, y = turn, z = tilt). Used by act().
+HEAD_ACT = {
+    'neutral': {}, 'soft': {},
+    'sad': dict(neck_01=(6, 0, 0), Head=(7, -3, 6)), 'teary': dict(neck_01=(5, 0, 0), Head=(6, -2, 5)),
+    'cry': dict(neck_01=(8, 0, 0), Head=(8, 0, 3)), 'worried': dict(Head=(2, 2, -4)),
+    'brave_smile': dict(Head=(-2, 0, 4)), 'smile': dict(Head=(-2, 0, 3)), 'joy': dict(Head=(-4, 0, 4)),
+    'thinking': dict(Head=(-4, 5, 7)), 'confused': dict(Head=(0, 4, 8)), 'angry': dict(neck_01=(4, 0, 0), Head=(3, 0, 0)),
+    'surprised': dict(Head=(-6, 0, 0)), 'scared': dict(neck_01=(3, 0, 0), Head=(-2, 0, 0)),
+    'proud': dict(Head=(-5, 0, 2)), 'shy': dict(Head=(5, -4, 6)), 'embarrassed': dict(Head=(6, -6, 5)),
+    'annoyed': dict(Head=(0, -4, -3)), 'sleepy': dict(Head=(5, 0, 5)), 'pout': dict(Head=(3, -5, 4)),
+}
+
+
+def act(per, f, name, head=True, dur=12):
+    """expr() + a small head tilt / nod that starts with the brows, overshoots a touch and settles.
+    Head offsets are relative to the pose this person had at their first act() (no drifting)."""
+    expr(per, f, name)
+    if not head:
+        return
+    off = HEAD_ACT.get(name, {})
+    sc = bpy.context.scene; f_keep = sc.frame_current
+    if 'act_base' not in per.arm:
+        sc.frame_set(f); PO.upd()
+        per.arm['act_base'] = [v for b in ('neck_01', 'Head') for v in PO.pb(per, b).rotation_euler]
+    base = list(per.arm['act_base'])
+    sc.frame_set(f + 1); PO.upd()
+    PO.key(per, ['neck_01', 'Head'], f + 1)
+    for k, b in enumerate(('neck_01', 'Head')):
+        o = off.get(b, (0, 0, 0)); bx, by, bz = base[k * 3:k * 3 + 3]
+        for fr, s in ((f + 1 + int(dur * 0.7), 1.12), (f + 1 + dur, 1.0)):
+            PO.pb(per, b).rotation_euler = (bx + math.radians(o[0] * s), by + math.radians(o[1] * s), bz + math.radians(o[2] * s))
+            PO.pb(per, b).keyframe_insert('rotation_euler', frame=fr)
+    sc.frame_set(f_keep); PO.upd()
 
 
 def install_face_handler():
@@ -1862,7 +2007,7 @@ def _at(lst, f):
 def _ss(a, b, x):
     t = min(max((x - a) / (b - a), 0.0), 1.0) if b != a else 1.0
     return t * t * (3 - 2 * t)
-BLINKABLE = ('open', 'sad', 'worried', 'angry', 'teary', 'surprised')
+BLINKABLE = ('open', 'sad', 'worried', 'angry', 'teary', 'surprised', 'look', 'brave', 'thinking', 'confused', 'determined', 'annoyed', 'scared')
 def kit_face_handler(scene, *a):
     f = scene.frame_current
     for m in bpy.data.materials:
@@ -1873,7 +2018,8 @@ def kit_face_handler(scene, *a):
         t = t[1]; nt = m.node_tree.nodes
         eyes = _at(t['eyes'], f)[1]; mouth = _at(t['mouth'], f)[1]
         if eyes in BLINKABLE and any(b <= f < b + 3 for b in t['blinks']): eyes = 'blink'
-        ie = bpy.data.images.get('face_eyes_' + eyes); im = bpy.data.images.get('face_mouth_' + mouth)
+        ie = bpy.data.images.get('face_eyes_v2_' + eyes) or bpy.data.images.get('face_eyes_' + eyes)
+        im = bpy.data.images.get('face_mouth_v2_' + mouth) or bpy.data.images.get('face_mouth_' + mouth)
         if ie and t['n_eyes'] in nt: nt[t['n_eyes']].image = ie
         if im and t['n_mouth'] in nt: nt[t['n_mouth']].image = im
         g = t['gaze']; i = max([k for k in range(len(g)) if g[k][0] <= f] or [0])
