@@ -18,7 +18,14 @@ def _porch_house(variant, halloween=False):
     Y = 2.6; found = 0.45; dk = 1.7
     h = rk.house_front('house', -3.4, 3.4, Y, h=3.2, siding_col='#e2c896' if not halloween else '#b9a27a', door=0.0,
                        door_col='#2f6b6b' if not halloween else '#4a2a3a', night=night, found=found,
-                       windows=((-1.75, found + 1.45, 0.95, 1.2), (1.75, found + 1.45, 0.95, 1.2)), shutters='#2f4f55' if not halloween else '#2b2522')
+                       windows=((-1.75, found + 1.45, 0.95, 1.2), (1.75, found + 1.45, 0.95, 1.2)), shutters='#2f4f55' if not halloween else '#2b2522', eave=False)
+    rk.gable_body('house', -3.4, 3.4, Y, 3.2, depth=7.5, pitch=34, siding=P2.siding('#e2c896' if not halloween else '#b9a27a'), roof_col='#6a3a2a')
+    # wide shot: neighbours either side, sidewalk + street in the foreground
+    rk.neighbour('nb_l', -13.0, -8.0, Y + 1.2, col='#9fb8c8', roof='#3a3a44', night=night, seed=1)
+    rk.neighbour('nb_r', 8.0, 13.0, Y + 0.8, col='#e8b8a0', roof='#5a3a2a', night=night, seed=2)
+    P2.curb_sidewalk2(None, -30, 30, -6.6, walk_w=1.6, road_w=8.0)
+    rk.tree('street_tree_l', (-6.0, -5.75, 0), 0, None, h=5.2, leaf='#5a8a40' if not halloween else '#c4742a')
+    rk.tree('yard_tree_r', (6.2, 3.8, 0), 0, None, h=5.8, leaf='#4f7a3a' if not halloween else '#a8502a')
     P2.porch2('porch', (0, Y - dk, 0), 0, None, w=4.6, d=dk, deck_h=found, wood='#9a6a3e', rail='#efe4cc')
     for sx in (-1, 1):
         G.box(None, 'porch_post', (0.14, 0.14, 2.45), m('#efe4cc', 0.6), (sx * 2.2, Y - dk + 0.1, found + 1.22), bevel=0.008)
@@ -32,14 +39,14 @@ def _porch_house(variant, halloween=False):
     P2.mailbox2('mailbox', (1.0, Y - 0.08, found + 1.1), 0, None, colour='#2b2522', flag_up=False) if False else None
     G.box(h.F['back'], 'house_number', (0.3, 0.02, 0.12), m('#2b2522', 0.6), (-0.75, -0.03, found + 1.9))
     G.text(h.F['back'], '27', 0.09, m('#e9c46a', 0.5), (-0.75, -0.045, found + 1.9))
-    rk.path_slabs(0.0, -4.0, Y - dk - 0.9)
-    rk.ground(rk.lawn(False), 0, 0)
+    rk.path_slabs(0.0, -4.95, Y - dk - 0.9)
+    rk.ground(rk.lawn(False), 0, 8.4, w=70, d=30)
     for sx in (-1, 1):
         rk.bush('bush%d' % sx, (sx * 2.9, Y - 0.35, 0), r=0.55, flowers=None if halloween else ('#e9573f', '#f6c453'), seed=3 + sx)
     rk.tree('tree', (-4.2, 0.8, 0), 0, None, h=5.0, leaf='#5a8a40' if not halloween else '#b8642a')
     rk.backdrop(15.0, night=night)
-    rk.grass_tufts(-3.6, -0.65, -3.8, 1.6, n=5000, seed=7)
-    rk.grass_tufts(0.65, 3.6, -3.8, 1.6, n=5000, seed=8)
+    rk.grass_tufts(-4.5, -0.65, -4.9, 1.6, n=6000, seed=7)
+    rk.grass_tufts(0.65, 4.5, -4.9, 1.6, n=6000, seed=8)
     P2.fence2('fence', (2.6, -0.6, 0), 0, None, L=3.0, h=0.9, colour='#efe4cc')
     return h, Y, dk, found, night
 
@@ -57,7 +64,7 @@ def build_porch(variant='sun'):
         P2.planter2('planter%d' % k, (sx, Y - dk + 0.25, found), 0, None, pot='#c4532f', flower=('#e9573f', '#f6c453')[k])
     rk.mailbox('mailbox', (2.5, -0.6, 0), 0, col='#2f4f6f')
     G.rod(None, (-0.3, Y - 0.1, found), (-0.3, Y - 0.1, found + 0.01), 0.01, m('#000000'), 'x', seg=4)
-    cam = ((1.3, -4.6, 1.55), (0.0, 1.8, 1.5), 26)
+    cam = ((2.1, -7.3, 1.6), (-0.2, 2.0, 1.75), 20)
     return dict(L=_Lout(cam[0], c=(0, Y - 1, 1.2), sun_az=215, sun_el=40), cam=cam, focus=(0, Y - 1.0, 1.2), fstop=6.0)
 
 
@@ -84,7 +91,7 @@ def build_halloween_porch(variant='outnight'):
     G.cyl(None, 'candy_bowl', 0.16, 0.08, m('#ff8a2a', 0.6), (-0.95, Y - 0.55, found + 0.5), r2=0.11, seg=18)
     for k in range(8):
         G.box(None, 'candy', (0.04, 0.025, 0.02), m(('#c4322a', '#e9c46a', '#7a3b52', '#3f7a46')[k % 4]), (-0.95 + math.cos(k) * 0.08, Y - 0.55 + math.sin(k) * 0.08, found + 0.59), rot=(0, 0, k))
-    cam = ((1.2, -4.5, 1.5), (0.0, 1.8, 1.4), 26)
+    cam = ((2.0, -7.2, 1.55), (-0.2, 2.0, 1.65), 20)
     return dict(L=_Lout(cam[0], c=(0, Y - 1, 1.2), sun_az=230, sun_el=8), cam=cam, focus=(0, Y - 1.2, 1.0), fstop=6.0)
 
 
@@ -93,10 +100,32 @@ def _yard(variant, snow=False):
     rk.ground(rk.lawn(snow), 0, 2)
     # back fence with neighbour houses beyond
     P2.fence2('fence_back', (-5.0, 5.0, 0), 0, None, L=10.0, h=1.4, colour='#b98a5a', picket=False)
-    P2.fence2('fence_side', (3.6, 5.0, 0), -90, None, L=8.0, h=1.4, colour='#b98a5a', picket=False)
-    for k, (x, col, roof) in enumerate(((-3.2, '#c9a27a', '#6a3a2a'), (1.6, '#9fb8a8', '#4a3a3a'))):
-        nb = rk.house_front('neighbour%d' % k, x - 2.2, x + 2.2, 10.0, h=3.6, siding_col=col, roof_col=roof, night=night,
-                            windows=((-1.0, 2.0, 0.8, 1.0), (1.0, 2.0, 0.8, 1.0)), boxes=False, shutters=None)
+    P2.fence2('fence_side', (3.6, 5.0, 0), -90, None, L=11.0, h=1.4, colour='#b98a5a', picket=False)
+    P2.fence2('fence_side_l', (-5.0, -6.0, 0), 90, None, L=11.0, h=1.4, colour='#b98a5a', picket=False)
+    for k, (x, col, roof) in enumerate(((-3.2, '#c9a27a', '#6a3a2a'), (2.4, '#9fb8a8', '#4a3a3a'), (-9.0, '#e8b8a0', '#5a3a2a'), (8.2, '#e2c896', '#3a3a44'))):
+        nb = rk.house_front('neighbour%d' % k, x - 2.4, x + 2.4, 10.0 + (k % 2) * 0.6, h=3.6, siding_col=col, roof_col=roof, night=night,
+                            windows=((-1.1, 2.0, 0.8, 1.0), (1.1, 2.0, 0.8, 1.0)), boxes=False, shutters=None, eave=False)
+        rk.gable_body('neighbour%d' % k, x - 2.4, x + 2.4, 10.0 + (k % 2) * 0.6, 3.6, depth=6.5, pitch=33, siding=P2.siding(col), roof_col=roof, chimney=k % 2 == 0)
+    # patio by the back door (foreground of the wide shot)
+    pv = P2.concrete('#b9b0a2')
+    for i in range(5):
+        for j in range(3):
+            G.box(None, 'paver', (0.78, 0.78, 0.05), pv, (-1.6 + i * 0.8, -4.6 + j * 0.8, 0.025), bevel=0.01)
+    if not snow:
+        gr = G.root('grill', (3.1, -0.6, 0))
+        for a in range(3):
+            G.rod(gr, (0, 0, 0.55), (math.cos(a * 2.09) * 0.25, math.sin(a * 2.09) * 0.25, 0.0), 0.012, m('#2b2522'), 'grill_leg', seg=6)
+        G.ball(gr, 'kettle', 0.3, MT.matte('#2b2522', 0.5, 0.03), (0, 0, 0.75), scale=(1, 1, 0.85), seg=20, rings=12)
+        G.cyl(gr, 'kettle_handle', 0.04, 0.06, wood('#8a5530'), (0, 0, 1.0), seg=10)
+        for k, (x, r_) in enumerate(((-2.6, 60), (-0.6, -30))):
+            ch = G.root('lawn_chair%d' % k, (x, -3.2 if k == 0 else -3.6, 0), r_)
+            cc = ('#2f6b9a', '#c4322a')[k]
+            G.box(ch, 'seat', (0.55, 0.5, 0.05), m(cc, 0.6), (0, 0, 0.38), rot=(math.radians(-6), 0, 0), bevel=0.01)
+            G.box(ch, 'back', (0.55, 0.05, 0.6), m(cc, 0.6), (0, 0.28, 0.68), rot=(math.radians(-18), 0, 0), bevel=0.01)
+            for sx in (-1, 1):
+                G.box(ch, 'arm', (0.07, 0.55, 0.03), m(cc, 0.6), (sx * 0.31, 0.0, 0.58), bevel=0.006)
+                for sy in (-1, 1):
+                    G.box(ch, 'leg', (0.04, 0.04, 0.58), m(cc, 0.6), (sx * 0.3, sy * 0.22, 0.29), bevel=0.004)
     for k, (x, y, hh) in enumerate(((-6.0, 7.5, 5.5), (5.5, 8.0, 6.0), (0.0, 9.0, 4.5))):
         rk.tree('bg_tree%d' % k, (x, y, 0), 0, None, h=hh, leaf='#5f8a44', snow=snow)
     if snow:
@@ -107,8 +136,9 @@ def _yard(variant, snow=False):
     G.torus(None, 'tire_swing', 0.3, 0.1, m('#2b2a28', 0.8), (-1.9, 2.3, 0.6), rot=(math.radians(90), 0, 0), seg=24, rseg=8)
     G.tube(None, [(-2.4, 2.4, 2.9), (-1.6, 2.35, 3.45), (-1.2, 2.3, 3.5)], 0.07, MT.noisy('#5e3d26', '#7a5236', 9.0, 0.9, name='bark'), 'swing_branch')
     rk.backdrop(17.0, snow=snow, night=night)
+    rk.tree('yard_tree_l', (-4.2, -1.8, 0), 0, None, h=4.4, leaf='#5a8a40', snow=snow, kind='tall')
     if not snow:
-        rk.grass_tufts(-3.0, 3.5, -2.8, 3.0, n=9000, seed=5)
+        rk.grass_tufts(-4.8, 3.5, -3.6, 3.0, n=12000, seed=5)
     return night
 
 
@@ -139,7 +169,7 @@ def build_backyard(variant='sun'):
     for k in range(6):
         G.cyl(None, 'stepping_stone', 0.22, 0.04, P2.concrete('#b9b2a4'), (0.4 - k * 0.15, -0.8 + k * 0.55, 0.01), seg=14)
     G.ball(None, 'ball', 0.11, MT.stripes('#e9573f', '#f6e7c8', freq=10.0), (-0.9, 0.8, 0.11), seg=14, rings=8)
-    cam = ((1.4, -3.4, 1.55), (0.2, 3.0, 1.2), 26)
+    cam = ((2.3, -6.2, 1.75), (-0.2, 3.5, 1.45), 20)
     return dict(L=_Lout(cam[0], c=(0.5, 2.5, 1.0), sun_az=200, sun_el=42 if variant == 'sun' else 9), cam=cam, focus=(0.6, 1.8, 0.8), fstop=7.0)
 
 
@@ -162,7 +192,7 @@ def build_backyard_snow(variant='snow'):
     if night:
         for x in (-3.2, 1.6):
             G.point_light(None, 'nb_glow', (x, 9.5, 2.0), 60, (1.0, 0.72, 0.42), 0.5)
-    cam = ((1.4, -3.4, 1.55), (0.3, 3.0, 1.15), 26)
+    cam = ((2.3, -6.2, 1.75), (-0.2, 3.5, 1.4), 20)
     return dict(L=_Lout(cam[0], c=(0.5, 2.5, 1.0), sun_az=200), cam=cam, focus=(0.6, 1.6, 0.8), fstop=7.0)
 
 
@@ -172,11 +202,22 @@ def build_driveway(variant='sun'):
     scooter, trash bins, side door, lawn + flower beds, mailbox at the curb."""
     found = 0.0
     h = rk.house_front('garage_front', -3.2, 3.2, 5.0, h=3.0, siding_col='#d9bf96', door=2.55, door_col='#7a2e2a', found=0.0,
-                       windows=(), boxes=False, view_kind='interior', extra_holes=((-0.4, 2.8, -0.05, 2.2),))
+                       windows=(), boxes=False, view_kind='interior', extra_holes=((-0.4, 2.8, -0.05, 2.2),), eave=False)
+    rk.gable_body('garage_front', -3.2, 3.2, 5.0, 3.0, depth=6.0, pitch=28, siding=P2.siding('#d9bf96'), roof_col='#5a3a2a', chimney=False)
     gd = G.root('gdoor_frame', (0, 5.0, 0))
     P2.garage_door2(gd, -0.4, 0.0, w=2.8, h=2.2, colour='#efe6d2', open_frac=0.0)
-    rk.ground(rk.lawn(False), 0, 2)
+    # wide shot: the main two-window house beside the garage, a neighbour, sidewalk + street in front
+    night = variant == 'outnight'
+    rk.house_front('main_house', -9.8, -3.2, 5.6, h=3.6, siding_col='#d9bf96', roof_col='#5a3a2a', door=-1.0, door_col='#2f6b6b', night=night,
+                   windows=((-2.3, 2.0, 0.95, 1.15), (1.6, 2.0, 0.95, 1.15)), found=0.45, eave=False)
+    rk.gable_body('main_house', -9.8, -3.2, 5.6, 3.6, depth=7.5, pitch=34, siding=P2.siding('#d9bf96'), roof_col='#5a3a2a')
+    rk.path_slabs(-7.5, -3.0, 5.4)
+    rk.neighbour('nb_r', 7.5, 12.5, 6.0, col='#9fb8c8', roof='#3a3a44', night=night, seed=3)
+    P2.curb_sidewalk2(None, -30, 30, -5.6, walk_w=1.6, road_w=8.0)
+    rk.ground(rk.lawn(False), 0, 9.4, w=70, d=30)
     G.box(None, 'driveway', (3.4, 8.0, 0.03), P2.concrete('#bfb6a6'), (-0.4, 1.0, 0.005))
+    G.box(None, 'driveway_apron', (3.4, 1.3, 0.03), P2.concrete('#bfb6a6'), (-0.4, -3.65, 0.005))
+    rk.tree('street_tree', (-5.0, -4.75, 0), 0, None, h=5.4, leaf='#5a8a40')
     for k in range(5):
         G.box(None, 'joint', (3.4, 0.015, 0.004), m('#8a8276'), (-0.4, -2.0 + k * 1.6, 0.022))
     P2.car2('car', (-0.5, 1.6, 0), 90, None, colour='#2f6b9a')
@@ -205,9 +246,9 @@ def build_driveway(variant='sun'):
     rk.tree('tree', (3.8, 2.0, 0), 0, None, h=5.0)
     P2.porch_light2(h.F['back'], -2.1, 2.3, 0.0, on=variant == 'outnight', power=40)
     rk.backdrop(15.0)
-    rk.grass_tufts(1.35, 4.0, -3.8, 3.5, n=6000, seed=9)
-    rk.grass_tufts(-4.0, -2.15, -3.8, 3.5, n=3500, seed=10)
-    cam = ((2.0, -4.6, 1.6), (-0.4, 2.5, 1.2), 26)
+    rk.grass_tufts(1.35, 5.0, -4.3, 3.5, n=7000, seed=9)
+    rk.grass_tufts(-5.0, -2.15, -4.3, 3.5, n=4500, seed=10)
+    cam = ((3.6, -7.2, 1.85), (-1.5, 3.0, 1.6), 20)
     return dict(L=_Lout(cam[0], c=(0, 2, 1.0), sun_az=240, sun_el=38 if variant == 'sun' else 9), cam=cam, focus=(-0.4, 1.6, 0.9), fstop=7.0)
 
 
@@ -216,18 +257,28 @@ def build_street(variant='sun'):
     """looking down a quiet street: three different house fronts behind lawns and picket fences, sidewalk slabs,
     curb, road with a centre line, street trees, a streetlight, a parked car, fire hydrant, mailbox."""
     night = variant == 'outnight'
-    P2.curb_sidewalk2(None, -12, 12, 0.0, walk_w=1.6, road_w=7.0)
-    rk.ground(rk.lawn(False), 0, 8, w=40, d=12)
-    houses = (('#e2c896', '#7a3a2a', '#2f6b6b'), ('#9fb8c8', '#3a3a44', '#c4322a'), ('#e8b8a0', '#5a3a2a', '#3f6b45'))
+    P2.curb_sidewalk2(None, -40, 24, 0.0, walk_w=1.6, road_w=9.0)
+    rk.ground(rk.lawn(False), -8, 10, w=80, d=20)
+    houses = (('#e2c896', '#7a3a2a', '#2f6b6b'), ('#9fb8c8', '#3a3a44', '#c4322a'), ('#e8b8a0', '#5a3a2a', '#3f6b45'),
+              ('#d9d0b0', '#4a3a3a', '#2f4f6f'), ('#c9a27a', '#6a3a2a', '#7a2e2a'))
     for k, (col, roof, door) in enumerate(houses):
-        x = -6.5 + k * 6.2
+        x = (-6.5, -0.3, 5.9, -12.7, -18.9)[k]
         rk.house_front('house%d' % k, x - 2.4, x + 2.4, 7.0, h=3.4, siding_col=col, roof_col=roof, door=0.0, door_col=door, night=night,
-                       windows=((-1.4, 1.9, 0.85, 1.1), (1.4, 1.9, 0.85, 1.1)), found=0.4)
-        rk.path_slabs(x, 2.5, 7.0)
+                       windows=((-1.4, 1.9, 0.85, 1.1), (1.4, 1.9, 0.85, 1.1)), found=0.4, eave=False)
+        rk.gable_body('house%d' % k, x - 2.4, x + 2.4, 7.0, 3.4, depth=6.5, pitch=32, siding=P2.siding(col), roof_col=roof, chimney=k != 1)
+        G.box(None, 'porch_step', (1.4, 0.5, 0.2), P2.concrete('#b9b0a2'), (x, 6.72, 0.1), bevel=0.01)
+        G.box(None, 'porch_step', (1.4, 0.3, 0.2), P2.concrete('#b9b0a2'), (x, 6.82, 0.3), bevel=0.01)
+        rk.path_slabs(x, 2.5, 6.5)
         P2.fence2('fence%d' % k, (x - 2.4, 2.6, 0), 0, None, L=1.9, h=0.8, colour='#efe4cc')
         P2.fence2('fenceb%d' % k, (x + 0.5, 2.6, 0), 0, None, L=1.9, h=0.8, colour='#efe4cc')
-        rk.tree('street_tree%d' % k, (x + 3.1, 1.2, 0), 0, None, h=5.5, leaf=('#5a8a40', '#6a9a48', '#4f7a3a')[k])
-        rk.bush('hb%d' % k, (x - 1.4, 6.5, 0), r=0.5, flowers=('#e9573f', '#f6c453'), seed=k)
+        rk.bush('hb%d' % k, (x - 1.4, 6.45, 0), r=0.5, flowers=('#e9573f', '#f6c453'), seed=k)
+        rk.bush('hc%d' % k, (x + 1.5, 6.45, 0), r=0.42, flowers=('#f2b6c4',), seed=k + 5)
+    # street trees: one framing the left edge, the rest stand in the front yards between houses (open sky on top)
+    rk.tree('street_tree0', (-3.4, 1.2, 0), 0, None, h=5.5, leaf='#5a8a40')
+    rk.tree('yard_tree2', (-9.6, 4.6, 0), 0, None, h=5.2, leaf='#4f7a3a')
+    rk.tree('yard_tree3', (-15.8, 4.8, 0), 0, None, h=5.6, leaf='#5a8a40', kind='tall')
+    rk.tree('yard_tree4', (2.8, 4.9, 0), 0, None, h=5.0, leaf='#6a9a48')
+    rk.tree('street_tree5', (-11.0, 1.2, 0), 0, None, h=5.2, leaf='#6a9a48')
     P2.streetlight2('streetlight', (-1.6, 0.45, 0), 180, None, on=night, power=220)
     P2.streetlight2('streetlight2', (-8.0, 0.45, 0), 180, None, on=night, power=220)
     P2.car2('parked_car', (-3.5, -1.2, 0), 0, None, colour='#c4532f')
@@ -236,7 +287,7 @@ def build_street(variant='sun'):
     rk.backdrop(16.0, night=night)
     rk.grass_tufts(-8.0, 5.0, 0.18, 0.84, n=5000, seed=11, z=0.12)
     rk.grass_tufts(-4.0, 5.0, 2.9, 4.5, n=5000, seed=12)
-    cam = ((3.6, -1.9, 1.55), (-2.0, 4.2, 1.5), 24)
+    cam = ((4.6, -3.8, 1.7), (-3.5, 4.5, 1.9), 20)
     return dict(L=_Lout(cam[0], c=(-1, 3, 1.5), size=(14, 10, 5), sun_az=235), cam=cam, focus=(-1.0, 3.0, 1.2), fstop=8.0)
 
 
@@ -263,8 +314,8 @@ def build_park(variant='sun'):
     G.ball(None, 'ball', 0.11, MT.stripes('#e9573f', '#f6e7c8', freq=10.0), (0.6, 1.0, 0.11), seg=14, rings=8)
     rk.bush('bush1', (-2.6, 3.8, 0), r=0.6, flowers=('#f2b6c4',), seed=2)
     rk.backdrop(19.0, night=variant == 'outnight')
-    rk.grass_tufts(-1.6, 4.5, -3.2, -0.2, n=7000, seed=13)
-    cam = ((1.8, -3.6, 1.6), (0.0, 3.4, 1.3), 24)
+    rk.grass_tufts(-1.6, 5.5, -6.0, -0.2, n=11000, seed=13)
+    cam = ((2.4, -5.2, 1.7), (-0.2, 3.6, 1.5), 20)
     return dict(L=_Lout(cam[0], c=(0, 3, 1.0), size=(10, 10, 5), sun_az=210, sun_el=45 if variant == 'sun' else 8), cam=cam, focus=(0.0, 2.8, 1.0), fstop=8.0)
 
 
@@ -352,7 +403,7 @@ def build_bus_stop(variant='sun'):
     if not snow:
         rk.grass_tufts(-3.0, 7.0, 0.18, 0.84, n=4000, seed=3, z=0.12)
         rk.grass_tufts(2.0, 8.0, 2.9, 5.0, n=4000, seed=4)
-    cam = ((6.6, 1.25, 1.4), (-2.5, -0.6, 1.65), 22)
+    cam = ((8.2, 2.0, 1.5), (-2.5, -0.8, 1.75), 20)
     return dict(L=_Lout(cam[0], c=(0, 0.5, 1.2), size=(12, 8, 5), sun_az=150, sun_el=40), cam=cam, focus=(1.2, 0.2, 1.4), fstop=8.0)
 
 

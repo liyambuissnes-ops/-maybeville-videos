@@ -264,6 +264,8 @@ def apply(preset, L):
         out.append(light('AREA', 'tube', (c.x, c.y, h - 0.1), 110, (0.92, 0.96, 1.0), size=1.4, sy=0.15, rot=(0, 0, 0)))
         if win:
             out.append(_window_glow(L, 110, (1.0, 0.9, 0.76), size=1.6))
+            if L.get('door_sun'):
+                out.append(_window_sun(L, L.get('sun_el', 22), L.get('sun_k', 3.0), WARM_SUN))
         if L.get('key'):
             kl, kt = L['key']; out.append(light('AREA', 'work_lamp', kl, L.get('key_w', 90), LAMP, size=0.4, target=kt))
         out.append(_fill(L, 14 * k, (1.0, 0.8, 0.6)))

@@ -30,7 +30,16 @@ Render time: 8-14 s per still (RX 5500 XT, HIP, 56 samples + OIDN, 540x960).
 - Bus stop rebuilt (bus side-on at the curb). Cars: open sunroof (sky + branches by day, stars by night), visors, grab handles,
   tablet + colouring book on seat backs.
 
+## Polish round 2 (Dec 8, done)
+- Garage (22) rebuilt: camera into the back-right corner, door rolled up (sections on overhead tracks) with sun on the
+  concrete (`L['door_sun']` in the garage preset), full pegboard, birdhouse project, red tool chest, bike, skateboard,
+  opener, overhead rack, licence plates, ladder, shop vac.
+- `rk.wingback` (wing + arm = one extruded piece via `rk.prism`, rolled arms, camel top, piping) + `rk.granny_mat` afghan.
+- `rk.gable_body` / `rk.neighbour`: real house bodies (side walls, gables, two-slope roof, chimney) behind `house_front(eave=False)`.
+- Foliage: `rk.clump` sets `facet_deg=34` (render_util.reel_look honours an object's `facet_deg`), so trees are soft low-poly.
+- Outdoors widened (Liyams: "too zoomed in"): all outdoor cameras 20 mm and pulled back; porch/driveway/street now show
+  whole houses with roofs, neighbours and the street; backyard got side fences, patio, grill.
+
 ## Left / weakest (next step)
-1. Garage (22) is plainer than the garage reel; grandma's wingback "wings" look stuck on.
-2. Street: the big front tree crowds the top of the frame.
-3. Far treeline clumps can look faceted up close (reel_look facets everything at 16 deg).
+1. Outdoor night stills are moody-dark; fine for the night look, raise `outdoor_night` exposure if a video needs more.
+2. Street: the parked car is cut at the left edge (reads as foreground framing).

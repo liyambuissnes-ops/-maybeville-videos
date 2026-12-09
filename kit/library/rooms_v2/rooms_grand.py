@@ -76,10 +76,8 @@ def build_grandma_living(variant='day'):
     hut = P2.china_hutch2('hutch', (0, 0, 0), 0, None, wood='#5a361e', w=1.1); r.place('back', hut, 1.1, 0.25)
     r.gallery('back', -0.85, 1.85, seed=4, n=4, pictures=('family', 'family', 'landscape', 'family'), moulding='#b08a4a')
     r.clock('back', 0.2, 1.95, r=0.15, rim='#5a361e', hour=4, minute=45)
-    ac = P2.armchair2('wingback', (0, 0, 0), 0, None, colour='#7a3a4a'); r.place('right', ac, 0.1, 0.55, rot=-20)
-    for sx in (-1, 1):
-        G.box(None, 'wing', (0.12, 0.35, 0.45), MT.weave('#7a3a4a'), tuple(r.world('right', 0.1 + sx * 0.4, 0.8, 0.85)), rot=(0, 0, math.radians(90 - 20)), bevel=0.04)
-    rk.throw_blanket('afghan', tuple(r.world('right', 0.1, 0.75, 0.88)), rot=-110, col='#e9c46a', w=0.45, d=0.45)
+    ac = rk.wingback('wingback', (0, 0, 0), 0, None, colour='#7a3a4a', wood_='#5a361e', afghan=True, ottoman=True)
+    r.place('right', ac, -0.22, 0.72, rot=42)
     lamp = rk.table_lamp('fringe_lamp', tuple(r.world('right', 0.85, 0.3, 0.55)), body='#e9c46a', shade='#f2dcc0', on=True, power=18 if night else 6, lamps=r.lamps)
     st = P2.side_table2('side', (0, 0, 0), 0, None, wood='#5a361e'); r.place('right', st, 0.85, 0.3)
     G.cyl(None, 'side_doily', 0.17, 0.004, m('#fbf8f1', 0.9), tuple(r.world('right', 0.85, 0.3, 0.553)), seg=24)

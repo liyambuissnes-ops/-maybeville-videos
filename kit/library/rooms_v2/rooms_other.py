@@ -217,51 +217,179 @@ def build_basement(variant='day'):
 
 
 # ============================================================ 22. garage with workbench + pegboard
-def build_garage(variant='garage'):
-    """two-car garage half: pegboard over a wooden workbench with a vise and tool clutter, metal shelving with boxes
-    and paint cans, sectional door half open to daylight, bike on the wall, fluorescent tube, wall clock."""
-    night = variant == 'night'
-    r = rk.Room('garage', W=4.6, D=5.0, H=2.7, WY=1.6, wall=TX.plaster('#b08a5e', amount=0.12), floor=P2.concrete('#8f877a'))
-    r.holes['right'].append((0.0, 2.5, -0.05, 2.25))
-    r.window('back', 1.55, 1.75, w=0.7, h=0.6, view='garden', night=night, panes=(2, 1), seed=29)
-    r.build()
-    P2.garage_door2(r.F['right'], 0.0, 0.0, w=2.5, h=2.25, colour='#efe6d2', open_frac=0.0 if night else 0.45, outside='night' if night else 'day')
-    G.box(r.F['back'], 'drywall_band', (r.W, 0.01, 0.12), m('#a89060'), (0, -0.005, 0.06))
-    wb = P2.workbench2('bench', (0, 0, 0), 0, None, w=1.9, wood='#a8723f'); r.place('back', wb, -0.55, 0.66)
-    P2.pegboard2(r.F['back'], -0.55, 1.55, 0.0, w=1.9, h=0.95)
-    G.box(r.F['back'], 'tube_housing', (1.3, 0.12, 0.06), m('#efe9de', 0.5), (-0.55, -0.3, r.H - 0.04))
-    G.box(r.F['back'], 'tube', (1.2, 0.05, 0.035), MT.emission('#f3f6ff', 8.0), (-0.55, -0.3, r.H - 0.08))
-    G.box(r.F['back'], 'shelf_above', (1.9, 0.28, 0.03), wood('#a8723f', 2), (-0.55, -0.14, 2.15))
-    for k, c in enumerate(('#2f6b9a', '#c4322a', '#e9c46a', '#3f7a46')):
-        rk.paint_can('can%d' % k, tuple(r.world('back', -1.3 + k * 0.22, 0.14, 2.165)), col=c)
-    rk.cardboard_box('bench_box', tuple(r.world('back', 0.15, 0.3, 0.93)), 5, size=(0.35, 0.28, 0.22), label='BOLTS')
-    ms = P2.metal_shelf2('shelf', (0, 0, 0), 0, None, w=0.9, h=1.8, boxes=True); r.place('left', ms, 0.6, 0.22)
-    for k, c in enumerate(('#c4532f', '#2f6b9a')):
-        rk.paint_can('floor_can%d' % k, tuple(r.world('left', -0.2 + k * 0.2, 0.25, 0)), col=c)
-    bk = P.bike('bike', (0, 0, 0), 0, None, paint='#c4322a'); r.place('left', bk, -0.9, 0.25, rot=90)
-    r.clock('back', 0.9, 2.15, r=0.15, rim='#2b2522', hour=5, minute=35)
-    r.calendar('back', 1.55, 1.15)
-    r.switch('left', 1.5, 1.15); r.outlet('back', 0.6, 1.0)
-    G.box(None, 'oil_stain', (0.8, 0.5, 0.002), m('#7a7468', 0.9), (0.7, -1.0, 0.001))
-    G.rod(None, tuple(r.world('back', 1.0, 0.05, 0.0)), tuple(r.world('back', 1.1, 0.12, 1.3)), 0.012, wood('#c9a06a'), 'broom', seg=8)
-    G.box(None, 'broom_head', (0.3, 0.06, 0.1), m('#d9b07a'), tuple(r.world('back', 1.0, 0.06, 0.05)), bevel=0.01)
-    lamp_at = tuple(r.world('back', -0.2, 0.3, 1.25))
-    G.point_light(None, 'work_lamp', lamp_at, 25, (1.0, 0.72, 0.45), 0.05)
-    G.cyl(None, 'work_lamp_shade', 0.07, 0.12, m('#2f5f62', 0.6), lamp_at, r2=0.03, seg=14, cap=False)
-    wag = G.root('wagon', (1.25, 0.35, 0), -70)
-    G.box(wag, 'wagon_bed', (0.75, 0.42, 0.18), m('#c4322a', 0.6), (0, 0, 0.26), bevel=0.012)
-    for sx in (-0.28, 0.28):
-        for sy in (-0.2, 0.2):
-            G.cyl(wag, 'wheel', 0.085, 0.04, m('#2b2522'), (sx, sy * 1.15, 0.085), rot=(math.radians(90), 0, 0), seg=16)
-    G.rod(wag, (0.38, 0, 0.22), (0.75, 0, 0.5), 0.01, m('#2b2522'), 'wagon_handle', seg=6)
+def _tool_chest(name, loc, rot=0, col='#c4322a'):
+    """red rolling tool chest: 5-drawer cabinet on casters + lidded top box, chrome pulls"""
+    R = G.root(name, loc, rot); rm = MT.matte(col, 0.5, 0.03); ch = MT.metal('#c7cacd', 0.3); dk = m('#2b2522', 0.7)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            G.cyl(R, 'caster', 0.04, 0.03, dk, (sx * 0.25, sy * 0.17, 0.04), rot=(0, math.radians(90), 0), seg=12)
+    G.box(R, 'cabinet', (0.62, 0.46, 0.86), rm, (0, 0, 0.51), bevel=0.012)
+    for k, hgt in enumerate((0.1, 0.13, 0.16, 0.2, 0.2)):
+        z = 0.12 + sum((0.1, 0.13, 0.16, 0.2, 0.2)[:k]) + hgt / 2
+        G.box(R, 'drawer', (0.56, 0.01, hgt - 0.018), MT.matte(TX._darker(col, 0.9), 0.5), (0, -0.232, 0.12 + 0.82 - (z - 0.12)), bevel=0.003)
+        G.box(R, 'pull', (0.4, 0.02, 0.012), ch, (0, -0.245, 0.12 + 0.82 - (z - 0.12) + hgt / 2 - 0.03), bevel=0.004)
+    G.box(R, 'top_box', (0.6, 0.42, 0.34), rm, (0, 0.01, 1.12), bevel=0.012)
+    G.box(R, 'top_lid', (0.62, 0.44, 0.06), MT.matte(TX._darker(col, 0.85), 0.5), (0, 0.01, 1.31), bevel=0.012)
     for k in range(3):
-        G.torus(None, 'tire', 0.3, 0.1, m('#2b2a28', 0.8), (-1.6, -1.1, 0.1 + k * 0.2), seg=24, rseg=8)
-    G.box(None, 'cooler', (0.55, 0.38, 0.4), m('#2f6b9a', 0.6), (1.45, -0.6, 0.2), bevel=0.03)
-    G.box(None, 'cooler_lid', (0.57, 0.4, 0.06), m('#efe9de', 0.6), (1.45, -0.6, 0.42), bevel=0.02)
-    cam = ((0.7, -2.45, 1.35), (-0.35, 0.8, 1.2), 24)
-    L = _L(r, cam[0], key=(lamp_at, tuple(r.world('back', -0.4, 0.4, 0.9))), key_w=40)
-    L['window'] = None if night else (tuple(r.world('right', 0.0, -0.3, 1.0)), (-1, 0, 0))
-    return dict(L=L, cam=cam, focus=(-0.4, 0.6, 1.0), fstop=5.0, preset='night_lamp' if night else 'garage')
+        G.box(R, 'top_drawer', (0.54, 0.01, 0.07), MT.matte(TX._darker(col, 0.9), 0.5), (0, -0.2, 1.0 + k * 0.09), bevel=0.003)
+        G.box(R, 'pull', (0.3, 0.02, 0.01), ch, (0, -0.212, 1.02 + k * 0.09), bevel=0.003)
+    G.text(R, 'PRO', 0.05, ch, (-0.06, -0.236, 0.9), extrude=0.003)
+    return R
+
+
+def _garden_tool(name, base, top, kind, wd):
+    """long-handled tool leaning on a wall: handle from base (head end) to top"""
+    base, top = Vector(base), Vector(top)
+    G.rod(None, tuple(base), tuple(top), 0.014, wd, name + '_handle', seg=8)
+    d = (top - base).normalized()
+    if kind == 'rake':
+        G.box(None, name + '_head', (0.42, 0.03, 0.03), MT.metal('#3f6b45', 0.4), tuple(base), rot=(0, 0, math.atan2(d.y, d.x) + math.pi / 2), bevel=0.004)
+        for k in range(11):
+            off = (k - 5) * 0.038
+            G.rod(None, tuple(base + Vector((-d.y, d.x, 0)).normalized() * off), tuple(base + Vector((-d.y, d.x, 0)).normalized() * off + Vector((0, 0, -0.07))), 0.004,
+                  MT.metal('#3f6b45', 0.4), name + '_tine', seg=4)
+    elif kind == 'shovel':
+        G.box(None, name + '_blade', (0.24, 0.02, 0.3), MT.metal('#8a8f96', 0.4), tuple(base + Vector((0, 0, -0.12))), rot=(0, 0, math.atan2(d.y, d.x) + math.pi / 2), bevel=0.02)
+        G.box(None, name + '_grip', (0.14, 0.03, 0.03), m('#2b2522'), tuple(top), rot=(0, 0, math.atan2(d.y, d.x) + math.pi / 2), bevel=0.008)
+    else:   # push broom
+        G.box(None, name + '_head', (0.5, 0.07, 0.06), wd, tuple(base), rot=(0, 0, math.atan2(d.y, d.x) + math.pi / 2), bevel=0.006)
+        G.box(None, name + '_bristles', (0.48, 0.06, 0.06), m('#2b2522', 0.9), tuple(base + Vector((0, 0, -0.05))), rot=(0, 0, math.atan2(d.y, d.x) + math.pi / 2), bevel=0.01)
+
+
+def _birdhouse(name, loc, rot=0):
+    """half-built birdhouse on the bench: box, hole, perch, one roof panel on, the other lying beside it"""
+    R = G.root(name, loc, rot); pw = wood('#d9b07a', 4); rf = MT.matte('#3f7a46', 0.7)
+    G.box(R, 'bh_box', (0.16, 0.16, 0.2), pw, (0, 0, 0.1), bevel=0.003)
+    rk.prism(R, 'bh_gable', [(-0.08, 0.2), (0.08, 0.2), (0.0, 0.29)], 0.16, pw, rot=(0, 0, math.radians(90)), bevel=0.002)
+    G.box(R, 'bh_roof', (0.2, 0.012, 0.13), rf, (0, -0.045, 0.255), rot=(math.radians(-48), 0, 0), bevel=0.002)
+    G.box(R, 'bh_roof_loose', (0.2, 0.13, 0.012), rf, (0.2, 0.06, 0.006), rot=(0, 0, math.radians(20)), bevel=0.002)
+    G.cyl(R, 'bh_hole', 0.03, 0.004, m('#2b2522', 0.9), (0, -0.081, 0.13), rot=(math.radians(90), 0, 0), seg=16)
+    G.rod(R, (0, -0.08, 0.085), (0, -0.13, 0.085), 0.005, pw, 'bh_perch', seg=6)
+    return R
+
+
+def build_garage(variant='garage'):
+    """a dad's working garage, our own layout: camera looks into the back-right corner. Workbench under a full pegboard
+    with a half-built birdhouse, red rolling tool chest, metal shelving with labelled bins, overhead storage rack with
+    totes, opener rail + door tracks, sectional door rolled up with sun pouring in across the concrete, bike + helmet,
+    recycling bins, garden tools leaning in the corner, licence plates on the wall, step ladder, shop vac."""
+    night = variant == 'night'
+    r = rk.Room('garage', W=4.6, D=5.0, H=2.7, WY=1.6, wall=TX.plaster('#c49a68', amount=0.1), floor=P2.concrete('#857c6e'), ceiling='#e2d6c0')
+    r.holes['right'].append((0.0, 2.5, -0.05, 2.25))
+    r.window('back', -1.55, 1.85, w=0.6, h=0.5, view='garden', night=night, panes=(2, 1), seed=29)
+    r.build()
+    open_frac = 0.0 if night else 0.62
+    P2.garage_door2(r.F['right'], 0.0, 0.0, w=2.5, h=2.25, colour='#efe6d2', open_frac=open_frac, outside='night' if night else 'day')
+    if not night:   # driveway + lawn through the gap under the door
+        G.plane(r.F['right'], 'door_view', 2.5, 1.5, rk.view_mat('garden', False, 3, strength=1.3), (0.0, 0.5, 0.75))
+    # control joints in the slab + oil stain + floor drain
+    for x in (-1.15, 1.15):
+        G.box(None, 'joint', (0.012, 5.0, 0.002), m('#6f685e', 0.9), (x, -0.9, 0.001))
+    G.box(None, 'joint', (4.6, 0.012, 0.002), m('#6f685e', 0.9), (0, -0.9, 0.001))
+    G.cyl(None, 'drain', 0.08, 0.004, MT.metal('#6a6e72', 0.5), (0.4, -0.5, 0.002), seg=16)
+    # --- back wall: shelving | bench + pegboard | tool chest | corner tools
+    ms = P2.metal_shelf2('shelf', (0, 0, 0), 0, None, w=0.9, h=1.8, boxes=True); r.place('back', ms, -1.75, 0.22)
+    for k, lab in enumerate(('XMAS', 'CAMPING', 'TOYS')):
+        rk.cardboard_box('lbl_box%d' % k, tuple(r.world('back', -2.0 + k * 0.28, 0.22, 1.47)), 0, size=(0.24, 0.3, 0.2), label=lab)
+    wb = P2.workbench2('bench', (0, 0, 0), 0, None, w=1.9, wood='#a8723f'); r.place('back', wb, 0.2, 0.66)
+    P2.pegboard2(r.F['back'], 0.2, 1.5, 0.0, w=1.9, h=0.95)
+    F = r.F['back']; st = MT.metal('#9ea3a8', 0.35); y = -0.03
+    for k in range(6):   # wrench set, small to large
+        L_ = 0.12 + k * 0.025
+        G.box(F, 'wrench_set', (0.018 + k * 0.002, 0.008, L_), st, (0.72 + k * 0.045, y, 1.62 - L_ / 2), bevel=0.003)
+        G.torus(F, 'wrench_eye', 0.014 + k * 0.002, 0.005, st, (0.72 + k * 0.045, y, 1.62), rot=(math.radians(90), 0, 0), seg=12, rseg=4)
+    for k, c in enumerate(('#c4322a', '#2f6b9a')):   # pliers
+        for s in (-1, 1):
+            G.box(F, 'plier_arm', (0.014, 0.008, 0.16), m(c, 0.6), (-0.35 + k * 0.1 + s * 0.012, y, 1.2), rot=(0, math.radians(s * 7), 0), bevel=0.003)
+        G.box(F, 'plier_jaw', (0.03, 0.01, 0.06), st, (-0.35 + k * 0.1, y, 1.31), bevel=0.003)
+    G.box(F, 'level', (0.6, 0.02, 0.05), m('#e9c46a', 0.5), (0.25, y, 1.9), bevel=0.004)
+    G.box(F, 'level_bubble', (0.06, 0.022, 0.02), MT.emission('#b8e07a', 0.6), (0.25, y - 0.002, 1.9))
+    G.cyl(F, 'tape_measure', 0.045, 0.035, m('#f2c94c', 0.5), (0.05, y, 1.25), rot=(math.radians(90), 0, 0), seg=16)
+    G.box(F, 'goggles', (0.16, 0.02, 0.05), MT.matte('#9fc4d8', 0.3), (-0.62, y, 1.86), bevel=0.02)
+    G.torus(F, 'ext_cord', 0.13, 0.016, m('#e9732f', 0.6), (1.42, -0.04, 1.55), rot=(math.radians(90), 0, 0), seg=24, rseg=6)
+    G.torus(F, 'ext_cord', 0.11, 0.016, m('#e9732f', 0.6), (1.42, -0.07, 1.53), rot=(math.radians(90), 0, 0), seg=24, rseg=6)
+    G.box(F, 'shelf_above', (1.9, 0.28, 0.03), wood('#a8723f', 2), (0.2, -0.14, 2.15))
+    for k, c in enumerate(('#2f6b9a', '#c4322a', '#e9c46a', '#3f7a46', '#efe4cc')):
+        rk.paint_can('can%d' % k, tuple(r.world('back', -0.55 + k * 0.22, 0.14, 2.165)), col=c)
+    for k in range(4):
+        G.cyl(F, 'screw_jar', 0.045, 0.11, m('#d9d0b8', 0.35), (0.6 + k * 0.12, -0.14, 2.165), seg=12)
+        G.cyl(F, 'screw_lid', 0.047, 0.02, m(('#c4322a', '#3f6b9a', '#e9c46a', '#3f7a46')[k], 0.6), (0.6 + k * 0.12, -0.14, 2.275), seg=12)
+    G.box(F, 'tube_housing', (1.3, 0.14, 0.06), m('#efe9de', 0.5), (0.2, -0.6, r.H - 0.04))
+    G.box(F, 'tube', (1.2, 0.05, 0.035), MT.emission('#f3f6ff', 8.0 if not night else 3.0), (0.2, -0.6, r.H - 0.08))
+    # bench dressing
+    _birdhouse('birdhouse', tuple(r.world('back', 0.05, 0.45, 0.93)), rot=-15)
+    G.box(None, 'plank', (0.6, 0.1, 0.02), wood('#d9b07a', 6), tuple(r.world('back', 0.55, 0.42, 0.94)), rot=(0, 0, math.radians(8)), bevel=0.002)
+    G.box(None, 'pencil', (0.12, 0.008, 0.008), m('#f2c94c', 0.6), tuple(r.world('back', 0.45, 0.25, 0.938)), rot=(0, 0, math.radians(-25)))
+    rk.mug('dad_mug', tuple(r.world('back', -0.15, 0.58, 0.93)), col='#2f6b9a')
+    rk.radio('bench_radio', tuple(r.world('back', -0.4, 0.5, 0.93)), col='#3f6b45')
+    for k in range(3):
+        G.cyl(None, 'nail_jar', 0.04, 0.09, m('#d9d0b8', 0.35), tuple(r.world('back', 0.75 + k * 0.1, 0.2, 0.93)), seg=12)
+    lamp_at = tuple(r.world('back', -0.15, 0.35, 1.3))
+    G.cyl(None, 'work_lamp_shade', 0.09, 0.13, m('#2f5f62', 0.6), lamp_at, r2=0.035, seg=16, cap=False)
+    G.rod(None, lamp_at, tuple(r.world('back', -0.3, 0.05, 1.45)), 0.008, MT.metal('#2b2522', 0.4), 'lamp_arm', seg=6)
+    G.point_light(None, 'work_lamp', lamp_at, 30 if night else 22, (1.0, 0.72, 0.45), 0.05)
+    G.cyl(None, 'shop_vac', 0.2, 0.45, m('#e9c46a', 0.5), tuple(r.world('back', -0.5, 0.95, 0.0)), seg=18)
+    G.cyl(None, 'shop_vac_lid', 0.21, 0.12, m('#2b2522', 0.6), tuple(r.world('back', -0.5, 0.95, 0.45)), r2=0.16, seg=18)
+    G.tube(None, [tuple(r.world('back', -0.35, 0.9, 0.5)), tuple(r.world('back', -0.15, 1.0, 0.25)), tuple(r.world('back', 0.1, 1.05, 0.03))], 0.025, m('#4a4a4a', 0.7), 'vac_hose')
+    _tool_chest('tool_chest', tuple(r.world('back', 1.62, 0.3, 0.0)), 0)
+    wd_ = wood('#c9a06a', 9)
+    _garden_tool('rake', r.world('back', 2.05, 0.35, 0.08), r.world('back', 2.18, 0.08, 1.55), 'rake', wd_)
+    _garden_tool('shovel', r.world('back', 1.95, 0.45, 0.15), r.world('back', 2.1, 0.06, 1.35), 'shovel', wd_)
+    _garden_tool('broom', r.world('back', 2.15, 0.55, 0.05), r.world('back', 2.22, 0.05, 1.45), 'broom', wd_)
+    for k, (txt, c) in enumerate((('MAPLE 7', '#2f6b9a'), ('SUNNY', '#c4322a'), ('DAD 1', '#3f7a46'))):
+        u, z = 1.45 + (k % 2) * 0.36, 2.2 - (k // 2) * 0.22 + (0.03 if k == 1 else 0)
+        G.box(F, 'plate', (0.3, 0.01, 0.15), m('#efe9de', 0.5), (u, -0.006, z), rot=(0, math.radians((k - 1) * 4), 0), bevel=0.01)
+        G.box(F, 'plate_band', (0.3, 0.012, 0.025), m(c, 0.6), (u, -0.006, z + 0.06), rot=(0, math.radians((k - 1) * 4), 0))
+        G.text(F, txt, 0.055, m(c, 0.6), (u - 0.11, -0.013, z - 0.035), extrude=0.0)
+    r.clock('back', -0.95, 2.2, r=0.14, rim='#2b2522', hour=5, minute=35)
+    r.outlet('back', 1.0, 1.0)
+    # ceiling: opener rail + motor, door tracks with the rolled-up sections, overhead storage rack with totes
+    rail = MT.metal('#8a8f96', 0.4)
+    G.box(None, 'opener_rail', (2.5, 0.05, 0.04), rail, (1.0, 0.0, r.H - 0.18))
+    G.box(None, 'opener', (0.45, 0.32, 0.2), m('#e8e4da', 0.5), (-0.35, 0.0, r.H - 0.25), bevel=0.02)
+    G.box(None, 'opener_light', (0.2, 0.22, 0.012), MT.emission('#fff1d6', 2.0), (-0.35, 0.0, r.H - 0.355))
+    G.rod(None, (-0.35, 0.0, r.H - 0.15), (-0.35, 0.0, r.H), 0.01, rail, 'opener_hanger', seg=6)
+    nrolled = 0 if night else 2
+    for s in (-1, 1):
+        G.box(None, 'door_track', (2.6, 0.04, 0.06), rail, (2.3 - 1.3, s * 1.28, 2.3))
+    for k in range(nrolled):
+        G.box(None, 'rolled_section', (0.54, 2.48, 0.04), MT.matte('#efe6d2', 0.6, 0.02), (2.3 - 0.35 - k * 0.56, 0.0, 2.27), bevel=0.006)
+    G.box(None, 'rack_deck', (1.4, 1.1, 0.03), MT.metal('#6f757a', 0.45), (-1.55, 0.25, 2.2))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            G.rod(None, (-1.55 + sx * 0.68, 0.25 + sy * 0.53, 2.2), (-1.55 + sx * 0.68, 0.25 + sy * 0.53, r.H), 0.012, MT.metal('#6f757a', 0.45), 'rack_hanger', seg=6)
+    for k, c in enumerate(('#2f6b9a', '#c4322a', '#3f7a46')):
+        G.box(None, 'tote', (0.42, 0.6, 0.28), m(c, 0.55), (-2.0 + k * 0.45, 0.25, 2.37), bevel=0.02)
+        G.box(None, 'tote_lid', (0.44, 0.62, 0.04), m(TX._darker(c, 0.8), 0.55), (-2.0 + k * 0.45, 0.25, 2.53), bevel=0.01)
+    # right side, by the door: kid bike + helmet, recycling bins, ball
+    bk = P.bike('bike', (0, 0, 0), 0, None, paint='#2f9a8a'); bk.location = (1.55, -0.6, 0); bk.rotation_euler = (math.radians(7), 0, math.radians(115)); bk.scale = (0.8, 0.8, 0.8)
+    G.ball(None, 'helmet', 0.13, m('#e9573f', 0.5), (1.55, 1.3, 1.44), scale=(1.1, 1.25, 0.8), seg=16, rings=10)
+    for k, c in enumerate(('#2f6b9a', '#3f7a46')):
+        bx, by = -2.0 + k * 0.6, -0.4
+        G.box(None, 'bin', (0.52, 0.6, 0.95), m(c, 0.6), (bx, by, 0.475), bevel=0.03)
+        G.box(None, 'bin_lid', (0.56, 0.66, 0.06), m(TX._darker(c, 0.8), 0.6), (bx, by - 0.02, 0.98), bevel=0.02)
+    G.ball(None, 'soccer', 0.11, MT.stripes('#fbf8f1', '#2b2522', freq=8.0), (0.75, -0.95, 0.11), seg=14, rings=8)
+    ld = MT.metal('#b9bcc0', 0.4)
+    for s in (-1, 1):
+        G.rod(None, tuple(r.world('back', -1.15 + s * 0.2, 0.06, 1.9)), tuple(r.world('back', -1.15 + s * 0.24, 0.55, 0.0)), 0.018, ld, 'ladder_rail', seg=6)
+    for k in range(4):
+        t = 0.2 + k * 0.2
+        G.box(None, 'ladder_step', (0.44, 0.08, 0.025), ld, tuple(r.world('back', -1.15, 0.55 - t * 0.49 / 1.0, 1.9 * t)), bevel=0.004)
+    sk = G.root('skateboard', (-0.25, -1.25, 0), 28)
+    G.box(sk, 'deck', (0.78, 0.21, 0.018), MT.stripes('#2f6b9a', '#e9c46a', freq=6.0, axis='X', name='deck_stripes'), (0, 0, 0.075), bevel=0.04, seg=3)
+    for sx in (-0.25, 0.25):
+        G.box(sk, 'truck', (0.04, 0.16, 0.025), MT.metal('#b9bcc0', 0.4), (sx, 0, 0.055))
+        for sy in (-0.08, 0.08):
+            G.cyl(sk, 'wheel', 0.028, 0.03, m('#f2b6c4', 0.5), (sx, sy, 0.028), rot=(math.radians(90), 0, 0), seg=12)
+    if night:
+        G.area_light(None, 'tube_glow', (0.2, 1.0, r.H - 0.15), 35, 1.2, (0.92, 0.96, 1.0), sy=0.2)
+    cam = ((-0.95, -2.75, 1.45), (0.75, 1.0, 1.0), 20)
+    for o in [o for o in bpy.data.objects if o.name.startswith(('outside', 'door_view'))]:
+        rk.no_shadow(o)
+    L = _L(r, cam[0], key=(lamp_at, tuple(r.world('back', 0.1, 0.45, 0.9))), key_w=45)
+    L['window'] = None if night else (tuple(r.world('right', 0.0, -0.3, 0.7)), (-1, 0, 0))
+    L['door_sun'] = not night; L['sun_k'] = 7.0
+    return dict(L=L, cam=cam, focus=(0.3, 0.9, 1.0), fstop=5.0, preset='night_lamp' if night else 'garage')
 
 
 # ============================================================ 23. empty bedroom after moving out

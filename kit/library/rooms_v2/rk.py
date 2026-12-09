@@ -1470,6 +1470,9 @@ def leaf_mat(h="#5a8a40", snow=False, scale=8.0):
     return mat
 
 
+CLUMP_FACET = 34    # foliage: soft low-poly (16 deg read as crumpled paper up close)
+
+
 def clump(parent, name, r, mat, loc, scale=(1, 1, 1), seed=0, lumpy=0.18, sub=3):
     """organic foliage clump: icosphere with noise-pushed verts (irregular silhouette), smooth shaded"""
     me = bpy.data.meshes.new(name); bm = bmesh.new()
@@ -1482,7 +1485,8 @@ def clump(parent, name, r, mat, loc, scale=(1, 1, 1), seed=0, lumpy=0.18, sub=3)
     bm.to_mesh(me); bm.free()
     for p in me.polygons:
         p.use_smooth = True
-    return G._obj(parent, name, me, mat, loc, (0, 0, 0), scale)
+    ob = G._obj(parent, name, me, mat, loc, (0, 0, 0), scale); ob['facet_deg'] = CLUMP_FACET
+    return ob
 
 
 def tree(name, loc=(0, 0, 0), rot=0, coll=None, h=5.0, leaf='#5a8a40', snow=False, kind='round', seed=None):
@@ -1679,3 +1683,141 @@ def school_bus(name, loc=(0, 0, 0), rot=0, coll=None, door_open=True, snow=False
     for s in (-1, 1):
         G.cyl(R, 'tail', 0.1, 0.04, MT.emission('#e8382a', 2.0), (L0 - 0.02, s * 0.95, 1.0), rot=(0, math.radians(90), 0), seg=16)
     return R
+
+
+# ============================================================ POLISH 2 (Dec 8): wingback, afghan, house bodies, garage bits
+def prism(parent, name, prof, thick, mat, loc=(0, 0, 0), rot=(0, 0, 0), bevel=0.012):
+    """extrude a side profile [(y, z), ...] across X (thickness thick, centred), soft bevelled edges"""
+    me = bpy.data.meshes.new(name); bm = bmesh.new()
+    a = [bm.verts.new((-thick / 2, y, z)) for y, z in prof]
+    b = [bm.verts.new((thick / 2, y, z)) for y, z in prof]
+    bm.faces.new(a); bm.faces.new(b)
+    n = len(prof)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((a[i], a[j], b[j], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me); bm.free()
+    ob = G._obj(parent, name, me, mat, loc, rot)
+    if bevel:
+        bv = ob.modifiers.new('bev', 'BEVEL'); bv.width = bevel; bv.segments = 2; bv.limit_method = 'ANGLE'
+    return ob
+
+
+def granny_mat(cols=('#c4322a', '#e9c46a', '#2f6b9a', '#3f7a46', '#e9573f', '#f2b6c4', '#7a3a6a'), border='#2b2522', sq=0.09, name='granny'):
+    """crocheted granny-square afghan: grid of squares with concentric colour rings + dark border, faint stitch bump"""
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    N, P_ = 8, 48; S = N * P_
+    rnd = random.Random(5)
+    img = np.zeros((S, S, 4), np.float32); img[..., 3] = 1
+    yy, xx = np.mgrid[0:P_, 0:P_]
+    ring = np.maximum(np.abs(xx - (P_ - 1) / 2), np.abs(yy - (P_ - 1) / 2))      # 0 centre .. ~23.5 edge
+    for i in range(N):
+        for j in range(N):
+            cs = rnd.sample(cols, 3)
+            tile = np.zeros((P_, P_, 3), np.float32)
+            for lim, c in ((24, border), (20, '#efe4cc'), (15, cs[0]), (10, cs[1]), (5, cs[2])):
+                mask = ring < lim
+                tile[mask] = np.array(_rgb(c))
+            img[i * P_:(i + 1) * P_, j * P_:(j + 1) * P_, :3] = tile
+    im = bpy.data.images.new(name, S, S, alpha=False); im.pixels.foreach_set(img.ravel()); im.pack()
+    mat, nt, b = MT._new(name, 0.95, 0.3)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = (1 / (sq * N),) * 3
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = im; tx.interpolation = 'Closest'; tx.projection = 'BOX'; tx.projection_blend = 0.3
+    nt.links.new(mp.outputs['Vector'], tx.inputs['Vector']); nt.links.new(tx.outputs['Color'], b.inputs['Base Color'])
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 900.0
+    nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.35
+    nt.links.new(nz.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    mat.name = name
+    return mat
+
+
+def wingback(name, loc=(0, 0, 0), rot=0, coll=None, colour='#7a3a4a', wood_='#5a361e', afghan=True, ottoman=True):
+    """proper wingback armchair (front -Y, loc = floor centre): each wing is ONE piece with the arm - it rises from the
+    back, sweeps forward and curves down into a rolled arm. Camel-top back, loose seat cushion, piping, turned legs,
+    optional granny-square afghan over the back + matching ottoman."""
+    R = G.root(name, loc, rot, coll)
+    fab = MT.weave(colour, 150.0, bump=0.2); pip = m(_tone(colour, 0.72), 0.8); wd = wood(wood_, 3)
+    for sx in (-1, 1):
+        for sy, h in ((-0.33, 0.13), (0.33, 0.13)):
+            G.cyl(R, 'leg', 0.028, h, wd, (sx * 0.34, sy, 0), r2=0.018, seg=10)
+            G.cyl(R, 'leg_cap', 0.034, 0.02, wd, (sx * 0.34, sy, h - 0.01), seg=10)
+    G.box(R, 'base', (0.8, 0.78, 0.27), fab, (0, 0.0, 0.25), bevel=0.035, seg=3)
+    G.box(R, 'base_welt', (0.81, 0.79, 0.018), pip, (0, 0.0, 0.125), bevel=0.008)
+    G.box(R, 'seat', (0.62, 0.68, 0.13), fab, (0, -0.06, 0.445), bevel=0.05, seg=3)
+    G.box(R, 'seat_pipe', (0.63, 0.69, 0.014), pip, (0, -0.06, 0.505), bevel=0.007)
+    tilt = (math.radians(-8), 0, 0)
+    G.box(R, 'back', (0.7, 0.16, 0.76), fab, (0, 0.32, 0.76), rot=tilt, bevel=0.04, seg=3)
+    G.cyl(R, 'camel_top', 0.085, 0.7, fab, (-0.35, 0.37, 1.12), rot=(0, math.radians(90), 0), seg=18)
+    G.box(R, 'back_cushion', (0.58, 0.13, 0.6), fab, (0, 0.2, 0.8), rot=tilt, bevel=0.055, seg=3)
+    prof = [(0.4, 0.12), (0.4, 1.08), (0.33, 1.16), (0.2, 1.15), (0.1, 1.08), (0.03, 0.97), (-0.01, 0.84),
+            (-0.04, 0.73), (-0.1, 0.68), (-0.3, 0.665), (-0.38, 0.655), (-0.42, 0.6), (-0.42, 0.12)]
+    for sx in (-1, 1):
+        S = G.root(name + '_side', (sx * 0.37, 0, 0), sx * 3.0); S.parent = R
+        prism(S, 'wing_arm', prof, 0.12, fab, bevel=0.02)
+        G.cyl(S, 'arm_roll', 0.06, 0.5, fab, (sx * 0.035, -0.42, 0.62), rot=(math.radians(-90), 0, 0), seg=16)
+        G.cyl(S, 'arm_scroll', 0.064, 0.025, pip, (sx * 0.035, -0.425, 0.62), rot=(math.radians(90), 0, 0), seg=16)
+        pts = [(sx * 0.064, y, z) for (y, z) in ((0.33, 1.165), (0.2, 1.155), (0.1, 1.088), (0.03, 0.978), (-0.01, 0.846),
+                                                (-0.04, 0.738), (-0.1, 0.69))]
+        G.tube(S, pts, 0.009, pip, 'wing_piping')
+    if afghan:
+        am = granny_mat()
+        A = G.root(name + '_afghan', (0.06, 0, 0), 0); A.parent = R
+        G.box(A, 'afghan_top', (0.5, 0.24, 0.022), am, (0, 0.36, 1.2), rot=(math.radians(-12), 0, 0), bevel=0.01)
+        G.box(A, 'afghan_front', (0.5, 0.022, 0.42), am, (0, 0.115, 0.97), rot=tilt, bevel=0.01)
+        G.cyl(A, 'afghan_fold', 0.035, 0.5, am, (-0.25, 0.17, 1.17), rot=(0, math.radians(90), 0), seg=10)
+        G.box(R, 'crochet_pillow', (0.3, 0.1, 0.28), am, (0.12, 0.08, 0.66), rot=(math.radians(-20), math.radians(10), math.radians(-6)), bevel=0.04, seg=3)
+        for k in range(17):
+            G.box(A, 'tassel', (0.008, 0.008, 0.05), m('#c4322a' if k % 2 else '#e9c46a'), (-0.24 + k * 0.03, 0.085, 0.735), rot=tilt)
+    if ottoman:
+        O = G.root(name + '_ottoman', (0.05, -0.85, 0), 4); O.parent = R
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                G.cyl(O, 'leg', 0.024, 0.1, wd, (sx * 0.22, sy * 0.15, 0), r2=0.016, seg=10)
+        G.box(O, 'ottoman', (0.56, 0.42, 0.24), fab, (0, 0, 0.21), bevel=0.05, seg=3)
+        G.box(O, 'ottoman_pipe', (0.57, 0.43, 0.014), pip, (0, 0, 0.32), bevel=0.007)
+        for bx in (-0.14, 0.0, 0.14):
+            for by in (-0.08, 0.08):
+                G.ball(O, 'tuft_button', 0.012, pip, (bx + (0.07 if by > 0 else -0.07), by, 0.333), scale=(1, 1, 0.5), seg=8, rings=4)
+    return R
+
+
+def gable_body(name, x0, x1, y, h, depth=6.0, pitch=33, siding=None, roof_col='#7a3a2a', trim=TRIM, over=0.35, chimney=True):
+    """house body behind a house_front (use eave=False there): side walls, gable triangles, two-slope shingled roof
+    with overhangs, rake + fascia boards, gutter, ridge cap, chimney"""
+    R = G.root(name + '_body', ((x0 + x1) / 2, y, 0), 0)
+    W = x1 - x0; half = depth / 2; p = math.radians(pitch); rise = math.tan(p) * half
+    sm = siding or m('#e2c896'); tm = m(trim, 0.6)
+    for sx in (-1, 1):
+        G.box(R, 'side_wall', (0.12, depth, h), sm, (sx * (W / 2 - 0.06), half, h / 2))
+        prism(R, 'gable', [(0.0, h), (depth, h), (half, h + rise)], 0.12, sm, loc=(sx * (W / 2 - 0.06), 0, 0), bevel=0)
+    G.box(R, 'back_wall', (W, 0.12, h), sm, (0, depth - 0.06, h / 2))
+    sl = half / math.cos(p) + over
+    shingle = MT.stripes(roof_col, TX._darker(roof_col, 0.82), freq=7.0, axis='Z', name='shingle_' + roof_col.lstrip('#'))
+    cz = (2 * h + rise - over * math.sin(p)) / 2 + 0.06
+    for s, cy in ((1, (half - over * math.cos(p)) / 2), (-1, half + (half + over * math.cos(p)) / 2)):
+        G.box(R, 'roof', (W + 2 * over, sl, 0.09), shingle, (0, cy, cz), rot=(s * p, 0, 0), bevel=0.01)
+        for sx in (-1, 1):
+            G.box(R, 'rake', (0.07, sl, 0.16), tm, (sx * (W / 2 + over - 0.035), cy, cz - 0.07), rot=(s * p, 0, 0), bevel=0.004)
+        ey = -over * math.cos(p) if s > 0 else depth + over * math.cos(p)
+        G.box(R, 'fascia', (W + 2 * over, 0.05, 0.18), tm, (0, ey, h - over * math.sin(p) - 0.02), bevel=0.004)
+        G.box(R, 'gutter', (W + 2 * over, 0.1, 0.08), MT.metal('#b9bcc0', 0.5), (0, ey - s * 0.06, h - over * math.sin(p) - 0.04), bevel=0.01)
+    G.box(R, 'ridge', (W + 2 * over, 0.2, 0.08), m(TX._darker(roof_col, 0.7), 0.8), (0, half, h + rise + 0.1), bevel=0.02)
+    if chimney:
+        G.box(R, 'chimney', (0.5, 0.5, 1.6), m('#9a4a3a', 0.85), (W * 0.28, half + 0.9, h + rise - 0.1), bevel=0.01)
+        G.box(R, 'chimney_cap', (0.6, 0.6, 0.08), m('#6a6460', 0.8), (W * 0.28, half + 0.9, h + rise + 0.72), bevel=0.01)
+    return R
+
+
+def neighbour(name, x0, x1, y, h=3.3, col='#c9a27a', roof='#5a3a2a', night=False, door=True, depth=7.0, seed=0):
+    """quick full house (front + body) for wide outdoor shots: two windows, door, flower boxes, bush"""
+    W = x1 - x0
+    win = ((-W * 0.3, 1.9, 0.85, 1.05), (W * 0.3, 1.9, 0.85, 1.05))
+    house_front(name, x0, x1, y, h=h, siding_col=col, roof_col=roof, door=0.0 if door else None, door_col=('#2f6b6b', '#c4322a', '#3f6b45', '#2f4f6f')[seed % 4],
+                night=night, windows=win, found=0.35, eave=False)
+    gable_body(name, x0, x1, y, h, depth=depth, pitch=32, siding=P2.siding(col), roof_col=roof, chimney=seed % 2 == 0)
+    bush(name + '_bush', ((x0 + x1) / 2 - W * 0.3, y - 0.5, 0), r=0.45, flowers=('#f2b6c4', '#fbf8f1'), seed=seed)

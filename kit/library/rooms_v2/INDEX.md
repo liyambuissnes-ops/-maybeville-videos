@@ -59,7 +59,7 @@ Contact sheet (refs | ours): `sheets/other.jpg`
 | 19 | Home office / desk corner | `rooms_other.build_office('day')` | [day](stills/19_office_day.png), [night](stills/19_office_night.png) | 9 | desk under window, bookcases; good |
 | 20 | Attic with boxes | `rooms_other.build_attic('day')` | [day](stills/20_attic_day.png), [golden](stills/20_attic_golden.png) | 9 | rafters, round window, boxes, rocking horse; strong |
 | 21 | Basement playroom | `rooms_other.build_basement('day')` | [day](stills/21_basement_day.png), [night](stills/21_basement_night.png) | 8 | panelled playroom; ok, ceiling bright |
-| 22 | Garage with workbench | `rooms_other.build_garage('garage')` | [garage](stills/22_garage_garage.png), [night](stills/22_garage_night.png) | 9 | pegboard + bench + shelves; ok, plainer than the garage reel |
+| 22 | Garage with workbench | `rooms_other.build_garage('garage')` | [garage](stills/22_garage_garage.png), [night](stills/22_garage_night.png) | 10 | good (Dec 8 rebuild): bench + full pegboard + half-built birdhouse, red tool chest, door rolled up with sun on the floor, bike, skateboard, overhead rack |
 | 23 | Empty bedroom after moving out | `rooms_other.build_empty_bedroom('day')` | [day](stills/23_empty_bedroom_day.png), [golden](stills/23_empty_bedroom_golden.png) | 9 | ghost frames, boxes, mattress; good mood |
 
 ## Grandparents
@@ -69,7 +69,7 @@ Contact sheet (refs | ours): `sheets/grandparents.jpg`
 | # | Room | Call | Variants (still) | Render s | Notes |
 |---|---|---|---|---|---|
 | 24 | Grandma's kitchen | `rooms_grand.build_grandma_kitchen('day')` | [day](stills/24_grandma_kitchen_day.png), [night](stills/24_grandma_kitchen_night.png) | 10 | mint cabinets, doily table, copper pots; strong |
-| 25 | Grandma's living room | `rooms_grand.build_grandma_living('day')` | [day](stills/25_grandma_living_day.png), [night](stills/25_grandma_living_night.png) | 13 | console TV, hutch, wingback; ok, wingback wings look stuck on |
+| 25 | Grandma's living room | `rooms_grand.build_grandma_living('day')` | [day](stills/25_grandma_living_day.png), [night](stills/25_grandma_living_night.png) | 10 | good: real wingback (wings flow into rolled arms), granny-square afghan, crochet pillow, ottoman |
 | 26 | Grandpa's shed | `rooms_grand.build_grandpa_shed('day')` | [day](stills/26_grandpa_shed_day.png), [golden](stills/26_grandpa_shed_golden.png) | 7 | plank shed, tools on nails, jars; ok |
 
 ## Outside
@@ -78,14 +78,14 @@ Contact sheet (refs | ours): `sheets/outside.jpg`
 
 | # | Room | Call | Variants (still) | Render s | Notes |
 |---|---|---|---|---|---|
-| 27 | Front porch | `rooms_out.build_porch('sun')` | [sun](stills/27_porch_sun.png), [outnight](stills/27_porch_outnight.png), [dusk](stills/27_porch_dusk.png) | 8 | good (Dec 8 polish): textured lawn + grass blades, cloud sky, leafy trees + flower bushes, far treeline; night now readable |
-| 28 | Backyard with fence + tree | `rooms_out.build_backyard('sun')` | [sun](stills/28_backyard_sun.png), [dusk](stills/28_backyard_dusk.png) | 8 | good: tire swing, picnic, clothesline, lush foreground grass, storybook trees, clouds |
-| 29 | Backyard in snow | `rooms_out.build_backyard_snow('snow')` | [snow](stills/29_backyard_snow_snow.png), [outnight](stills/29_backyard_snow_outnight.png) | 7 | good: snowman, sled, feeder, snow-capped trees; night readable |
-| 30 | Driveway with family car | `rooms_out.build_driveway('sun')` | [sun](stills/30_driveway_sun.png), [dusk](stills/30_driveway_dusk.png) | 7 | ok+: car, hoop, chalk, new grass + treeline |
-| 31 | Sidewalk + street | `rooms_out.build_street('sun')` | [sun](stills/31_street_sun.png), [outnight](stills/31_street_outnight.png) | 8 | ok+: three houses, curb, new trees + grass blades on the strip; big tree crowds the top |
-| 32 | Park with swings + slide | `rooms_out.build_park('sun')` | [sun](stills/32_park_sun.png), [dusk](stills/32_park_dusk.png) | 7 | good: swings, slide, benches, lush grass, cloud sky, hazy treeline |
-| 33 | School bus stop | `rooms_out.build_bus_stop('sun')` | [sun](stills/33_bus_stop_sun.png), [snow](stills/33_bus_stop_snow.png) | 7 | good (rebuilt): proper school bus side-on at the curb, door open, shelter + sign, chalk + leaves, street running off |
-| 34 | Halloween porch | `rooms_out.build_halloween_porch('outnight')` | [outnight](stills/34_halloween_porch_outnight.png), [dusk](stills/34_halloween_porch_dusk.png) | 8 | lit pumpkins, orange lights, bats; good |
+| 27 | Front porch | `rooms_out.build_porch('sun')` | [sun](stills/27_porch_sun.png), [outnight](stills/27_porch_outnight.png), [dusk](stills/27_porch_dusk.png) | 7 | good (wide): whole house with roof, neighbours, sidewalk + street in front, clouds, treeline; night readable |
+| 28 | Backyard with fence + tree | `rooms_out.build_backyard('sun')` | [sun](stills/28_backyard_sun.png), [dusk](stills/28_backyard_dusk.png) | 7 | good (wide): tire swing, picnic, clothesline, patio + grill, full neighbour houses, side fences |
+| 29 | Backyard in snow | `rooms_out.build_backyard_snow('snow')` | [snow](stills/29_backyard_snow_snow.png), [outnight](stills/29_backyard_snow_outnight.png) | 7 | good (wide): snowman, sled, feeder, snow-capped trees; night readable |
+| 30 | Driveway with family car | `rooms_out.build_driveway('sun')` | [sun](stills/30_driveway_sun.png), [dusk](stills/30_driveway_dusk.png) | 7 | good (wide): main house + garage with real roofs, car, hoop, chalk, sidewalk + street |
+| 31 | Sidewalk + street | `rooms_out.build_street('sun')` | [sun](stills/31_street_sun.png), [outnight](stills/31_street_outnight.png) | 7 | good (wide): five houses with real roofs down the block, open sky, parked car, hydrant |
+| 32 | Park with swings + slide | `rooms_out.build_park('sun')` | [sun](stills/32_park_sun.png), [dusk](stills/32_park_dusk.png) | 7 | good (wide): swings, slide, benches, lush grass, cloud sky, hazy treeline |
+| 33 | School bus stop | `rooms_out.build_bus_stop('sun')` | [sun](stills/33_bus_stop_sun.png), [snow](stills/33_bus_stop_snow.png) | 7 | good (wide): school bus side-on at the curb, door open, shelter + sign, chalk + leaves, street running off |
+| 34 | Halloween porch | `rooms_out.build_halloween_porch('outnight')` | [outnight](stills/34_halloween_porch_outnight.png), [dusk](stills/34_halloween_porch_dusk.png) | 7 | good (wide): lit pumpkins, orange lights, bats, whole house + street |
 | 35 | Christmas living room | `rooms_out.build_christmas_living('night')` | [night](stills/35_christmas_living_night.png), [day](stills/35_christmas_living_day.png) | 10 | fire + tree + stockings; good |
 
 ## Places
@@ -94,8 +94,8 @@ Contact sheet (refs | ours): `sheets/places.jpg`
 
 | # | Room | Call | Variants (still) | Render s | Notes |
 |---|---|---|---|---|---|
-| 36 | Car back seat | `rooms_places.build_car_back('sun')` | [sun](stills/36_car_back_sun.png), [outnight](stills/36_car_back_outnight.png) | 7 | good (rebuilt top): open sunroof with sky + branches, visors, grab handles, tablet + colouring book on seat backs |
-| 37 | Car front seat at night | `rooms_places.build_car_front('outnight')` | [outnight](stills/37_car_front_outnight.png), [sun](stills/37_car_front_sun.png) | 7 | good: road lamps through the windshield, starry sky through the sunroof, glowing dino tablet |
+| 36 | Car back seat | `rooms_places.build_car_back('sun')` | [sun](stills/36_car_back_sun.png), [outnight](stills/36_car_back_outnight.png) | 8 | good (rebuilt top): open sunroof with sky + branches, visors, grab handles, tablet + colouring book on seat backs |
+| 37 | Car front seat at night | `rooms_places.build_car_front('outnight')` | [outnight](stills/37_car_front_outnight.png), [sun](stills/37_car_front_sun.png) | 8 | good: road lamps through the windshield, starry sky through the sunroof, glowing dino tablet |
 | 38 | Supermarket aisle | `rooms_places.build_supermarket('store')` | [store](stills/38_supermarket_store.png) | 13 | stocked aisle + freezers; ok, still a bit bright |
 | 39 | Supermarket checkout | `rooms_places.build_checkout('store')` | [store](stills/39_checkout_store.png) | 10 | ok |
 | 40 | Diner booth | `rooms_places.build_diner('night')` | [night](stills/40_diner_night.png), [day](stills/40_diner_day.png) | 10 | teal booths, neon, counter stools; strong |

@@ -113,7 +113,7 @@ def reel_look(angle_deg=16, min_rough=0.0, spec=0.5):   # Dec 4: forced matte re
                     pass
                 continue
             try:
-                me.set_sharp_from_angle(angle=_m.radians(angle_deg))
+                me.set_sharp_from_angle(angle=_m.radians(ob.get('facet_deg', angle_deg)))   # opt-in softer facets (foliage)
             except Exception:
                 pass
     for m in bpy.data.materials:
