@@ -1,0 +1,21 @@
+{
+ "captions": [
+  {
+   "text": "One day she just...\nlet GO.",
+   "start": 1,
+   "end": 120
+  }
+ ],
+ "label": {
+  "title": "the last time",
+  "counts": [],
+  "sub": "SHE'S 9"
+ },
+ "brand": "MAYBEVILLE",
+ "tag": {
+  "text": "LAST hand-hold",
+  "start": 1,
+  "end": 100,
+  "fade": 10
+ }
+}

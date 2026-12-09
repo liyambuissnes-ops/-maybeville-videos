@@ -2791,3 +2791,242 @@ def slip_fall(per, f0, back=0.18):
 
 MOTIONS['H'] = ['phone_call', 'eat_spoon', 'read_book', 'type_laptop', 'brush_teeth', 'stir_pot', 'carry_box',
                 'throw_catch', 'dance', 'cheer', 'facepalm', 'think_scratch', 'sneak', 'slip_fall']
+
+
+# ============================================================ BATCH S: STAIRS + HOLDS (video 009, Dec 9)
+# Beat-callable: fn(person(s), f0, f1, ...). Stair = rooms_v2 'stairs' room by default (stairs2 at x -0.9, y -1.75,
+# 13 steps, rise 0.2, run 0.25, going up towards +Y). Pass stair=dict(x, y0, rise, run, n) for another stair.
+STAIR_V2 = dict(x=-0.9, y0=-1.75, rise=0.2, run=0.25, n=13)
+
+
+def stair_tread(j, down=False, stair=None):
+    """(y of a good ankle spot, z of the tread top) for tread j; j < 0 = floor in front, j >= n = landing"""
+    st = stair or STAIR_V2
+    if j < 0:
+        return st['y0'] - 0.22, 0.0
+    if j >= st['n']:
+        return st['y0'] + st['n'] * st['run'] + 0.15 + (j - st['n']) * 0.3, st['n'] * st['rise']
+    return st['y0'] + j * st['run'] + (0.165 if down else 0.075), st['rise'] * (j + 1) + 0.0175
+
+
+def climb_plan(j_l, j_r, n, first='r', down=False):
+    """alternate feet, one tread per move: [(side, j_from, j_to), ...] (feed it to stair_climb)"""
+    pl = []; pos = {'l': j_l, 'r': j_r}; side = first
+    for _ in range(n):
+        o = 'l' if side == 'r' else 'r'
+        to = pos[o] - 1 if down else pos[o] + 1
+        pl.append((side, pos[side], to)); pos[side] = to; side = o
+    return pl
+
+
+def leg_info(per):
+    """(leg length, hip height, ankle height, half hip width) in world units (armature scale included)"""
+    B = per.arm.data.bones; s = per.arm.scale.z
+    L1 = (B['calf_l'].head_local - B['thigh_l'].head_local).length * s
+    L2 = (B['foot_l'].head_local - B['calf_l'].head_local).length * s
+    return L1 + L2, B['thigh_l'].head_local.z * s, B['foot_l'].head_local.z * s, abs(B['thigh_l'].head_local.x) * s
+
+
+def flat_foot(per, side, f):
+    """after a foot IK: turn the foot bone so the sole is level again (rest pitch)"""
+    B = per.arm.data.bones['foot_' + side]
+    rest = (per.arm.matrix_world.to_3x3() @ (B.tail_local - B.head_local)).normalized()
+    want = math.asin(max(-1, min(1, rest.z)))
+    pbn = PO.pb(per, 'foot_' + side)
+    for _ in range(3):
+        PO.upd()
+        d = ((per.arm.matrix_world @ pbn.matrix).to_3x3() @ Vector((0, 1, 0))).normalized()
+        err = math.asin(max(-1, min(1, d.z))) - want
+        if abs(err) < 0.01:
+            break
+        pbn.rotation_euler.x += err
+    pbn.keyframe_insert('rotation_euler', index=0, frame=f)
+
+
+def stair_climb(per, f0, f1, plan=None, lane_x=None, up=True, lean=6.0, frames_per_step=20, t_off=0.0, arms=True,
+                u_of_f=None, climb=None, stair=None):
+    """walk up / down a stair, one foot per tread on an arc; hips follow the feet and never over-stretch a leg.
+    plan = climb_plan(...) or climb=(j_l, j_r, n[, first]); lane_x = x of the walking line (default stair centre);
+    u_of_f(f) -> move index (float) for any pace (stop, speed up); otherwise (f-f0)/frames_per_step + t_off.
+    Returns the foot-landing frames (put creaks / steps on them)."""
+    st = stair or STAIR_V2
+    if plan is None:
+        c = list(climb); plan = climb_plan(c[0], c[1], c[2], c[3] if len(c) > 3 else 'r', down=not up)
+    lane_x = st['x'] if lane_x is None else lane_x
+    sc_ = bpy.context.scene
+    Lg, Hh, Ah, hx = leg_info(per)
+    yaw = 180.0 if up else 0.0
+    fw = Vector((0, 1, 0)) if up else Vector((0, -1, 0))
+    rt = Vector((1, 0, 0)) if up else Vector((-1, 0, 0))
+    pos = {}
+    for side, j0, j1 in plan:
+        pos.setdefault(side, j0)
+    T = frames_per_step
+    U = {f: (u_of_f(f) if u_of_f else (f - f0) / T + t_off) for f in range(f0, f1 + 1)}
+    lands = []
+    for i in range(len(plan)):
+        hit = [f for f in range(f0, f1 + 1) if U[f] >= i + 1 and (f == f0 or U[f - 1] < i + 1)]
+        if hit and hit[0] > f0:
+            lands.append(hit[0])
+    roots = []; feet_t = {}
+    for f in range(f0, f1 + 1):
+        u = U[f]; cur = {}
+        for side in ('l', 'r'):
+            jy, jz = stair_tread(pos[side], not up, st); cur[side] = (Vector((0, jy, jz)), 0.0)
+        for i, (side, j0, j1) in enumerate(plan):
+            k = u - i
+            y0, z0 = stair_tread(j0, not up, st); y1, z1 = stair_tread(j1, not up, st)
+            if k >= 1:
+                cur[side] = (Vector((0, y1, z1)), 0.0)
+            elif k > 0:
+                lift = 0.09 * math.sin(math.pi * min(1, k * 1.15))
+                cur[side] = (Vector((0, y0 + (y1 - y0) * ss(0.15, 1.0, k), z0 + (z1 - z0) * ss(0.0, 0.7, k) + lift)), k)
+        ft = {}
+        for side in ('l', 'r'):
+            p, k = cur[side]; sx = -1 if side == 'l' else 1
+            ft[side] = Vector((lane_x + rt.x * sx * hx * 1.05, p.y, p.z + Ah))
+        feet_t[f] = ft
+        pl, pr = ft['l'], ft['r']
+        wl = 0.5 + 0.2 * math.tanh((pl.z - pr.z) / 0.12)          # weight drifts onto the higher foot
+        hy = pl.y * wl + pr.y * (1 - wl) + fw.y * 0.03
+        zlim = 9.0
+        for p in (pl, pr):
+            dh = abs(p.y - hy)
+            zlim = min(zlim, p.z + math.sqrt(max((0.95 * Lg) ** 2 - dh * dh, 0.01)))
+        roots.append([f, hy, zlim - Hh])
+
+    def smooth(v, r=6, passes=2):
+        for _ in range(passes):
+            v = [sum(v[max(0, i - r):i + r + 1]) / len(v[max(0, i - r):i + r + 1]) for i in range(len(v))]
+        return v
+    zs = [r[2] for r in roots]; sm = smooth(zs)
+    over = max(0.0, max(a - b for a, b in zip(sm, zs))); sm = [a - over for a in sm]
+    hys = smooth([r[1] for r in roots], 4, 1)
+    for (f, _, _), z, hy in zip(roots, sm, hys):
+        sc_.frame_set(f)
+        _root_key(per, f, loc=(lane_x, hy, z), yaw=yaw)
+        PO.setr(per, 'spine_01', x=lean, frame=f); PO.setr(per, 'pelvis', x=0, frame=f)
+        PO.upd()
+        for side in ('l', 'r'):
+            hip = per.arm.matrix_world @ PO.pb(per, 'thigh_' + side).head
+            PO.foot_to(per, side, feet_t[f][side], pole_world=hip + fw * 0.8 + Vector((0, 0, -0.2)), frame=f)
+            flat_foot(per, side, f)
+        if arms:
+            ph = U[f] * math.pi
+            for side, sgn in (('l', 1), ('r', -1)):
+                PO.setr(per, 'upperarm_' + side, x=3 + 10 * sgn * math.sin(ph), frame=f)
+                PO.setr(per, 'lowerarm_' + side, x=18 + 6 * max(0, sgn * math.sin(ph)), frame=f)
+    return lands
+
+
+def carry_asleep_shoulder(adult, kid, f0, f1, shift=(0.1, 0.08, 0.06), turn=-40.0, legs=(58, 30, 104), breath=70.0):
+    """child asleep against the adult's chest, cheek on his RIGHT shoulder, face turned out (reads from behind / the
+    right, tinyplanetlab 'carried to bed'). Legs wrap round his waist. Call AFTER the adult's walk / stair_climb.
+    shift = (right, forward, up) metres from carry()'s seat; turn = head turn (deg, -40 faces out to his right)."""
+    carry(adult, kid, f0, f1, cradle=False, look_down=False)
+    bpy.context.scene.frame_set(f0); PO.upd()
+    A3 = adult.arm.matrix_world.to_3x3(); rgt = A3 @ Vector((-1, 0, 0)); fwd = A3 @ Vector((0, -1, 0))
+    kid.arm.matrix_world = Matrix.Translation(rgt * shift[0] + fwd * shift[1] + Vector((0, 0, shift[2]))) @ kid.arm.matrix_world
+    th, tz, cx = legs
+    for f in range(f0, f1 + 1):
+        br = math.sin(f * 2 * math.pi / breath)
+        for s, sx in (('l', 1), ('r', -1)):
+            PO.setr(kid, 'thigh_' + s, x=th, y=0, z=sx * tz, frame=f); PO.setr(kid, 'calf_' + s, x=cx, frame=f)
+        PO.setr(kid, 'spine_01', x=10 + br, frame=f); PO.setr(kid, 'spine_02', x=6, frame=f)
+        PO.setr(kid, 'neck_01', x=6, z=turn * 0.4, frame=f); PO.setr(kid, 'Head', x=6, y=-turn * 0.35, z=turn * 0.6, frame=f)
+        PO.setr(adult, 'neck_01', x=2, z=-6, frame=f); PO.setr(adult, 'Head', x=4, z=-10, y=-4, frame=f)
+    expr(kid, f0, 'asleep')
+
+
+def shoulder_ride(adult, kid, f0, f1, cheer=None, back=0.2, up=0.2, thigh=(50, 38), calf=60, hold=(0.7, 0.09),
+                  elbow=0.35, head_hold=1.3, bounce=22.0, adult_head=None):
+    """child sits on the adult's shoulders, legs down his chest; his hands hold her shins, elbows down by his sides;
+    her hands rest on his head, cheer=(fa, fb) lifts both arms (eased 16 frames) between fa and fb.
+    adult_head(f) -> extra Head z turn (deg). Call AFTER the adult's walk / stair_climb. Clip check: ~3 cm max."""
+    sc_ = bpy.context.scene
+    sc_.frame_set(f0); PO.upd()
+    A3 = adult.arm.matrix_world.to_3x3(); fw = A3 @ Vector((0, -1, 0)); upv = Vector((0, 0, 1)); drt = A3 @ Vector((-1, 0, 0))
+    nk = adult.arm.matrix_world @ PO.pb(adult, 'neck_01').head
+    hip_k = kid.arm.data.bones['thigh_l'].head_local.z * kid.arm.scale.z
+    hips = nk - fw * back + upv * up
+    kid.arm.parent = adult.arm; kid.arm.parent_type = 'BONE'; kid.arm.parent_bone = 'neck_01'
+    PO.upd(); kid.arm.matrix_world = Matrix.Translation(hips - A3 @ Vector((0, 0, hip_k))) @ A3.to_4x4(); PO.upd()
+    for f in range(f0, f1 + 1):
+        b = math.sin(f * 2 * math.pi / bounce)
+        for s_, sx in (('l', 1), ('r', -1)):
+            PO.setr(kid, 'thigh_' + s_, x=thigh[0], y=0, z=sx * thigh[1], frame=f); PO.setr(kid, 'calf_' + s_, x=calf, frame=f)
+        PO.setr(kid, 'spine_01', x=-4 + 3 * b, frame=f); PO.setr(kid, 'Head', x=-6 + 4 * b, y=-6, z=8 * math.sin(f * 0.07), frame=f)
+        PO.setr(adult, 'neck_01', x=-2, frame=f)
+        PO.setr(adult, 'Head', x=-6 + 2 * b, z=adult_head(f) if adult_head else 0.0, frame=f)
+        sc_.frame_set(f); PO.upd()
+        for s_ in ('l', 'r'):
+            kn = kid.arm.matrix_world @ PO.pb(kid, 'calf_' + s_).head
+            an = kid.arm.matrix_world @ PO.pb(kid, 'foot_' + s_).head
+            dsh = adult.arm.matrix_world @ PO.pb(adult, 'upperarm_' + s_).head
+            sx = -1 if s_ == 'l' else 1
+            PO.hand_to(adult, s_, kn.lerp(an, hold[0]) + fw * hold[1] + drt * sx * 0.02,
+                       pole_world=dsh + drt * sx * elbow - Vector((0, 0, 0.6)) - fw * 0.25, frame=f)
+            PO.curl(adult, s_, 0.7, frame=f); PO.palm_to(adult, s_, -fw * 0.5 - Vector((0, 0, 0.8)), frame=f)
+        ht = adult.arm.matrix_world @ PO.pb(adult, 'Head').head + upv * adult.head_r * 1.1
+        ch = 0.0 if not cheer else ss(0, 1, (f - cheer[0]) / 16) * (1 - ss(0, 1, (f - cheer[1]) / 16))
+        krt = kid.arm.matrix_world.to_3x3() @ Vector((-1, 0, 0))
+        for s_, sx in (('l', -1), ('r', 1)):
+            ks = kid.arm.matrix_world @ PO.pb(kid, 'upperarm_' + s_).head
+            on_head = ht + krt * sx * (adult.head_r * head_hold) + fw * 0.02 + upv * 0.03
+            upa = ks + upv * 0.33 + krt * sx * 0.14 + fw * 0.06
+            PO.hand_to(kid, s_, on_head.lerp(upa, ch), pole_world=ks + krt * sx * 0.3 - fw * 0.2, frame=f)
+            PO.curl(kid, s_, 0.5 * (1 - ch), frame=f)
+
+
+def clip_check(people, frames, depth=0.015, quiet=False):
+    """mesh clip test between people: skin (body + head) vertices of one inside another (BVH nearest + normal side).
+    Prints 'CLIP f.. a inside b: n verts, deepest .. m  partA>partB:depth ...' and returns the hits."""
+    from mathutils.bvhtree import BVHTree
+    sc_ = bpy.context.scene; hits = []
+    parts = ('Head', 'neck_01', 'spine_03', 'spine_02', 'spine_01', 'pelvis', 'upperarm_l', 'upperarm_r', 'lowerarm_l',
+             'lowerarm_r', 'hand_l', 'hand_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r')
+
+    def part(per, v):
+        best = None
+        for bn in parts:
+            pbn = PO.pb(per, bn); h = per.arm.matrix_world @ pbn.head; t = per.arm.matrix_world @ pbn.tail
+            d = t - h; u = max(0, min(1, (v - h).dot(d) / max(d.length_squared, 1e-9)))
+            dd = (v - (h + d * u)).length
+            if best is None or dd < best[0]:
+                best = (dd, bn)
+        return best[1]
+    P = {p.name: p for p in people}
+    for f in frames:
+        sc_.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        data = []
+        for per in people:
+            vs, polys = [], []
+            for nm in ('_body', '_head'):
+                ob = bpy.data.objects.get(per.name + nm)
+                if not ob:
+                    continue
+                ev = ob.evaluated_get(dg); me = ev.to_mesh(); o = len(vs); mw = ev.matrix_world
+                vs += [mw @ v.co for v in me.vertices]
+                polys += [tuple(i + o for i in p.vertices) for p in me.polygons]
+                ev.to_mesh_clear()
+            data.append((per.name, vs, BVHTree.FromPolygons(vs, polys)))
+        for na, va, _ in data:
+            for nb, _, tb in data:
+                if na == nb:
+                    continue
+                n = 0; worst = 0.0; pairs = {}
+                for v in va[::3]:
+                    loc, nor, idx, dist = tb.find_nearest(v)
+                    if loc is not None and (v - loc).dot(nor) < 0 and dist > depth:
+                        n += 1; worst = max(worst, dist)
+                        k = part(P[na], v) + '>' + part(P[nb], loc); pairs[k] = max(pairs.get(k, 0), dist)
+                if n:
+                    hits.append((f, na, nb, n, worst, ' '.join('%s:%.2f' % kv for kv in sorted(pairs.items(), key=lambda x: -x[1])[:4])))
+    if not quiet:
+        for h in hits:
+            print('CLIP f%d %s inside %s: %d verts, deepest %.3f m  %s' % h)
+        print('CLIPS %d  deepest %.3f m' % (len(hits), max([h[4] for h in hits] or [0])))
+    return hits
+
+
+MOTIONS['S'] = ['stair_climb', 'carry_asleep_shoulder', 'shoulder_ride']

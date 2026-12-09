@@ -1,0 +1,21 @@
+{
+ "captions": [
+  {
+   "text": "Then one day...\nYOU walked him up.",
+   "start": 1,
+   "end": 120
+  }
+ ],
+ "label": {
+  "title": "the last time",
+  "counts": [],
+  "sub": "SHE'S 40"
+ },
+ "brand": "MAYBEVILLE",
+ "tag": {
+  "text": "FIRST TIME",
+  "start": 50,
+  "end": 120,
+  "fade": 10
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "captions": [
+  {
+   "text": "Nobody tells you\nWHICH one is the last.",
+   "start": 1,
+   "end": 120
+  }
+ ],
+ "label": {
+  "title": "the last time",
+  "counts": [],
+  "sub": "SHE'S 6"
+ },
+ "brand": "MAYBEVILLE",
+ "tag": {
+  "text": "LAST shoulder ride",
+  "start": 1,
+  "end": 120,
+  "fade": 10, "dy": -130
+ }
+}

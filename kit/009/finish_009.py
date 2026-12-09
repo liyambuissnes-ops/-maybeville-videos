@@ -102,7 +102,7 @@ for c in spec.get('captions', []):
 lb = spec.get('label')
 LX = 64 / W
 if spec.get('brand'):
-    add_text(spec['brand'], 1, N, LX, 1 - 262 / H, 24, F_SANS, GOLD)
+    add_text(spec['brand'], 1, N, LX, 1 - 262 / H, 30 if spec.get('labels') else 24, F_SANS, GOLD)
 if lb:
     add_text(lb['title'], 1, N, LX, 1 - 300 / H, 26, F_SANS)
     cs = lb['counts'] + [[N + 1, '']]
@@ -113,6 +113,12 @@ if lb:
         add_text(lb['date'], 1, N, LX, 1 - y_ / H, 22, F_SANS, GOLD); y_ += 34
     if lb.get('sub'):
         add_text(lb['sub'], 1, N, LX, 1 - y_ / H, 22, F_SANS, GOLD if lb.get('date') else WHITE)
+# Liyams Dec 9: no floating pill; the moment lives in a BIGGER top-left label that changes per section
+# "labels": [{"start", "end", "title", "sub", "gold": bool}]  (global frames; brand drawn once above it)
+for lab in spec.get('labels', []):
+    add_text(lab['title'], lab['start'], lab['end'], LX, 1 - 318 / H, 46, F_SANS, GOLD if lab.get('gold') else WHITE)
+    if lab.get('sub'):
+        add_text(lab['sub'], lab['start'], lab['end'], LX, 1 - 378 / H, 32, F_SANS, GOLD)
 
 
 # the floating tag: a soft gold pill over the two of them, moves with them (anchor exported by scene_009.py)
@@ -134,7 +140,7 @@ if tg:
     for f in range(tg['start'], tg['end'] + 1):
         x, y = anc[str(f)] if str(f) in anc else anc[str(min(int(k) for k in anc))]
         bob = 4 * __import__('math').sin(f * 0.12)
-        t.location = (x / W, 1 - (y + bob) / H); t.keyframe_insert('location', frame=f)
+        t.location = (x / W, 1 - (y + bob + tg.get('dy', 0)) / H); t.keyframe_insert('location', frame=f)
         al = min(1.0, (f - tg['start'] + 1) / fd, (tg['end'] - f + 1) / fd)
         t.blend_alpha = max(0.0, al); t.keyframe_insert('blend_alpha', frame=f)
 

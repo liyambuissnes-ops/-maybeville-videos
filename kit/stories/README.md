@@ -59,6 +59,8 @@ count over the WHOLE video; shot text is ignored) + `sound.wav` in the same fold
   - `dict(f=18, who='mom', do='talk', until=40, end='smile')`
   - `dict(f=10, who='mom', do='look_at', target_world='^boy')`
   - `dict(f=30, who=['dad','kid'], do='hug', hold=40)`, `dict(f=1, who='dad', do='walk', until=60, path=[(0,0),(1,0.5)])`
+  - stairs (room `stairs`): `dict(f=1, who='dad', do='stair_climb', until=120, climb=(5, 4, 9), frames_per_step=26)`, then
+    `dict(f=1, who=['dad','kid'], do='carry_asleep_shoulder', until=120)` or `do='shoulder_ride', cheer=(38, 82)` (after the climb beat)
 - Values: `'mom'` = that person, `'^mom'` = her head point, `'@chair_boy'` = an object by name.
 - Anchors: `'#seat_1'` (point), `'#seat_1.yaw'`, `'#pair_a.xy'`, `'#door_1.out'` (beyond the door), `'#table+0.1,-0.2,0'`
   (offset). Work in `cast at=`, `props at=`, beats and camera. A beat with an anchor and no `yaw=` gets the anchor's yaw;

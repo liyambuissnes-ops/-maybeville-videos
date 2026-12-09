@@ -284,19 +284,7 @@ if SEC == 1:
     plan = climb_plan(5, 4, 9, first='r')                # left foot on tread 3, right on 2; frame 1 is mid-step
     stair_climb(D, 1, NF, plan, lane_x=SX - 0.05, up=True, lean=8, frames_per_step=26, t_off=0.45, arms=False)
     sc.frame_set(1); PO.upd()
-    MO.carry(D, K, 1, NF, cradle=False, look_down=False)
-    # her body sits on his forearm against his chest, a bit to his right so her head rests on his right shoulder
-    A3 = D.arm.matrix_world.to_3x3(); rgt = A3 @ Vector((-1, 0, 0)); fwd = A3 @ Vector((0, -1, 0))
-    K.arm.matrix_world = Matrix.Translation(rgt * float(os.environ.get('KX', '0.1')) + fwd * float(os.environ.get('KF', '0.08'))
-                                            + Vector((0, 0, float(os.environ.get('KUP', '0.06'))))) @ K.arm.matrix_world
-    KZ = float(os.environ.get('KZ', '-40'))
-    for f in range(1, NF + 1):
-        br = math.sin(f * 2 * math.pi / 70.0)
-        for s, sx in (('l', 1), ('r', -1)):                # legs wrap round his waist (not through him)
-            PO.setr(K, 'thigh_' + s, x=58, y=0, z=sx * 30, frame=f); PO.setr(K, 'calf_' + s, x=104, frame=f)
-        PO.setr(K, 'spine_01', x=10 + br, frame=f); PO.setr(K, 'spine_02', x=6, frame=f)
-        PO.setr(K, 'neck_01', x=6, z=KZ * 0.4, frame=f); PO.setr(K, 'Head', x=6, y=-KZ * 0.35, z=KZ * 0.6, frame=f)
-        PO.setr(D, 'neck_01', x=2, z=-6, frame=f); PO.setr(D, 'Head', x=4, z=-10, y=-4, frame=f)
+    MO.carry_asleep_shoulder(D, K, 1, NF, shift=(float(os.environ.get('KX', '0.1')), float(os.environ.get('KF', '0.08')), float(os.environ.get('KUP', '0.06'))))
     MO.expr(K, 1, 'asleep'); MO.act(D, 1, 'soft')
     MO.blinks(D, 1, NF, 3, every=(50, 80))
     sc.frame_set(1)
@@ -308,42 +296,7 @@ if SEC == 2:
     PO.relax(D); PO.relax(K)
     plan = climb_plan(10, 9, 9, first='l', down=True)    # facing the camera, coming down
     stair_climb(D, 1, NF, plan, lane_x=SX - 0.02, up=False, lean=4, frames_per_step=22, t_off=0.3, arms=False)
-    sc.frame_set(1); PO.upd()
-    # SHOULDER RIDE (piggyback hid her behind him from the front): she sits on his shoulders, legs down his chest
-    A3 = D.arm.matrix_world.to_3x3(); fw = A3 @ Vector((0, -1, 0)); up = Vector((0, 0, 1))
-    nk = D.arm.matrix_world @ PO.pb(D, 'neck_01').head
-    hip_k = K.arm.data.bones['thigh_l'].head_local.z * K.arm.scale.z
-    hips = nk - fw * float(os.environ.get('SR_B', '0.2')) + up * float(os.environ.get('SR_UP', '0.2'))
-    K.arm.parent = D.arm; K.arm.parent_type = 'BONE'; K.arm.parent_bone = 'neck_01'
-    PO.upd(); K.arm.matrix_world = Matrix.Translation(hips - A3 @ Vector((0, 0, hip_k))) @ A3.to_4x4(); PO.upd()
-    for f in range(1, NF + 1):
-        b = math.sin(f * 2 * math.pi / 22.0)
-        for s_, sx in (('l', 1), ('r', -1)):
-            PO.setr(K, 'thigh_' + s_, x=float(os.environ.get('SR_TX', '50')), y=0, z=sx * float(os.environ.get('SR_TZ', '38')), frame=f); PO.setr(K, 'calf_' + s_, x=float(os.environ.get('SR_CX', '60')), frame=f)
-        PO.setr(K, 'spine_01', x=-4 + 3 * b, frame=f); PO.setr(K, 'Head', x=-6 + 4 * b, y=-6, z=8 * math.sin(f * 0.07), frame=f)
-        PO.setr(D, 'neck_01', x=-2, frame=f)
-        PO.setr(D, 'Head', x=-6 + 2 * b, z=-8 * ss(30, 50, f) + 8 * ss(80, 100, f), frame=f)
-        sc.frame_set(f); PO.upd()
-        # his hands hold her knees, close in by his shoulders (elbows down, not out)
-        drt = A3 @ Vector((-1, 0, 0))
-        for s_ in ('l', 'r'):
-            kn = K.arm.matrix_world @ PO.pb(K, 'calf_' + s_).head
-            dsh = D.arm.matrix_world @ PO.pb(D, 'upperarm_' + s_).head
-            sx = -1 if s_ == 'l' else 1
-            an = K.arm.matrix_world @ PO.pb(K, 'foot_' + s_).head
-            HK = float(os.environ.get('SR_HK', '0.7')); HF = float(os.environ.get('SR_HF', '0.09'))
-            PO.hand_to(D, s_, kn.lerp(an, HK) + fw * HF + drt * sx * 0.02, pole_world=dsh + drt * sx * float(os.environ.get('SR_EL', '0.35')) - Vector((0, 0, 0.6)) - fw * 0.25, frame=f)
-            PO.curl(D, s_, 0.7, frame=f); PO.palm_to(D, s_, -fw * 0.5 - Vector((0, 0, 0.8)), frame=f)
-        # her hands: on his head, then both arms UP (wheee), then back on his head
-        ht = D.arm.matrix_world @ PO.pb(D, 'Head').head + up * D.head_r * 1.1
-        cheer = eio((f - 38) / 16) * (1 - eio((f - 82) / 16))
-        for s_, sx in (('l', -1), ('r', 1)):
-            ks = K.arm.matrix_world @ PO.pb(K, 'upperarm_' + s_).head
-            krt = K.arm.matrix_world.to_3x3() @ Vector((-1, 0, 0))
-            on_head = ht + krt * sx * (D.head_r * float(os.environ.get('SR_HR', '1.3'))) + fw * 0.02 + up * 0.03
-            upa = ks + up * 0.33 + krt * sx * 0.14 + fw * 0.06
-            PO.hand_to(K, s_, on_head.lerp(upa, cheer), pole_world=ks + krt * sx * 0.3 - fw * 0.2, frame=f)
-            PO.curl(K, s_, 0.5 * (1 - cheer), frame=f)
+    MO.shoulder_ride(D, K, 1, NF, cheer=(38, 82), adult_head=lambda f: -8 * ss(30, 50, f) + 8 * ss(80, 100, f))
     MO.expr(K, 1, 'laugh'); MO.expr(D, 1, 'grin'); MO.expr(D, 50, 'laugh'); MO.expr(D, 100, 'smile')   # expr, not act: the head is keyed here
     MO.blinks(D, 1, NF, 5, every=(40, 70)); MO.blinks(K, 1, NF, 6, every=(40, 70))
     sc.frame_set(1)
@@ -459,7 +412,7 @@ if SEC == 5:
     PO.relax(D); PO.relax(K)
     LAND = NST * RISE
     seat = Vector((SX - 0.25, SY0 + NST * RUN + 0.06, LAND))
-    D.arm.location = (seat.x, seat.y + 0.1, LAND); D.arm.rotation_euler = (0, 0, 0)
+    D.arm.location = (seat.x, seat.y + 0.1, LAND); D.arm.rotation_euler = (0, 0, 0); bpy.context.view_layer.update()
     MO.sit_chair(D, -12, tuple(seat), yaw=0, dur=8)
     sc.frame_set(1); PO.upd()
     for f in (1, NF):                                     # feet on the treads below him
@@ -551,20 +504,21 @@ if SEC in (6, 7):
         ksh = K.arm.matrix_world @ PO.pb(K, 'upperarm_r').head          # her far (rail-side) shoulder
         knr = K.arm.matrix_world @ PO.pb(K, 'neck_01').head
         rail_z = 1.1 + (3.5 - 1.1) * ((shr.y + 0.2 - (-1.625)) / (1.375 + 1.625))
-        rest_r = shr + Vector((0.12, 0.25, -0.38))
+        kfw0 = K.arm.matrix_world.to_3x3() @ Vector((0, -1, 0))
         # his right arm: on the rail... then over her shoulders (hand on her far shoulder)
         on_rail = Vector((-0.44, shr.y + 0.2, rail_z + 0.04))
-        over = ksh + Vector((0.02, 0.02, 0.05))
-        PO.hand_to(D, 'r', on_rail.lerp(over, hug), pole_world=shr + drt * 0.3 - Vector((0, 0, 0.3)) - dfw * 0.3, frame=f)
+        over = ksh + Vector((0, 0, float(os.environ.get('OV_UP', '0.08')))) - kfw0 * float(os.environ.get('OV_BK', '0.1'))
+        PO.hand_to(D, 'r', on_rail.lerp(over, hug), pole_world=shr + drt * 0.3 + Vector((0, 0, 0.25 * hug - 0.3 * (1 - hug))) - dfw * 0.45, frame=f)
         PO.palm_to(D, 'r', Vector((0, 0, -1)), frame=f); PO.curl(D, 'r', 0.5, frame=f)
         # her: left arm round his back (hand at his far waist), right hand on the rail
         KA = K.arm.matrix_world.to_3x3(); krt = KA @ Vector((-1, 0, 0)); kfw = KA @ Vector((0, -1, 0))
         dwaist = D.arm.matrix_world @ PO.pb(D, 'spine_01').head
         if f >= MEET - 12:
-            back = dwaist + drt * -0.16 + dfw * -0.05 + Vector((0, 0, 0.12))
+            back = dwaist + drt * -float(os.environ.get('BK_SIDE', '0.06')) - dfw * float(os.environ.get('BK_BEH', '0.16')) + Vector((0, 0, 0.12))
             sk = K.arm.matrix_world @ PO.pb(K, 'upperarm_l').head
             nat = K.arm.matrix_world @ PO.pb(K, 'hand_l').head
-            PO.hand_to(K, 'l', nat.lerp(back, hug), pole_world=sk - kfw * 0.5 - Vector((0, 0, 0.2)), frame=f)
+            ctrl = (nat + back) * 0.5 - dfw * 0.4 + Vector((0, 0, 0.05))      # swing round BEHIND him, not through him
+            PO.hand_to(K, 'l', MO._bez(nat, ctrl, back, hug), pole_world=sk - kfw * 0.6 + Vector((0, 0, 0.05)), frame=f)
             PO.curl(K, 'l', 0.4, frame=f)
             skr = K.arm.matrix_world @ PO.pb(K, 'upperarm_r').head
             rz = 1.1 + (3.5 - 1.1) * ((skr.y + 0.2 - (-1.625)) / (1.375 + 1.625))
@@ -647,7 +601,7 @@ if os.environ.get('JCHECK'):
                 print('FOOT %s %s f%d  y %.3f z %.3f' % (per.name, s, i, w.y, w.z))
     print('POPS s%d %d' % (SEC, len(pops)))
     if len(people) > 1:
-        clip_check(people, list(SPAN)[::4])
+        MO.clip_check(people, list(SPAN)[::4])
     raise SystemExit
 
 RU.reel_look()

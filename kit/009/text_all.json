@@ -1,0 +1,21 @@
+{
+ "brand": "MAYBEVILLE",
+ "captions": [
+  {"text": "He didn't know it was\nthe LAST time.", "start": 1, "end": 120},
+  {"text": "Nobody tells you\nWHICH one is the last.", "start": 121, "end": 240},
+  {"text": "One day she just...\nlet GO.", "start": 241, "end": 360},
+  {"text": "He still waited\nat the TOP.", "start": 361, "end": 480},
+  {"text": "Then SHE was\nthe one leaving.", "start": 481, "end": 600},
+  {"text": "Then one day...\nYOU walked him up.", "start": 601, "end": 720},
+  {"text": "Send this to the one\nwho CARRIED you.", "start": 721, "end": 840}
+ ],
+ "labels": [
+  {"title": "LAST CARRY TO BED", "sub": "SHE'S 4", "start": 1, "end": 120},
+  {"title": "LAST SHOULDER RIDE", "sub": "SHE'S 6", "start": 121, "end": 240},
+  {"title": "LAST HAND-HOLD", "sub": "SHE'S 9", "start": 241, "end": 360},
+  {"title": "LAST GOODNIGHT HUG", "sub": "SHE'S 15", "start": 361, "end": 480},
+  {"title": "LAST MORNING HOME", "sub": "SHE'S 22", "start": 481, "end": 600},
+  {"title": "HE'S 70 NOW", "sub": "SHE'S 40", "start": 601, "end": 649},
+  {"title": "FIRST TIME", "sub": "SHE WALKS HIM UP", "start": 650, "end": 840, "gold": true}
+ ]
+}
