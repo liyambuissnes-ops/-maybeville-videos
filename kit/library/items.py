@@ -627,7 +627,8 @@ def bandage_knee(adult, kid, f0, side='r', dur=36):
     for f in range(fa, fa + dur + 1, 2):
         u = (f - fa) / dur
         PO.hand_to(adult, 'r', top + up * 0.075 + kfw * 0.01 * math.sin(u * 12), frame=f); PO.curl(adult, 'r', 0.1, frame=f)
-        PO.hand_to(adult, 'l', _H()._skin(kid, knee_b - up * 0.03, -kfw, gap=0.04), frame=f); PO.curl(adult, 'l', 0.6, frame=f)
+        klf = (kid.arm.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized(); kout = -klf if side == 'r' else klf
+        PO.hand_to(adult, 'l', _H()._skin(kid, knee_b, kout, gap=0.035), frame=f); PO.curl(adult, 'l', 0.5, frame=f)   # outside of the knee
     MO.rest(adult, fa + dur + 16, ['clavicle_l', 'upperarm_l', 'lowerarm_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r'])
     look_at(adult, fa - 6, top, dur=6, hold=dur); look_at(kid, fa - 4, top, dur=8, hold=dur)
     expr(kid, f0, 'teary'); expr(kid, fa + dur, 'brave_smile'); expr(adult, fa, 'soft')

@@ -15,5 +15,5 @@ def extra(ctx):                      # dad 0.45 m in front of the bench, facing 
     b, d = ctx['cast']['boy'], ctx['cast']['dad']
     y = b.arm.rotation_euler.z
     fw = ctx['Vector']((math.sin(y), -math.cos(y), 0))
-    d.arm.location = b.arm.location + fw * 0.5
+    d.arm.location = b.arm.location + fw * 0.68                      # kneeling clear of his feet
     d.arm.rotation_euler.z = y + math.pi
