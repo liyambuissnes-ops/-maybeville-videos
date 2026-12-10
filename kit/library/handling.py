@@ -869,3 +869,13 @@ MOVES += ['carry_on_hip', 'kid_on_shoulders', 'spin_kid', 'sit_on_lap', 'lift_ov
 from riding import *                                       # noqa: E402,F401,F403
 from riding import MOVES_RIDING                            # noqa: E402
 MOVES += MOVES_RIDING
+
+# step 4 E (Dec 10): acting beats live in acting.py
+from acting import *                                       # noqa: E402,F401,F403
+from acting import MOVES_ACTING                            # noqa: E402
+MOVES += MOVES_ACTING
+
+# step 4 A (Dec 10): everyday handling lives in items.py
+from items import *                                        # noqa: E402,F401,F403
+from items import MOVES_ITEMS                              # noqa: E402
+MOVES += MOVES_ITEMS

@@ -79,7 +79,7 @@ def bike3(name='bike', loc=(0, 0, 0), rot=0, coll=None, paint='#2e6fb0', s=1.0, 
     (inside steer), `<name>_crank` (+ `<name>_pedal_l/_r` that counter-turn so the pedals stay level).
     Markers for the rider: `<name>_saddle`, `<name>_grip_l/_r`, `<name>_pedal_l/_r` (pedal centres).
     s = scale (adult 1.0, kid ~0.72, small kid ~0.6)."""
-    R = G.root(name, loc, rot, coll)
+    R = G.root(name, loc, rot, coll); R['base'] = name          # markers keep this name if the room renames R
     r = 0.33 * s
     TIRE, RIM, PAINT, DARK = S('#1d1c1b', 0.85), MT.matte('#b4b6b8', 0.75, 0.02), MT.matte(paint, 0.78, 0.03), S('#2b2a29', 0.8)
     XR, XF = -0.36 * s, 0.72 * s
@@ -154,7 +154,7 @@ def bike3(name='bike', loc=(0, 0, 0), rot=0, coll=None, paint='#2e6fb0', s=1.0, 
 
 
 def _ob(bike, part):
-    return bpy.data.objects[bike.name + '_' + part]
+    return bpy.data.objects[bike.get('base', bike.name) + '_' + part]
 
 
 def _wp(ob):
@@ -191,7 +191,7 @@ def bike_follow(bike, f0, f1, path, ramp=18, lean=1.0, gear=2.3, max_lean=14.0, 
         bike.keyframe_insert('location', frame=f); bike.keyframe_insert('rotation_euler', frame=f)
         a = d / r
         for W in (W_r, W_f):
-            W.rotation_euler = (0, a, 0); W.keyframe_insert('rotation_euler', frame=f)
+            W.rotation_euler = (0, d / W.get('r', r), 0); W.keyframe_insert('rotation_euler', frame=f)   # own radius (trike)
         CR.rotation_euler = (0, a / gear, 0); CR.keyframe_insert('rotation_euler', frame=f)
         for P_ in (PL, PR):
             P_.rotation_euler = (0, -a / gear, 0); P_.keyframe_insert('rotation_euler', frame=f)
@@ -358,7 +358,7 @@ def stroller3(name='stroller', loc=(0, 0, 0), rot=0, coll=None, col='#3f6b9a', t
     """baby stroller, front = local +X, root on the ground at the middle. Handle bar at x=-0.475, z~1.0 (the
     motions.push_cart defaults). Wheels spin on pivots `<name>_wheel_*`. Seat marker `<name>_seat` (baby's bottom),
     facing +X. canopy 0..1 = how far the hood is pulled forward. Flat matte, no shine."""
-    R = G.root(name, loc, rot, coll)
+    R = G.root(name, loc, rot, coll); R['base'] = name          # markers keep this name if the room renames R
     body, tr, dk = MT.matte(col, 0.8, 0.04), MT.matte(trim, 0.85, 0.03), S('#2b2a29', 0.82)
     fr = MT.matte('#9da2a6', 0.72, 0.02)
     G.rod(R, Vector((-0.475, -0.24, 1.0)), Vector((-0.475, 0.24, 1.0)), 0.018, S('#3a3532', 0.85), 'handle')
@@ -393,7 +393,7 @@ def push_stroller(per, f0, f1, path, stroller, baby=None, step=2, mood='soft'):
     distance, the baby (optional) sits in the seat facing forward, legs out, hands on the bumper."""
     sc = bpy.context.scene
     MO.push_cart(per, f0, f1, path, stroller, step=step)
-    wheels = [o for o in stroller.children if o.name.startswith(stroller.name + '_wheel_')]
+    wheels = [o for o in stroller.children if o.name.startswith(stroller.get('base', stroller.name) + '_wheel_')]
     prev = None; dist = 0.0
     for f in range(f0, f1 + 9):
         sc.frame_set(f); bpy.context.view_layer.update()
@@ -485,4 +485,470 @@ def drive(per, f0, f1, wheel='wheel', steer=(), mirror=(), mirror_obj='mirror', 
     return W
 
 
-MOVES_RIDING = ['ride_bike', 'bike_follow', 'push_swing', 'push_stroller', 'drive']
+# ------------------------------------------------------------------------------------------------ step 3, batch 2
+def _follow_root(per, f0, f1, target_fn, settle=8):
+    """after a walk(): replace the walker's root xy + heading every frame with target_fn(f) -> (xy Vector, fwd Vector)
+    (keeps walk's legs, bob and arms). Used to walk beside a moving prop at exactly its speed."""
+    sc = bpy.context.scene; a = per.arm; prev = None
+    for f in range(f0, f1 + settle + 1):
+        sc.frame_set(f)
+        z = a.location.z
+        xy, fw = target_fn(min(f, f1))
+        yaw = math.atan2(fw.x, -fw.y)
+        a.location = (xy.x, xy.y, z); r = Euler((0, 0, yaw), 'XYZ')
+        if prev is not None:
+            while r.z - prev > math.pi: r.z -= 2 * math.pi
+            while r.z - prev < -math.pi: r.z += 2 * math.pi
+        a.rotation_euler = r; prev = r.z
+        a.keyframe_insert('location', frame=f); a.keyframe_insert('rotation_euler', frame=f)
+
+
+def _bike_frame(bike, f):
+    sc = bpy.context.scene; sc.frame_set(f); bpy.context.view_layer.update()
+    M = bike.matrix_world
+    fw = M.to_3x3() @ Vector((1, 0, 0)); fw.z = 0; fw.normalize()
+    return M.translation.copy(), fw, Vector((-fw.y, fw.x, 0))           # pos, forward, left
+
+
+def walk_bike(per, f0, f1, bike, path, side='l', ramp=24):
+    """walk beside the bike pushing it by the handlebars (rider on the bike's left by default): the bike rolls along
+    `path` at walking pace (wheels turn, pedals still), the walker's hands on both grips"""
+    sp = smooth_path(path); total = sp[1][-1]
+    bike_follow(bike, f0, f1, path, ramp=ramp, lean=0.0, gear=1e9)
+    for P_ in (_ob(bike, 'crank'), _ob(bike, 'pedal_l'), _ob(bike, 'pedal_r')):
+        if P_.animation_data:
+            P_.animation_data_clear()
+    sx = 1 if side == 'l' else -1
+    spd = total / max(0.1, (f1 - f0) / MO.FPS - 0.55)                   # the gait ends WITH the bike (early end = foot pop)
+    MO.walk(per, f0, f1, path, speed=spd, arms=0.0)
+
+    def tgt(f):
+        p, fw, lf = _bike_frame(bike, f)
+        return p + lf * sx * 0.42 - fw * 0.05, fw
+    _follow_root(per, f0, f1, tgt)
+    grip = _ob(bike, 'grip_' + side); sad = _ob(bike, 'saddle')
+    o = 'r' if side == 'l' else 'l'                                    # o = the walker's hand next to the bike
+    for f in range(f0, f1 + 9):                                        # EVERY frame: walk() keys the arms every frame
+        bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
+        PO.hand_to(per, side, _wp(grip) + Vector((0, 0, 0.01)), frame=f); PO.curl(per, side, 0.75, frame=f)  # outer hand: the grip ahead
+        PO.hand_to(per, o, _wp(sad) + Vector((0, 0, 0.03)), frame=f); PO.curl(per, o, 0.5, frame=f)        # bike-side hand: saddle
+        PO.setr(per, 'spine_01', x=6, frame=f)
+    expr(per, f0, 'soft')
+
+
+def teach_bike(adult, kid, f0, f1, bike, path, let_go=None, ramp=30, side='l', cheer=True):
+    """the kid rides (ride_bike, training pace); the adult jogs alongside on the bike's `side`, one hand holding the
+    back of the saddle, the other at the kid's back; at `let_go` the adult lets go, slows down and stops, cheering
+    while the kid rides on"""
+    let_go = let_go or (f0 + (f1 - f0) // 2)
+    ride_bike(kid, f0, f1, bike, path, ramp=ramp, lean=0.6, mood='surprised')
+    sx = 1 if side == 'l' else -1
+    sp = smooth_path(path); total = sp[1][-1]
+    stop = let_go + 26
+    # the adult's own path: alongside until let_go, then slowing to a stop on the same line
+    def adult_xy(f):
+        if f <= let_go:
+            p, fw, lf = _bike_frame(bike, f)
+            return p + lf * sx * 0.42 - fw * 0.22, fw
+        p0, fw0, lf0 = _bike_frame(bike, let_go)
+        p1, fw1, _ = _bike_frame(bike, min(f1, let_go + 1))
+        v = (p1 - p0)
+        k = (f - let_go) / max(1, stop - let_go); k = min(1.0, k)
+        d = v * (stop - let_go) * (k - k * k / 2)                      # decelerates to a stop
+        return p0 + lf0 * sx * 0.42 - fw0 * 0.22 + d, fw0
+    pts = [adult_xy(f)[0] for f in range(f0, stop + 1, 6)]
+    plen = sum((b_ - a_).length for a_, b_ in zip(pts, pts[1:]))
+    MO.walk(adult, f0, stop, [(q.x, q.y) for q in pts], speed=plen / max(0.1, (stop - f0) / MO.FPS - 0.55), arms=0.0)   # ends with the stop
+    _follow_root(adult, f0, f1, adult_xy)
+    sad = _ob(bike, 'saddle'); hs = 'l' if side == 'r' else 'r'           # the hand next to the bike
+    PO.key(adult, MO.ARM_BONES, f0 - 1)
+    for f in range(f0, let_go + 9):                                    # every frame (walk keys arms + spine every frame)
+        bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
+        w = 1 - ss(let_go, let_go + 8, f)
+        p, fw, lf = _bike_frame(bike, f)
+        sh = adult.arm.matrix_world @ PO.pb(adult, 'upperarm_' + hs).head
+        hold = _wp(sad) - fw * 0.1 + Vector((0, 0, 0.02))
+        PO.hand_to(adult, hs, sh.lerp(hold, w) if w < 1 else hold, frame=f); PO.curl(adult, hs, 0.7 * w, frame=f)
+        PO.setr(adult, 'spine_01', x=14 * w, frame=f)
+    PO.key(adult, MO.ARM_BONES, let_go + 10)
+    if cheer:
+        MO.clap(adult, stop + 2, claps=3)
+        expr(adult, stop, 'grin'); expr(kid, let_go + 20, 'grin')
+    look = lambda f: kid.arm.matrix_world @ PO.pb(kid, 'Head').head
+    bpy.context.scene.frame_set(let_go); MO.look_at(adult, let_go, look(let_go), dur=6)
+
+
+def kid_in_cart(adult, kid, f0, f1, path, cart, step=2):
+    """adult pushes the shopping cart (motions.push_cart); the kid sits in the child seat at the handle end, facing the
+    adult, legs through the leg holes, hands on the bar"""
+    cs = G.box(cart, 'kid_seat', (0.2, 0.38, 0.03), MT.matte('#d9453a', 0.8, 0.02), (-0.3, 0, 0.82), bevel=0.01)
+    bpy.context.scene.frame_set(f0); bpy.context.view_layer.update()
+    a = kid.arm; hipz = a.data.bones['thigh_l'].head_local.z * a.matrix_world.to_scale().z
+    M = cart.matrix_world
+    yaw_l = math.radians(-90)                                          # kit front (-Y) -> cart -X (toward the pusher)
+    Mk = M @ Matrix.Translation(Vector((-0.26, 0, 0.85 - hipz))) @ Matrix.Rotation(yaw_l, 4, 'Z')
+    a.matrix_world = Mk; bpy.context.view_layer.update()
+    W = a.matrix_world.copy(); a.parent = cart; a.matrix_world = W
+    a.keyframe_insert('location', frame=f0); a.keyframe_insert('rotation_euler', frame=f0)
+    for s, sx in (('l', 1), ('r', -1)):
+        PO.setr(kid, 'thigh_' + s, x=80, z=sx * 10, frame=f0); PO.setr(kid, 'calf_' + s, x=75, frame=f0)
+    MO.push_cart(adult, f0, f1, path, cart, step=step)
+    bpy.context.scene.frame_set(f0); bpy.context.view_layer.update()
+    bar_y = (M.to_3x3() @ Vector((0, 1, 0))).normalized()
+    for s, sx in (('l', 1), ('r', -1)):
+        bar = cart.matrix_world @ Vector((-0.43, 0, 0.98))
+        PO.hand_to(kid, s, bar + bar_y * sx * 0.1, frame=f0); PO.curl(kid, s, 0.7, frame=f0)
+    expr(kid, f0, 'smile')
+
+
+def rock_stroller(per, f0, f1, stroller, amp=0.14, period=40):
+    """standing behind the stroller, rocking it gently forward and back (baby asleep); feet stay planted, the arms
+    and a little of the body follow the handle"""
+    sc = bpy.context.scene
+    sc.frame_set(f0); bpy.context.view_layer.update()
+    p0 = stroller.location.copy(); fw = stroller.matrix_world.to_3x3() @ Vector((1, 0, 0)); fw.z = 0; fw.normalize()
+    sd = Vector((-fw.y, fw.x, 0))
+    wheels = [o for o in stroller.children if o.name.startswith(stroller.get('base', stroller.name) + '_wheel_')]
+    for f in range(f0, f1 + 1):
+        u = math.sin(2 * math.pi * (f - f0) / period) * ss(f0, f0 + 12, f) * (1 - ss(f1 - 12, f1, f))
+        stroller.location = p0 + fw * amp * u; stroller.keyframe_insert('location', frame=f)
+        for W in wheels:
+            W.rotation_euler = (0, amp * u / W['r'], 0); W.keyframe_insert('rotation_euler', frame=f)
+    PO.key(per, MO.ARM_BONES + ['spine_01'], f0 - 1)
+    for f in range(f0, f1 + 1, 2):
+        sc.frame_set(f); bpy.context.view_layer.update()
+        h = stroller.matrix_world @ Vector((-0.475, 0, 1.0))
+        u = (stroller.location - p0).dot(fw) / amp
+        PO.setr(per, 'spine_01', x=8 + 6 * u, frame=f)
+        for s, sx in (('l', 1), ('r', -1)):
+            PO.hand_to(per, s, h + sd * sx * 0.19, frame=f); PO.curl(per, s, 0.7, frame=f)
+    expr(per, f0, 'soft')
+
+
+# ------------------------------------------------------------------------------------------------ bands (rope, belt)
+def band(name, r=0.012, col='#2b2826', parent=None):
+    """a stretchy strap / rope: an Empty whose local Z runs from its origin to the far end (scale z = length) holding
+    a unit cylinder. Key it with band_to(b, p0, p1, f)."""
+    E = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(E); E.empty_display_size = 0.02
+    if parent is not None:
+        E.parent = parent
+    me = bpy.data.meshes.new(name + '_m'); import bmesh
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=r, radius2=r, depth=1.0)
+    for v in bm.verts:
+        v.co.z += 0.5
+    bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name + '_strap', me); bpy.context.scene.collection.objects.link(ob); ob.parent = E
+    me.materials.append(MT.matte(col, 0.85, 0.02))
+    return E
+
+
+def band_to(E, p0, p1, f):
+    d = Vector(p1) - Vector(p0); L = max(d.length, 1e-4)
+    q = Vector((0, 0, 1)).rotation_difference(d.normalized())
+    M = Matrix.Translation(Vector(p0)) @ q.to_matrix().to_4x4() @ Matrix.Diagonal((1, 1, L, 1))
+    if E.parent is not None:
+        M = E.parent.matrix_world.inverted() @ M
+    loc, rot, sc_ = M.decompose()
+    E.location = loc; E.rotation_mode = 'QUATERNION'; E.rotation_quaternion = rot; E.scale = sc_
+    for p_ in ('location', 'rotation_quaternion', 'scale'):
+        E.keyframe_insert(p_, frame=f)
+
+
+# ------------------------------------------------------------------------------------------------ slide
+def slide_down(kid, f0, slide, dur=34, cheer=True):
+    """the kid sits at the top of the park slide (rk.slide), slides down speeding up, legs out along the chute,
+    arms up at the bottom. The chute ends are read from the slide's 'chute' part (top = the higher end)."""
+    sc = bpy.context.scene; sc.frame_set(f0); bpy.context.view_layer.update()
+    ch = [o for o in slide.children if o.name.startswith('chute') and not o.name.startswith('chute_side')][0]
+    M = ch.matrix_world; ly = ch.dimensions.y / 2 if ch.dimensions.y > ch.dimensions.x else ch.dimensions.x / 2
+    e1, e2 = M @ Vector((0, ly / M.to_scale().y, 0)), M @ Vector((0, -ly / M.to_scale().y, 0))
+    top, bot = (e1, e2) if e1.z > e2.z else (e2, e1)
+    nrm = (M.to_3x3() @ Vector((0, 0, 1))).normalized()
+    if nrm.z < 0:
+        nrm = -nrm
+    down = (bot - top).normalized()
+    hz = Vector((down.x, down.y, 0)).normalized()
+    yaw = math.atan2(hz.x, -hz.y)                                       # kit front (-Y) along hz
+    pitch = math.asin(max(-1.0, min(1.0, -down.z)))                     # lean back with the chute
+    a = kid.arm; hipz = a.data.bones['thigh_l'].head_local.z * a.matrix_world.to_scale().z
+    R = Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(-pitch * 0.85, 4, 'X')
+    start = top + down * 0.18; end = bot - down * 0.12
+    prev = None
+    for f in range(1, f0 + dur + 14):                                   # seated at the top from frame 1 (no teleport)
+        t = max(0.0, min(1.0, (f - f0) / dur)); u = t * t * (0.6 + 0.4 * t)          # speeds up
+        if f > f0 + dur:                                                          # run-out on the flat end
+            u = 1.0
+        p = start.lerp(end, u) + nrm * 0.02
+        Mk = Matrix.Translation(p - (R.to_3x3() @ Vector((0, 0, hipz)))) @ R
+        loc, rot, _ = Mk.decompose()
+        a.location = loc; a.rotation_euler = rot.to_euler('XYZ', prev) if prev else rot.to_euler('XYZ'); prev = a.rotation_euler.copy()
+        a.keyframe_insert('location', frame=f); a.keyframe_insert('rotation_euler', frame=f)
+    for f, k in ((1, 0.0), (f0, 0.0), (f0 + dur - 6, 0.0), (f0 + dur + 4, 1.0)):
+        for s, sx in (('l', 1), ('r', -1)):
+            PO.setr(kid, 'thigh_' + s, x=88, z=sx * 6, frame=f); PO.setr(kid, 'calf_' + s, x=6, frame=f)
+            PO.setr(kid, 'upperarm_' + s, x=-20 * k + 30 * (1 - k), z=-sx * (70 * k + 10), frame=f)
+            PO.setr(kid, 'lowerarm_' + s, x=20, frame=f)
+        PO.setr(kid, 'spine_01', x=-6 * k, frame=f)
+    if cheer:
+        expr(kid, f0, 'surprised'); expr(kid, f0 + dur - 8, 'joy')
+
+
+# ------------------------------------------------------------------------------------------------ sled
+def sled3(name='sled', loc=(0, 0, 0), rot=0, coll=None, col='#c4532f'):
+    """wooden sled, front = local +X, curled runners, rope ring at the front (marker `<name>_rope`), seat marker
+    `<name>_seat`. Matte."""
+    R = G.root(name, loc, rot, coll); R['base'] = name; wd = MT.matte('#b98552', 0.8, 0.05); rn = MT.matte(col, 0.78, 0.03)
+    for k in range(5):
+        G.box(R, 'slat', (0.95, 0.07, 0.025), wd, (0, -0.16 + k * 0.08, 0.14), bevel=0.006)
+    for sy in (-0.17, 0.17):
+        G.box(R, 'runner', (0.9, 0.025, 0.03), rn, (-0.02, sy, 0.03), bevel=0.008)
+        G.torus(R, 'curl', 0.065, 0.014, rn, (0.43, sy, 0.09), rot=(math.radians(90), 0, 0), seg=16, arc=math.pi)
+        for x in (-0.3, 0.0, 0.3):
+            G.box(R, 'post', (0.03, 0.025, 0.1), rn, (x, sy, 0.08))
+    _pivot(R, name + '_rope', (0.5, 0, 0.14)); _pivot(R, name + '_seat', (-0.12, 0, 0.16))
+    return R
+
+
+def sled_pull(adult, kid, f0, f1, path, sled, rope=1.2, step=1):
+    """the adult walks along `path` towing the sled by its rope (right hand behind the hip); the sled follows the
+    adult's own track `rope` metres behind; the kid sits on it, legs forward, hands on the slats"""
+    sc = bpy.context.scene
+    MO.walk(adult, f0, f1, path, arms=0.6)
+    a = adult.arm; hist = []
+    for f in range(f0, f1 + 9):
+        sc.frame_set(f); bpy.context.view_layer.update()
+        hist.append(Vector((a.location.x, a.location.y, 0)))
+    def behind(i, dist):
+        """the point `dist` metres back along the adult's track from sample i"""
+        need = dist; j = i
+        while j > 0:
+            seg = (hist[j] - hist[j - 1]).length
+            if seg >= need:
+                return hist[j].lerp(hist[j - 1], need / max(seg, 1e-9))
+            need -= seg; j -= 1
+        return hist[0]
+    sc.frame_set(f0); bpy.context.view_layer.update()
+    fw0 = Vector((a.matrix_world.to_3x3() @ Vector((0, -1, 0)))); fw0.z = 0; fw0.normalize()
+    hist = [hist[0] - fw0 * (rope + 0.6) * (1 - k / 30.0) for k in range(30)] + hist     # a lead-in track behind the start
+    off = 30
+    rb = band(sled.name + '_cord', r=0.007, col='#e9c46a')
+    prev_yaw = None
+    for i, f in enumerate(range(f0, f1 + 9)):
+        p = behind(i + off, rope + 0.45); q = behind(i + off, rope + 0.75)
+        d = (p - q); d = d.normalized() if d.length > 1e-4 else fw0
+        yaw = math.atan2(d.y, d.x)
+        if prev_yaw is not None:
+            while yaw - prev_yaw > math.pi: yaw -= 2 * math.pi
+            while yaw - prev_yaw < -math.pi: yaw += 2 * math.pi
+        prev_yaw = yaw
+        sled.location = (p.x, p.y, sled.location.z); sled.rotation_euler = (0, 0, yaw)
+        sled.keyframe_insert('location', frame=f); sled.keyframe_insert('rotation_euler', frame=f)
+    PO.key(adult, ['clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r'], f0 - 1)
+    for f in range(f0, f1 + 9, 2):
+        sc.frame_set(f); bpy.context.view_layer.update()
+        fw = a.matrix_world.to_3x3() @ Vector((0, -1, 0)); lf = a.matrix_world.to_3x3() @ Vector((1, 0, 0))
+        hip = a.matrix_world @ PO.pb(adult, 'thigh_r').head
+        hand = hip - fw * 0.22 - lf * 0.12 + Vector((0, 0, 0.05))
+        PO.hand_to(adult, 'r', hand, frame=f); PO.curl(adult, 'r', 0.85, frame=f)
+        sc.frame_set(f); bpy.context.view_layer.update()
+        band_to(rb, _wp(_ob(sled, 'rope')), a.matrix_world @ PO.pb(adult, 'hand_r').head, f)
+    seat = _ob(sled, 'seat'); k = kid.arm
+    sc.frame_set(f0); bpy.context.view_layer.update()
+    hipz = k.data.bones['thigh_l'].head_local.z * k.matrix_world.to_scale().z
+    Ms = seat.matrix_world; Rs = Ms.to_3x3().normalized() @ Matrix.Rotation(math.radians(90), 3, 'Z')
+    k.matrix_world = Matrix.Translation(Ms.translation - Vector((0, 0, hipz))) @ Rs.to_4x4(); bpy.context.view_layer.update()
+    W_ = k.matrix_world.copy(); k.parent = seat; k.matrix_world = W_
+    k.keyframe_insert('location', frame=f0); k.keyframe_insert('rotation_euler', frame=f0)
+    for s, sx in (('l', 1), ('r', -1)):
+        PO.setr(kid, 'thigh_' + s, x=88, z=sx * 8, frame=f0); PO.setr(kid, 'calf_' + s, x=12, frame=f0)
+        PO.setr(kid, 'upperarm_' + s, x=20, z=-sx * 20, frame=f0); PO.setr(kid, 'lowerarm_' + s, x=30, frame=f0)
+    expr(kid, f0, 'joy'); expr(adult, f0, 'smile')
+
+
+# ------------------------------------------------------------------------------------------------ car extras
+def wave_from_car(per, f0, side='l', window=None, waves=3, dur=40):
+    """seated in the car (sit_chair beat first): turns to the side window and waves out of it"""
+    sc = bpy.context.scene; sc.frame_set(f0); bpy.context.view_layer.update()
+    a = per.arm; lf = (a.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
+    head = a.matrix_world @ PO.pb(per, 'Head').head
+    tgt = Vector(window) if window is not None else head + lf * (1 if side == 'l' else -1) * 1.5
+    MO.look_at(per, f0, tgt, dur=8, hold=dur)
+    MO.wave(per, f0 + 4, dur=dur, side=side, waves=waves)
+    expr(per, f0 + 4, 'smile')
+
+
+def buckle_seatbelt(per, f0, out='l', dur=44):
+    """seated (sit_chair beat first): the outboard hand reaches up behind the outboard shoulder, takes the belt, pulls
+    it down across the chest to the buckle by the inboard hip, clicks it, and the hand goes back to the lap. The belt is
+    drawn as two straps that stay on the chest (anchor -> chest -> buckle) plus the lap strap."""
+    import handling as HA
+    sc = bpy.context.scene; sc.frame_set(f0); bpy.context.view_layer.update()
+    a = per.arm; R3 = a.matrix_world.to_3x3()
+    fw = (R3 @ Vector((0, -1, 0))).normalized(); lf = (R3 @ Vector((1, 0, 0))).normalized(); upv = Vector((0, 0, 1))
+    so = lf if out == 'l' else -lf; inn = 'r' if out == 'l' else 'l'
+    sh = a.matrix_world @ PO.pb(per, 'upperarm_' + out).head
+    hip_out = a.matrix_world @ PO.pb(per, 'thigh_' + out).head
+    hip_in = a.matrix_world @ PO.pb(per, 'thigh_' + inn).head
+    anchor = sh + so * 0.14 - fw * 0.12 + upv * 0.12
+    lap0 = hip_out + so * 0.12 - fw * 0.05
+    buckle = hip_in - so * 0.1 + fw * 0.02 + upv * 0.02
+    fa, fb, fc = f0 + 14, f0 + 36, f0 + dur
+    chest = HA._skin(per, a.matrix_world @ PO.pb(per, 'spine_03').head, fw, gap=0.015)
+    s1, s2, s3 = band(per.name + '_belt1', r=0.02), band(per.name + '_belt2', r=0.02), band(per.name + '_belt3', r=0.02)
+    PO.key(per, ['clavicle_' + out, 'upperarm_' + out, 'lowerarm_' + out, 'hand_' + out], f0 - 1)
+    for f in range(f0, fc + 16, 1):
+        sc.frame_set(f); bpy.context.view_layer.update()
+        if f <= fa:                                                   # reach up for the belt
+            hp = None; t = ss(f0, fa, f)
+        elif f <= fb:                                                 # pull across the chest (an arc over the chest)
+            t = ss(fa, fb, f); hp = MO._bez(anchor - fw * 0.0 + fw * 0.08, chest + fw * 0.12, buckle + fw * 0.04, t)
+        else:
+            hp = buckle + fw * 0.04
+        if f <= fa:
+            rest_h = a.matrix_world @ PO.pb(per, 'hand_' + out).head if f == f0 else None
+            if f == f0:
+                h0 = rest_h
+            hp = h0.lerp(anchor + fw * 0.08, t)
+        if f <= fc:
+            if f % 2 == 0 or f in (fa, fb, fc):
+                PO.hand_to(per, out, hp, frame=f); PO.curl(per, out, 0.75, frame=f)
+        bpy.context.view_layer.update()
+        hw = a.matrix_world @ PO.pb(per, 'hand_' + out).head
+        if f <= fa:                                                   # belt still parked by the door
+            band_to(s1, anchor, anchor - upv * 0.25 + so * 0.03, f); band_to(s2, anchor - upv * 0.25 + so * 0.03, lap0, f)
+            band_to(s3, lap0, lap0 + upv * 0.001, f)
+        elif f <= fc:                                                 # follows the hand, wraps the chest
+            mid = HA._skin(per, (anchor + hw) / 2, fw, gap=0.02) if (anchor + hw).length else chest
+            band_to(s1, anchor, mid, f); band_to(s2, mid, hw, f); band_to(s3, lap0, hw, f)
+        else:                                                         # buckled
+            band_to(s1, anchor, chest, f); band_to(s2, chest, buckle, f); band_to(s3, lap0, buckle, f)
+    MO.look_at(per, fa - 4, buckle, dur=8, hold=fc - fa)
+    PO.key(per, ['clavicle_' + out, 'upperarm_' + out, 'lowerarm_' + out, 'hand_' + out], fc + 2)
+    MO.rest(per, fc + 16, ['clavicle_' + out, 'upperarm_' + out, 'lowerarm_' + out])
+
+
+MOVES_RIDING = ['ride_bike', 'bike_follow', 'push_swing', 'push_stroller', 'drive', 'walk_bike', 'teach_bike',
+                'kid_in_cart', 'rock_stroller', 'slide_down', 'sled_pull', 'wave_from_car', 'buckle_seatbelt']
+
+
+# ------------------------------------------------------------------------------------------------ trike + scooter
+def trike3(name='trike', loc=(0, 0, 0), rot=0, coll=None, paint='#c4322a', s=1.0):
+    """toddler tricycle, front = local +X: big front wheel with the pedals on its hub (crank = the front wheel, so
+    ride_bike(..., gear=1) pedals it), low saddle, two small rear wheels on one axle. Same pivot / marker names as
+    bike3 so ride_bike works unchanged. Matte."""
+    R = G.root(name, loc, rot, coll); R['base'] = name          # markers keep this name if the room renames R
+    rf, rr = 0.2 * s, 0.13 * s
+    TIRE, PAINT, DARK, LIGHT = S('#1d1c1b', 0.85), MT.matte(paint, 0.78, 0.03), S('#2b2a29', 0.8), MT.matte('#efe4cf', 0.8, 0.02)
+    XR, XF = -0.32 * s, 0.24 * s
+    WR = _pivot(R, name + '_wheel_r', (XR, 0, rr)); WR['r'] = rr
+    for sy in (-0.2 * s, 0.2 * s):
+        G.torus(WR, 'tire', rr - 0.02 * s, 0.022 * s, TIRE, (0, sy, 0), rot=(math.radians(90), 0, 0), seg=28)
+        G.cyl(WR, 'hub', rr * 0.55, 0.03 * s, LIGHT, (0, sy, 0), rot=(math.radians(90), 0, 0), seg=16)
+    G.rod(R, Vector((XR, -0.2 * s, rr)), Vector((XR, 0.2 * s, rr)), 0.012 * s, DARK, 'axle')
+    HT = Vector((0.16 * s, 0, 0.52 * s)); SEAT = Vector((-0.12 * s, 0, 0.36 * s))
+    G.rod(R, Vector((XR, 0, rr + 0.02 * s)), HT, 0.024 * s, PAINT, 'frame')
+    G.rod(R, SEAT - Vector((0, 0, 0.06 * s)), SEAT.lerp(HT, 0.0) - Vector((0.02, 0, 0.14)) * s, 0.02 * s, PAINT, 'seatpost')
+    G.box(R, 'saddle', (0.16 * s, 0.13 * s, 0.05 * s), S('#2b2522', 0.8), SEAT, bevel=0.02 * s)
+    _pivot(R, name + '_saddle', SEAT + Vector((-0.01, 0, 0.03)) * s)
+    ST = _pivot(R, name + '_steer', (XF, 0, rf))
+    G.rod(ST, Vector((0, 0, 0)), HT - Vector((XF, 0, rf)) + Vector((0, 0, 0.14 * s)), 0.02 * s, PAINT, 'fork')
+    WF = _pivot(ST, name + '_wheel_f', (0, 0, 0)); WF['r'] = rf
+    G.torus(WF, 'tire', rf - 0.02 * s, 0.026 * s, TIRE, (0, 0, 0), rot=(math.radians(90), 0, 0), seg=36)
+    G.cyl(WF, 'hub', rf * 0.6, 0.04 * s, LIGHT, (0, 0, 0), rot=(math.radians(90), 0, 0), seg=20)
+    top = HT - Vector((XF, 0, rf)) + Vector((-0.06, 0, 0.16)) * s
+    G.rod(ST, top + Vector((0, -0.17, 0)) * s, top + Vector((0, 0.17, 0)) * s, 0.012 * s, DARK, 'bar')
+    for sd, side in ((-1, 'r'), (1, 'l')):
+        g = top + Vector((-0.08, sd * 0.17, 0)) * s
+        G.rod(ST, top + Vector((0, sd * 0.17, 0)) * s, g, 0.02 * s, S('#e9c46a', 0.8), 'grip')
+        _pivot(ST, name + '_grip_' + side, (top + Vector((0, sd * 0.17, 0)) * s).lerp(g, 0.5))   # middle of the grip
+    CR = _pivot(ST, name + '_crank', (0, 0, 0))                         # the front hub
+    L = 0.08 * s
+    for side, sd, ang in (('r', -1, 0.0), ('l', 1, math.pi)):
+        end = Vector((L * math.cos(ang), sd * 0.07 * s, L * math.sin(ang)))
+        G.rod(CR, Vector((0, sd * 0.05 * s, 0)), end, 0.009 * s, DARK, 'crank_arm')
+        PD = _pivot(CR, name + '_pedal_' + side, end + Vector((0, sd * 0.03 * s, 0)))
+        G.box(PD, 'pedal', (0.07 * s, 0.05 * s, 0.02 * s), S('#e9c46a', 0.8), (0, 0, 0))
+    R['bike_r'] = rf; R['bike_s'] = s * 0.6
+    return R
+
+
+def scooter3(name='scooter', loc=(0, 0, 0), rot=0, coll=None, paint='#2f9a8a', s=1.0):
+    """kick scooter, front = local +X: low deck (marker `<name>_deck` = standing spot, `<name>_deck_back`), steering
+    stem with a T bar (grips), two small wheels. Uses bike_follow's pivots (crank/pedals are hidden stubs). Matte."""
+    R = G.root(name, loc, rot, coll); R['base'] = name; r = 0.07 * s
+    TIRE, PAINT, DARK = S('#1d1c1b', 0.85), MT.matte(paint, 0.78, 0.03), S('#2b2a29', 0.8)
+    WR = _pivot(R, name + '_wheel_r', (-0.36 * s, 0, r)); WR['r'] = r
+    G.cyl(WR, 'wheel', r, 0.035 * s, TIRE, (0, 0, 0), rot=(math.radians(90), 0, 0), seg=20)
+    G.box(R, 'deck', (0.6 * s, 0.13 * s, 0.03 * s), PAINT, (0, 0, 0.09 * s), bevel=0.01)
+    G.box(R, 'grip_tape', (0.5 * s, 0.11 * s, 0.004), S('#2a2a2a', 0.9), (0.0, 0, 0.107 * s))
+    _pivot(R, name + '_deck', (0.08 * s, 0, 0.11 * s)); _pivot(R, name + '_deck_back', (-0.18 * s, 0, 0.11 * s))
+    _pivot(R, name + '_saddle', (0.0, 0, 0.11 * s))
+    ST = _pivot(R, name + '_steer', (0.34 * s, 0, r), (0, math.radians(-12), 0))
+    WF = _pivot(ST, name + '_wheel_f', (0, 0, 0)); WF['r'] = r
+    G.cyl(WF, 'wheel', r, 0.035 * s, TIRE, (0, 0, 0), rot=(math.radians(90), 0, 0), seg=20)
+    H = 0.82 * s
+    G.rod(ST, Vector((0, 0, 0)), Vector((0, 0, H)), 0.02 * s, PAINT, 'stem')
+    G.rod(ST, Vector((0, -0.22 * s, H)), Vector((0, 0.22 * s, H)), 0.014 * s, DARK, 'bar')
+    for sd, side in ((-1, 'r'), (1, 'l')):
+        G.rod(ST, Vector((0, sd * 0.15 * s, H)), Vector((0, sd * 0.23 * s, H)), 0.022 * s, S('#e9c46a', 0.8), 'grip')
+        _pivot(ST, name + '_grip_' + side, (0, sd * 0.19 * s, H))
+    CR = _pivot(R, name + '_crank', (0, 0, 0.09 * s))
+    for side in ('l', 'r'):
+        _pivot(CR, name + '_pedal_' + side, (0, 0, 0))
+    R['bike_r'] = r; R['bike_s'] = s
+    return R
+
+
+def ride_scooter(per, f0, f1, scooter, path, kick=20, ramp=24, z=0.0, foot='l'):
+    """kick scooter: the `foot` foot stands on the deck, the other one pushes off the ground every `kick` frames (the
+    pushing foot holds its ground spot while the scooter rolls on, lifts, comes back to the deck); hands on the bar,
+    a little forward lean, knees soft"""
+    sc = bpy.context.scene
+    bike_follow(scooter, f0, f1, path, ramp=ramp, lean=0.4, gear=1e9, max_steer=15, z=z)
+    for nm in ('crank', 'pedal_l', 'pedal_r'):
+        o = _ob(scooter, nm)
+        if o.animation_data:
+            o.animation_data_clear()
+    deck, back = _ob(scooter, 'deck'), _ob(scooter, 'deck_back')
+    GL, GR = _ob(scooter, 'grip_l'), _ob(scooter, 'grip_r')
+    a = per.arm; B = a.data.bones; scl = a.matrix_world.to_scale().z
+    ank = B['foot_l'].head_local.z * scl; hipz = B['thigh_l'].head_local.z * scl
+    kf = 'r' if foot == 'l' else 'l'
+    PO.key(per, MO.SPINE + MO.LEG_BONES + MO.ARM_BONES, f0 - 1)
+    prev = None; plant = None
+    for f in range(f0 - 1, f1 + 2):
+        sc.frame_set(f); bpy.context.view_layer.update()
+        BM = scooter.matrix_world; fwd = (BM.to_3x3() @ Vector((1, 0, 0))).normalized(); lft = Vector((-fwd.y, fwd.x, 0))
+        dk = _wp(deck); sx = 1 if foot == 'l' else -1
+        Rr = BM.to_3x3().normalized() @ Matrix.Rotation(math.radians(90), 3, 'Z')
+        loc = dk - fwd * 0.04 + lft * sx * -0.02 + Vector((0, 0, -0.03))     # standing over the deck, knee soft
+        a.location = loc; r = Rr.to_euler('XYZ', prev) if prev else Rr.to_euler('XYZ'); a.rotation_euler = r; prev = r.copy()
+        a.keyframe_insert('location', frame=f); a.keyframe_insert('rotation_euler', frame=f)
+        PO.setr(per, 'spine_01', x=8, frame=f); PO.setr(per, 'neck_01', x=-4, frame=f)
+        PO.upd()
+        PO.foot_to(per, foot, dk + lft * sx * 0.03 + Vector((0, 0, ank)), pole_world=a.matrix_world @ PO.pb(per, 'thigh_' + foot).head + fwd * 0.8, frame=f)
+        u = ((f - f0) % kick) / kick; moving = f0 + 6 < f < f1 - ramp
+        g_spot = None
+        if moving and u < 0.4:                                         # push: foot holds its ground spot
+            if plant is None:
+                plant = dk - fwd * 0.05 - lft * sx * 0.14
+                plant.z = z + ank
+            g_spot = plant
+        else:
+            plant = None
+        rest_spot = _wp(back) - lft * sx * 0.03 + Vector((0, 0, ank + 0.02))
+        if g_spot is not None:
+            tgt = g_spot
+        elif moving and u < 0.75:                                      # swing back to the deck, lifted
+            k = (u - 0.4) / 0.35; tgt = (dk - fwd * 0.45 - lft * sx * 0.14 + Vector((0, 0, ank))).lerp(rest_spot, k) + Vector((0, 0, 0.08 * math.sin(math.pi * k)))
+        else:
+            tgt = rest_spot
+        PO.foot_to(per, kf, tgt, pole_world=a.matrix_world @ PO.pb(per, 'thigh_' + kf).head + fwd * 0.8, frame=f)
+        for s, Gp in (('l', GL), ('r', GR)):
+            sh = a.matrix_world @ PO.pb(per, 'upperarm_' + s).head
+            PO.hand_to(per, s, _wp(Gp), pole_world=sh + (lft if s == 'l' else -lft) * 0.3 - Vector((0, 0, 0.3)), frame=f)
+            PO.curl(per, s, 0.8, frame=f)
+    expr(per, f0, 'grin')
+
+
+MOVES_RIDING += ['ride_scooter']

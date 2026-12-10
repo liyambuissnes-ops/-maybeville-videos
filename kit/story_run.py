@@ -25,7 +25,7 @@ OUT = os.path.abspath(a[1]) if len(a) > 1 else os.path.join(SDIR, 'frames')
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 import render_util as RU, people as PP, pose as PO, mats as MT, geo as G, motions as MO, props as P, props2 as P2, props3 as P3
-import handling as HA, screens as SC, riding as RI
+import handling as HA, screens as SC, riding as RI, items as IT
 import light_presets as LP, registry as REG, rk
 from palette import CLOTH, HAIR, SKIN, SHOE
 
@@ -39,7 +39,7 @@ F0 = int(a[2]) if len(a) > 2 else 1
 F1 = int(a[3]) if len(a) > 3 else NF
 LP.render_setup(samples=int(os.environ.get('SAMPLES', S.get('samples', 16))))
 sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, NF
-MODS = dict(P=P, P2=P2, P3=P3, props=P, props2=P2, props3=P3, rk=rk, G=G, SC=SC, screens=SC, RI=RI, riding=RI)
+MODS = dict(P=P, P2=P2, P3=P3, props=P, props2=P2, props3=P3, rk=rk, G=G, SC=SC, screens=SC, RI=RI, riding=RI, IT=IT, items=IT)
 
 
 def V(x):

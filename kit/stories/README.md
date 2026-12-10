@@ -90,6 +90,19 @@ count over the WHOLE video; shot text is ignored) + `sound.wav` in the same fold
   - `dict(f=-6, who='dad', do='sit_chair', seat_world='#driver+0,0,-0.06', dur=2)` then `dict(f=1, who='dad', do='drive', until=96, steer=[(20, 0), (44, 35), (70, 0)], mirror=[74])` (rooms car_front / car_back; film through the windshield)
   - the camera does NOT follow a moving person with `aim='^kid'` (it stays where it was): use `start`/`end` + `aim`/`aim_end` along the path
   - walking moves (push_stroller, walk): scan with `$env:JT=0.13` (a real swinging foot reads as a 0.09-0.11 "pop" at 0.025)
+- Acting + items (acting.py / items.py, step 4). Every move has a test story `kit/stories/test_<name>` to copy from:
+  - `dict(f=1, who='mom', do='wait_by_window', until=70, window='#window_1+0,0.25,1.5')`, `do='check_watch'`, `do='sigh'`
+  - `dict(f=4, who='gpa', do='fall_asleep_sitting', until=110)` (sit beat first); `do='silent_cry', until=`; `do='hold_back_tears', until=`
+  - `dict(f=1, who=['dad','gma'], do='laugh_together', until=90)`; `do='nervous_fidget', until=`; `do='wave_goodbye'`
+  - `dict(f=1, who='dad', do='look_back', until=110, path=[...], at='^kid')`; `do='walk_to', target=(x, y), face=(x, y)`
+  - `dict(f=4, who=['gma','girl'], do='goodbye_at_door', door='#door_1', out='#door_1.out', bag='@case')`
+  - `dict(f=1, who='mom', do='hold_warm', until=66, mug='@mug')` then `do='blow_on_drink', mug='@mug'`
+  - `dict(f=20, who=['dad','girl'], do='give_gift', gift='@gift')`; `do='unwrap_gift', gift='@gift'`; `do='hand_over', obj='@x'`
+  - `do='read_letter', until=, letter='@letter'` (`IT.letter3`); `do='look_at_photo', until=, photo='@photo'` (`SC.polaroid`)
+  - `do='tablet_tap', until=, tablet='@tablet'` (+ `screens=[dict(on='tablet', ...)]`); `do='point_remote', remote='@remote', at=(x,y,z)`
+  - `do='write_note', until=, pen='@pen', paper='@note'`; `do='kid_draw', crayon='@crayon', paper='@drawing'`
+  - `do='sweep', until=, broom='@broom'`; `do='water_plant', can='@can', plant=(x,y,z)`; `do='flip_pancake', pan='@pan'`; `do='fold_laundry', towel='@towel'`
+  - `dict(f=1, who=['mom','boy'], do='zip_jacket')`, `do='fix_collar'`, `do='bandage_knee'` (kid seated)
 - Checks before a contact shot counts as done: `sh tools/scan_all.sh <story> ...` (0 pops, hand misses, body overlap; text only)
 
 ### Hooks (only when the kit has no move for it)
