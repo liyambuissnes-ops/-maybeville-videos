@@ -142,6 +142,18 @@ def sleep_on_couch(per, f0, f1, couch_top, yaw=0.0, blanket='#9fc4a8'):
     import handling as HA
     MO.lie_asleep(per, f0, f1, couch_top, yaw=yaw, breath=0.6)
     bpy.context.scene.frame_set(f0); bpy.context.view_layer.update()
+    pel = per.arm.matrix_world @ PO.pb(per, 'pelvis').head              # couch_top = where the body's middle lies
+    mid = (pel + (per.arm.matrix_world @ PO.pb(per, 'Head').head)) / 2
+    d = Vector(couch_top) - mid
+    ad = per.arm.animation_data
+    if ad and ad.action:
+        for fc in HA._fcurves(per.arm):                                # Blender 5 layered actions
+            if fc.data_path == 'location' and fc.array_index in (0, 1):
+                for kp in fc.keyframe_points:
+                    kp.co[1] += d[fc.array_index]; kp.handle_left[1] += d[fc.array_index]; kp.handle_right[1] += d[fc.array_index]
+    else:
+        per.arm.location.x += d.x; per.arm.location.y += d.y
+    bpy.context.scene.frame_set(f0); bpy.context.view_layer.update()
     ft = (HA._bw(per, 'foot_l') + HA._bw(per, 'foot_r')) / 2; ch = HA._bw(per, 'spine_02')
     d = ch - ft; d.z = 0; L = d.length + 0.1; d.normalize(); c = (ft + ch) / 2
     G.box(None, per.name + '_throw', (0.5, L, 0.05), MT.weave(blanket, 160.0, bump=0.15),

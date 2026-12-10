@@ -44,7 +44,7 @@ def _sock_for(per, side, obj, O, style):
 
 
 def _put_sock(per, side, f, Sm, pole=None):
-    HA = _H()
+    HA = _H(); HA._reg(per)                                            # release() looks people up by name
     R = Sm.to_3x3().normalized(); sx = 1 if side == 'l' else -1
     HA._put(per, side, f, sock=Sm.translation, F=R.col[0] * sx, P=R.col[2], pole=pole if pole is not None else HA._pole(per, side))
 
@@ -78,6 +78,15 @@ def upright_at(obj, p, yaw=None):
 def put(per, side, obj, f, spot, yaw=None, back=14):
     """set the held obj down upright with its root on `spot` at f, let go, arm goes back to its earlier pose"""
     HA = _H(); h = HA._HELD.get(obj.name)
+    bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
+    sh = per.arm.matrix_world @ PO.pb(per, 'upperarm_' + side).head
+    far = (Vector(spot) - sh).length
+    lean = max(0.0, min(34.0, (far - 0.45) * 90.0))                    # low / far spot: bend at the waist to reach it
+    if lean > 1.0:
+        PO.key(per, ['spine_01', 'spine_02'], f - 12)
+        PO.setr(per, 'spine_01', x=lean, frame=f); PO.setr(per, 'spine_02', x=lean * 0.35, frame=f)
+        PO.setr(per, 'spine_01', x=lean, frame=f + 2); PO.setr(per, 'spine_02', x=lean * 0.35, frame=f + 2)
+        PO.setr(per, 'spine_01', x=0, frame=f + back + 4); PO.setr(per, 'spine_02', x=0, frame=f + back + 4)
     carry(per, side, obj, f, upright_at(obj, spot, yaw))
     HA.release(obj, f + 1)
     if h:
@@ -276,14 +285,16 @@ def slide_plate(per, f0, plate, to, side='r', dur=24):
     d = (p1 - p0); d.z = 0; d.normalize()
     PO.key(per, _arm(side), f0)
     fa = f0 + 10
+    fr_ = fa + int(dur * 0.5)                                          # pushes for the first half, then lets it glide
     for f in range(fa, fa + dur + 1, 2):
         u = ss(fa, fa + dur, f)
         plate.location = p0.lerp(p1, u); plate.keyframe_insert('location', frame=f)
-        sc.frame_set(f); bpy.context.view_layer.update()
-        rim = plate.matrix_world.translation - d * 0.12 + Vector((0, 0, 0.03))
-        PO.hand_to(per, side, rim, frame=f); PO.curl(per, side, 0.2, frame=f)
+        if f <= fr_:
+            sc.frame_set(f); bpy.context.view_layer.update()
+            rim = plate.matrix_world.translation - d * 0.12 + Vector((0, 0, 0.03))
+            PO.hand_to(per, side, rim, frame=f); PO.curl(per, side, 0.2, frame=f)
     plate.location = p0; plate.keyframe_insert('location', frame=fa - 1)
-    MO.rest(per, fa + dur + 16, ['clavicle_' + side, 'upperarm_' + side, 'lowerarm_' + side])
+    MO.rest(per, fr_ + 16, ['clavicle_' + side, 'upperarm_' + side, 'lowerarm_' + side])
     look_at(per, f0, p1, dur=8)
 
 
@@ -609,14 +620,14 @@ def bandage_knee(adult, kid, f0, side='r', dur=36):
     top = _H()._skin(kid, knee_b, (up + kfw * 0.6).normalized(), gap=0.004)
     pl = G.box(None, kid.name + '_plaster', (0.05, 0.022, 0.004), MT.matte('#e8c9a6', 0.85, 0.02), tuple(top))
     pl.parent = kid.arm; pl.parent_type = 'BONE'; pl.parent_bone = 'calf_' + side
-    bpy.context.view_layer.update(); pl.matrix_world = Matrix.Translation(top)      # sticks to the shin from here on
+    bpy.context.view_layer.update(); Wp = pl.matrix_world.copy(); Wp.translation = top; pl.matrix_world = Wp   # keep its size (G.box sizes by scale)
     pl.hide_render = True; pl.keyframe_insert('hide_render', frame=fa + 6); pl.hide_render = False; pl.keyframe_insert('hide_render', frame=fa + 7)
     pl.hide_render = True; pl.keyframe_insert('hide_render', frame=1)
     PO.key(adult, MO.ARM_BONES, f0)
     for f in range(fa, fa + dur + 1, 2):
         u = (f - fa) / dur
-        PO.hand_to(adult, 'r', top + up * 0.04 + kfw * 0.01 * math.sin(u * 12), frame=f); PO.curl(adult, 'r', 0.1, frame=f)
-        PO.hand_to(adult, 'l', knee_b - kfw * 0.06 - up * 0.02, frame=f); PO.curl(adult, 'l', 0.6, frame=f)
+        PO.hand_to(adult, 'r', top + up * 0.075 + kfw * 0.01 * math.sin(u * 12), frame=f); PO.curl(adult, 'r', 0.1, frame=f)
+        PO.hand_to(adult, 'l', _H()._skin(kid, knee_b - up * 0.03, -kfw, gap=0.04), frame=f); PO.curl(adult, 'l', 0.6, frame=f)
     MO.rest(adult, fa + dur + 16, ['clavicle_l', 'upperarm_l', 'lowerarm_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r'])
     look_at(adult, fa - 6, top, dur=6, hold=dur); look_at(kid, fa - 4, top, dur=8, hold=dur)
     expr(kid, f0, 'teary'); expr(kid, fa + dur, 'brave_smile'); expr(adult, fa, 'soft')
@@ -784,3 +795,48 @@ def fold_laundry(per, f0, towel, dur=24):
 
 MOVES_ITEMS += ['zip_jacket', 'fix_collar', 'bandage_knee', 'unwrap_gift', 'hand_backpack_to_kid', 'unlock_door',
                 'wash_dish', 'flip_pancake', 'fold_laundry']
+
+
+def beanie3(name='beanie', loc=(0, 0, 0), rot=0, coll=None, col='#c4322a', cuff='#efe4cf', r=0.1):
+    """a knitted beanie (open side down, root at the rim centre); r = head radius it fits (kid ~0.1, adult ~0.11)"""
+    R = _r(name, loc, rot, coll); m = MT.knit(col) if hasattr(MT, 'knit') else MT.matte(col, 0.9, 0.05)
+    G.ball(R, 'crown', r * 1.05, m, (0, 0, 0.0), scale=(1, 1, 0.9), seg=16, rings=8)
+    G.cyl(R, 'cuff', r * 1.08, r * 0.45, MT.matte(cuff, 0.9, 0.04), (0, 0, r * 0.15), seg=20)
+    G.ball(R, 'pom', r * 0.28, MT.matte(cuff, 0.95, 0.05), (0, 0, r * 0.98), seg=10, rings=6)
+    return R
+
+
+def put_hat_on(adult, kid, f0, hat, dur=24):
+    """the adult holds the beanie over the kid's head with both hands, lowers it on and gives it a little tug; from
+    then on the hat stays on the kid's head (bone-parented). The kid looks up and smiles."""
+    HA = _H(); sc = bpy.context.scene
+    sc.frame_set(f0); bpy.context.view_layer.update()
+    C, X, Y, Z, hr = HA._H(kid)
+    top = C + Y * hr * 0.55                                            # where the rim sits on the head
+    above = top + Vector((0, 0, 0.22))
+    fa, fb = f0 + 12, f0 + 12 + dur
+    hat.keyframe_insert('location', frame=f0); hat.keyframe_insert('rotation_euler', frame=f0)
+    hat.location = above; hat.rotation_euler = (0, 0, hat.rotation_euler.z); hat.keyframe_insert('location', frame=fa)
+    hat.keyframe_insert('rotation_euler', frame=fa)
+    sc.frame_set(fb); bpy.context.view_layer.update()
+    C2, X2, Y2, Z2, _ = HA._H(kid)
+    hat.location = C2 + Y2 * hr * 0.55; hat.rotation_euler = Y2.to_track_quat('Z', 'Y').to_euler(); hat.keyframe_insert('location', frame=fb)
+    hat.keyframe_insert('rotation_euler', frame=fb)
+    con = hat.constraints.new('CHILD_OF'); con.target = kid.arm; con.subtarget = 'Head'
+    bpy.context.view_layer.update()
+    con.inverse_matrix = (kid.arm.matrix_world @ PO.pb(kid, 'Head').matrix).inverted() @ hat.matrix_world @ hat.matrix_basis.inverted()
+    con.influence = 0.0; con.keyframe_insert('influence', frame=fb)
+    con.influence = 1.0; con.keyframe_insert('influence', frame=fb + 1)
+    PO.key(adult, MO.ARM_BONES, f0)
+    for f in range(fa - 6, fb + 8, 2):
+        sc.frame_set(f); bpy.context.view_layer.update()
+        h = hat.matrix_world.translation; fw, lf, up = _axes(adult)
+        tug = -0.015 if fb <= f <= fb + 4 else 0.0
+        for s, sx in (('l', 1), ('r', -1)):
+            PO.hand_to(adult, s, h + lf * sx * 0.12 + up * (0.03 + tug), frame=f); PO.grip(adult, s, 'pinch', frame=f)
+    MO.rest(adult, fb + 20, ['clavicle_l', 'upperarm_l', 'lowerarm_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r'])
+    look_at(adult, f0, top, dur=8, hold=dur + 8); look_at(kid, f0 + 2, C + Vector((0, 0, 0.5)), dur=8, hold=dur)
+    expr(kid, fb + 2, 'grin'); expr(adult, fa, 'soft')
+
+
+MOVES_ITEMS += ['put_hat_on']

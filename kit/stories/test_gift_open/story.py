@@ -5,6 +5,7 @@ STORY = dict(
     cast=[dict(id='girl', kind='kid', hair='pigtails', outfit='dress', skin='light', hair_col='auburn',
                colors=dict(top='#e9c46a', bottom='#e9c46a'), at='#pair_b', yaw=0)],
     beats=[dict(f=-8, who='girl', do='kneel', dur=4), dict(f=10, who='girl', do='unwrap_gift', gift='@gift')],
+    camera=dict(start=(0.45, -2.85, 1.05), aim=(0.82, -1.75, 0.4), lens=30),   # low, in front of her
 )
 
 
