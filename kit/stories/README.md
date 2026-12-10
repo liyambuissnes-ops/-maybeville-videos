@@ -74,6 +74,16 @@ count over the WHOLE video; shot text is ignored) + `sound.wav` in the same fold
   - `dict(f=30, who=['boy','dad'], do='show_phone', phone='@phone')`, `dict(f=60, who='mom', do='phone_drop_to_lap', phone='@phone')`
   - `dict(f=1, who='dad', do='phone_call', phone='@phone', talk_frames=60)`; `dict(f=-10, who='mom', do='hold_phone', phone='@phone')` = just in the hand
   - a later phone move on the same arm takes over (the earlier one is cut); sit/stand beats must come BEFORE the phone beat
+- Kids + care (handling.py; adult first in `who`). Tests: `kit/stories/test_<move>`, all joined in `test_care`:
+  - `dict(f=4, who=['mom','girl'], do='pick_up_crying_kid', dur=42, side='l', hold=36)` (kid in front, facing the adult)
+  - `dict(f=1, who=['dad','kid'], do='sit_on_lap', until=26)` (dad already seated) then `do='tickle', until=80`
+  - `dict(f=4, who=['dad','kid'], do='lift_overhead', dur=26, hold=36)` (kid ~0.36 m in front, facing away)
+  - `dict(f=1, who=['mom','baby'], do='bottle_feed', until=48, bottle='@bottle')` + `props=[dict(fn='P3.baby_bottle', name='bottle', at=...)]`
+  - `do='burp_on_shoulder', until=48`; `do='wipe_tears', strokes=2, hold=6`; `do='hold_face', hold=30`
+  - `dict(f=1, who=['mom','girl'], do='brush_hair', until=84, brush='@brush')`: mom ~0.4 m right behind the seated girl (see `test_brush_hair` extra())
+  - `dict(f=2, who=['dad','kid'], do='tie_shoes', until=108)`: dad ~0.58 m in front, facing the kid (see `test_tie_shoes` extra())
+  - `do='read_bedtime_story', until=72, book='@book', bed_top=...` (see `test_bedtime`)
+- Checks before a contact shot counts as done: `sh tools/scan_all.sh <story> ...` (0 pops, hand misses, body overlap; text only)
 
 ### Hooks (only when the kit has no move for it)
 ```python

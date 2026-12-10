@@ -20,3 +20,14 @@
 6. Anchors fix: the step-0 view check was too strict (living room lost pair_a/b); ANCHORS.md rebuilt. Still no pair spot (cluttered or narrow view, use seats): classroom, cafeteria, cars, basement, teen_bedroom, empty_bedroom, kid_night.
 7. KNOWN: in the insert shot the thumb shows as two blocky pieces over the screen (kit hand style). Night living room faces are dark (room light, not this pack).
 8. Next: step 2 = kid + baby care (D) + wipe_tears, hold_face, brush_hair, tie_shoes.
+
+## Step 2 (D + care moves) — Dec 9, 2026 (finished by a new account; the old one left it uncommitted)
+1. `handling.py` step 2: pick_up_crying_kid, carry_on_hip, sit_on_lap, tickle, lift_overhead, bottle_feed, burp_on_shoulder, wipe_tears, hold_face, brush_hair, tie_shoes, read_bedtime_story (+ kid_on_shoulders / spin_kid wrap motions.py). Props: `props3.baby_bottle`, `props3.hairbrush`. Tests: `kit/stories/test_<move>`, joined: `join_shots.ps1 -Video test_care`.
+2. New helper `_skin(per, pt, out, gap)`: hand on the real posed skin (ray onto the mesh), not a guessed bone offset. `place()` no longer runs away when out of reach (keeps the best try, prints PLACEMISS).
+3. Fixes this step: pickup (mom squats + lifts with legs, kid raises arms, free hand on the kid's front leg: was 0.33 m hand miss); brush_hair (mom leans in, stands right behind: was 0.9 m runaway); tie_shoes (kid's foot up on dad's knee, dad looks down: was 0.55 m miss + head-in-kid); airplane (held at the belly, higher + further out, knees bend only once up).
+4. `tools/scan_all.sh <stories>` -> `kit/stories/scan_summary.txt`: pops + hand misses + body overlap per story, text only.
+5. Scan result (all 9): 0 pops each. Hand misses <= 0.08 m except airplane.
+6. KNOWN airplane: hands 0.15 m off the belly at the top, kid's calves graze dad's chest ~9 cm for a few frames going up (f34-37) and down (f91-94). Needs a redesign: dad takes a half step back as he lifts (kid starts too close for short arms).
+7. KNOWN small: lap_tickle dad forearm 7.5 cm into the kid (f33); bottle_feed f1 cradle arm 9 cm miss / 5 cm overlap; wipe_face 0.11 m miss f72 (2-4 frames, the let-go); burp 4 cm.
+8. KNOWN kit bugs (not this pack): `outfit='puffer'` on `kind='kid'` renders long yellow spikes from the arms (skin weights; test_tie_shoes switched to hoodie). `motions.clip_check` gives false ~0.30 m "inside" hits (limbs 0.3 m apart); scan_all counts >= 0.15 m as misfires. Both belong to the bug-guard job.
+9. Next: step 3 = bike + car + stroller + swing (C).

@@ -180,3 +180,28 @@ def umbrella(name='umbrella', loc=(0, 0, 0), rot=0, coll=None, col='#f2c94c', r=
             v.co.z = 0
     G.cyl(R, 'tip', 0.006, 0.05, dk, (0, 0, 0.62 + r * 0.42), seg=8)
     return R
+
+
+def baby_bottle(name='bottle', loc=(0, 0, 0), rot=0, coll=None, milk='#f4efe2', cap='#7fb3d5', h=0.15, r=0.03):
+    """Dec 9: baby bottle standing up, root at the base; teat (nipple) on top (+Z). Matte plastic, milk inside."""
+    R = _r(name, loc, rot, coll)
+    G.cyl(R, 'body', r, h * 0.7, MT.matte('#eef2f4', 0.45, 0.02), (0, 0, 0), seg=24)
+    G.cyl(R, 'milk', r * 0.92, h * 0.5, S(milk, 0.8), (0, 0, 0.004), seg=24)
+    G.cyl(R, 'collar', r * 1.08, h * 0.12, S(cap, 0.5), (0, 0, h * 0.7), seg=24)
+    G.cyl(R, 'teat', r * 0.5, h * 0.14, S('#e9c99a', 0.6), (0, 0, h * 0.82), r2=r * 0.25, seg=16)
+    for k in range(4):
+        G.box(R, 'tick', (r * 0.5, 0.002, 0.003), S('#8a9aa6', 0.8), (r * 0.2, -r, h * 0.15 + k * h * 0.12))
+    return R
+
+
+def hairbrush(name='brush', loc=(0, 0, 0), rot=0, coll=None, col='#c4532f'):
+    """Dec 9: paddle hairbrush lying along +Z (handle at the root, head at the top), bristles on the -Y face"""
+    R = _r(name, loc, rot, coll); m = S(col, 0.55)
+    G.box(R, 'handle', (0.026, 0.016, 0.12), m, (0, 0, 0.06), bevel=0.006)
+    G.box(R, 'head', (0.07, 0.018, 0.095), m, (0, 0, 0.165), bevel=0.012)
+    G.box(R, 'pad', (0.058, 0.006, 0.08), S('#2b2522', 0.8), (0, -0.011, 0.165), bevel=0.004)
+    for i in range(5):
+        for j in range(6):
+            G.cyl(R, 'bristle', 0.0022, 0.012, S('#f2ead8', 0.6), (-0.022 + i * 0.011, -0.014, 0.135 + j * 0.012),
+                  rot=(math.radians(90), 0, 0), seg=6)
+    return R
