@@ -589,7 +589,7 @@ def teach_bike(adult, kid, f0, f1, bike, path, let_go=None, ramp=30, side='l', c
         MO.clap(adult, stop + 2, claps=3)
         expr(adult, stop, 'grin'); expr(kid, let_go + 20, 'grin')
     look = lambda f: kid.arm.matrix_world @ PO.pb(kid, 'Head').head
-    bpy.context.scene.frame_set(let_go); MO.look_at(adult, let_go, look(let_go), dur=14)
+    # (no look_at here: walk() keys the neck every frame, a look_at on top snaps when the walk takes over)
 
 
 def kid_in_cart(adult, kid, f0, f1, path, cart, step=2):
@@ -676,7 +676,10 @@ def slide_down(kid, f0, slide, dur=34, cheer=True):
     ch = [o for o in slide.children if o.name.startswith('chute') and not o.name.startswith('chute_side')][0]
     M = ch.matrix_world; ly = ch.dimensions.y / 2 if ch.dimensions.y > ch.dimensions.x else ch.dimensions.x / 2
     e1, e2 = M @ Vector((0, ly / M.to_scale().y, 0)), M @ Vector((0, -ly / M.to_scale().y, 0))
-    top, bot = (e1, e2) if e1.z > e2.z else (e2, e1)
+    tw = slide.matrix_world.translation                                 # the top end is the one at the tower (the root)
+    top, bot = (e1, e2) if (e1 - tw).xy.length < (e2 - tw).xy.length else (e2, e1)
+    if top.z < bot.z:                                                   # the chute box's local Z may point down:
+        top.z, bot.z = bot.z, top.z                                     # heights from the chute's real top / bottom
     nrm = (M.to_3x3() @ Vector((0, 0, 1))).normalized()
     if nrm.z < 0:
         nrm = -nrm
@@ -690,17 +693,26 @@ def slide_down(kid, f0, slide, dur=34, cheer=True):
     prev = None
     v_end = (end - start).length * 2.4 / dur                           # m per frame leaving the chute
     R_ = 14                                                            # run-out frames: glides off and slows down
-    for f in range(1, f0 + dur + R_ + 1):                              # seated at the top from frame 1 (no teleport)
-        t = max(0.0, min(1.0, (f - f0) / dur)); u = t * t * (0.6 + 0.4 * t)          # speeds up
-        p = start.lerp(end, u) + nrm * 0.02
+    def P0(f):
+        t = max(0.0, min(1.0, (f - f0) / dur)); u = t * t * (0.6 + 0.4 * t)
         if f > f0 + dur:
             tau = min(R_, f - f0 - dur)
-            p = end + nrm * 0.02 + hz * v_end * (tau - tau * tau / (2 * R_))
+            return end + nrm * 0.02 + hz * v_end * (tau - tau * tau / (2 * R_))
+        return start.lerp(end, u) + nrm * 0.02
+
+    def P_(f):                                                         # the bottom of the chute curves out (smoothed)
+        if abs(f - (f0 + dur)) > 6:
+            return P0(f)
+        w = [1, 2, 3, 4, 3, 2, 1]
+        return sum((P0(f + k - 3) * w[k] for k in range(7)), Vector()) / sum(w)
+    for f in range(1, f0 + dur + R_ + 1):                              # seated at the top from frame 1 (no teleport)
+        t = max(0.0, min(1.0, (f - f0) / dur)); u = t * t * (0.6 + 0.4 * t)          # speeds up
+        p = P_(f)
         Mk = Matrix.Translation(p - (R.to_3x3() @ Vector((0, 0, hipz)))) @ R
         loc, rot, _ = Mk.decompose()
         a.location = loc; a.rotation_euler = rot.to_euler('XYZ', prev) if prev else rot.to_euler('XYZ'); prev = a.rotation_euler.copy()
         a.keyframe_insert('location', frame=f); a.keyframe_insert('rotation_euler', frame=f)
-    for f, k in ((1, 0.0), (f0, 0.0), (f0 + dur - 6, 0.0), (f0 + dur + 4, 1.0)):
+    for f, k in ((1, 0.0), (f0, 0.0), (f0 + dur - 8, 0.0), (f0 + dur + 10, 1.0)):   # arms up, not too fast
         for s, sx in (('l', 1), ('r', -1)):
             PO.setr(kid, 'thigh_' + s, x=88, z=sx * 6, frame=f); PO.setr(kid, 'calf_' + s, x=6, frame=f)
             PO.setr(kid, 'upperarm_' + s, x=-20 * k + 30 * (1 - k), z=-sx * (70 * k + 10), frame=f)

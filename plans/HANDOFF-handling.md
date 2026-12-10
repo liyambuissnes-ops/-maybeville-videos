@@ -40,3 +40,22 @@
 5. KNOWN car rooms: built small for kit adults: a man's head top ~1.29 m vs roof 1.28 m, the wheel sits at mouth height (he sits 6 cm down in test_drive). Fix in rooms_places `_car` (lower the dash + wheel ~8 cm, raise the roof) before a driving video.
 6. NOT DONE in C yet: teach_bike, fall_off_bike, walk_bike, scooter/trike, buckle_seatbelt / buckle_car_seat, wave_from_car, slide_down, sled_pull, kid in the cart seat, rock the stroller.
 7. Step 2 test render (Dec 10): `kit/stories/test_care/test_care.mp4` + `_sheet.png` (722 frames, 56 min, ~4 s/frame). Bedtime was broken in it (kid lying inside the wall: `bed_1` is the bed-EDGE seat, not the mattress) -> story uses the mattress (-1.27, 0.13, 0.52) and a foot-of-bed camera; read_bedtime_story now sizes the blanket from the kid's body (feet to chest) with side drapes. Burp (night nursery) is dark; airplane still grazes (see Step 2 note 6).
+
+## Step 3 PART 2 + Step 4 (A + E) — overnight Dec 10, 2026
+1. New modules (beats find them through handling.py; props as `RI.` / `IT.`): riding.py (rest of C), acting.py (E), items.py (A). Full list in INDEX.md, beat examples in stories/README.md, one test story per move in `kit/stories/test_<name>`.
+2. KIT FIXES found tonight (affect every story):
+   - `motions.walk`: eased start + eased arrival + the stride eases out after arriving (it snapped in 1 frame; a plain walk now scans 0 pops even at the strict limit).
+   - `handling.grab`: when a second person takes an object, the first hold stays at full strength until the frame before (it used to fade out over the WHOLE scene, so held things slid out of the hand: every hand-over had it).
+   - riding props keep a base name: a room object with the same name (backyard_snow has a `sled`) no longer breaks the markers.
+   - `HOLD_STYLES['pole']` (broom / mop: held high on the handle).
+3. RULES learned (write moves to these):
+   - anything that runs with `walk()` must key arms/spine EVERY frame (walk keys them every frame; keying every 2nd frame alternates = 0.4-0.9 "pops").
+   - drive props FROM the walker's pace (`riding.walk_s`) instead of forcing the walker onto a prop's path.
+   - pair_a/pair_b spots are ~0.9 m apart: hugs, zips, collars, hand-overs need ~0.45-0.6 m (place them in the story's extra()). Props placed ON a pair spot remove that spot.
+   - kit arms are short: kid-size saddles, far table edges and floor-level things need a lean, a closer spot or a different grip.
+4. SCAN NOTE: feet of a normal stride read 0.13-0.165 at 24 fps; scan walking stories with `JT=0.13` and treat foot-only lines up to ~0.17 as normal. Bug-guard job: per-joint limits.
+5. Status per test (scan = pops / hand misses / overlap; frames looked at on the contact sheet):
+   - clean: ride_bike, push_stroller, push_swing (hands 12 cm at the back peak = fingers), drive, walk_bike, teach_bike (hand on the kid's back: a kid saddle is out of reach), kid_in_cart, rock_stroller, slide_down, sled_pull, wave_from_car, buckle_seatbelt (7 cm), trike, scooter, wait_by_window, check_watch, fall_asleep_sitting, silent_cry, hold_back_tears, laugh_together, nervous_fidget, look_back, wave_goodbye, goodbye_at_door (2-3 hug frames in transit), hold_warm, blow_on_drink, write_note, kid_draw, give_gift, read_letter, look_at_photo, tablet_tap, point_remote, zip_jacket, fix_collar, sweep, water_plant, flip_pancake.
+   - KNOWN: fold_laundry hands 0.22 m off the far edge (needs a hand towel within ~0.35 m); unwrap_gift hands 0.29 m off the lid while kneeling; write_note pen 10-14 cm at the paper's far edge; car rooms too small for adults; camera `aim='^person'` does not track.
+   - NOT TESTED yet (written, compile): sleep_on_couch, hand_over (used inside give_gift), carry_plate, set_plate_down, slide_plate, put_keys_down, unlock_door, carry_suitcase (used in goodbye_at_door), shoulder_bag, hand_backpack_to_kid, bandage_knee, wash_dish, tablet_hold, look_at_camera, walk_to (used in goodbye_at_door).
+   - NOT BUILT: fall_off_bike, buckle_car_seat (parent buckles a kid), put_hat_on, a door that closes (room doors are built fixed).

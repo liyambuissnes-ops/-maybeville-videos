@@ -11,4 +11,5 @@ STORY = dict(
            dict(f=1, who='kid', do='tablet_tap', until=96, tablet='@tablet'),
            dict(f=20, who='dad', do='point_remote', remote='@remote', at=(-1.6, 0.6, 0.9))],
     screens=[dict(on='tablet', kind='photos', f=1, images=['kid', ['dad', 'kid']], mode='grid')],
+    camera=dict(start=(-0.15, 0.6, 1.2), aim=(1.24, 0.6, 0.82), lens=26),   # in front of the loveseat, facing them
 )

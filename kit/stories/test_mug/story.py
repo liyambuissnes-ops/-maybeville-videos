@@ -7,5 +7,5 @@ STORY = dict(
     beats=[dict(f=-6, who='mom', do='sit_chair', seat_world='#seat_1', dur=2),
            dict(f=1, who='mom', do='hold_warm', until=66, mug='@mug'),
            dict(f=70, who='mom', do='blow_on_drink', mug='@mug')],
-    camera=dict(start=(0.9, -1.7, 1.25), aim=(-0.05, -0.5, 0.95), lens=34),
+    camera=dict(start=(-1.45, -1.55, 1.3), aim=(-0.1, -0.55, 0.95), lens=32),   # from across the table: her face + the mug
 )

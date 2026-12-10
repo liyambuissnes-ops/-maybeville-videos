@@ -293,11 +293,14 @@ def give_gift(giver, taker, gift, f0, dur=18):
     hand_over(giver, taker, gift, f0, gside='r', tside='r', style='flat', dur=dur)
     for per, f, f_end in ((giver, f0, f0 + dur + 14), (taker, f0 + dur, f0 + dur + 50)):
         PO.key(per, _arm('l'), f)
-        for ff in range(f + 4, f_end, 4):
+        bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
+        h0 = per.arm.matrix_world @ PO.pb(per, 'hand_l').head
+        for ff in range(f + 2, f_end, 2):                              # the second hand eases in over ~12 frames
             bpy.context.scene.frame_set(ff); bpy.context.view_layer.update()
             fw, lf, up = _axes(per)
             side_pt = gift.matrix_world.translation + lf * 0.12 + up * 0.06
-            PO.hand_to(per, 'l', side_pt, frame=ff); PO.palm_to(per, 'l', -lf, frame=ff); PO.curl(per, 'l', 0.3, frame=ff)
+            w = ss(f, f + 12, ff)
+            PO.hand_to(per, 'l', h0.lerp(side_pt, w), frame=ff); PO.palm_to(per, 'l', -lf, frame=ff, amount=w); PO.curl(per, 'l', 0.3 * w, frame=ff)
     MO.rest(giver, f0 + dur + 30, ['clavicle_l', 'upperarm_l', 'lowerarm_l'])
     expr(taker, f0 + dur + 12, 'joy')
 
@@ -453,7 +456,7 @@ def sweep(per, f0, f1, broom, strokes=None, every=22):
         q = Vector((0, 0, 1)).rotation_difference(ax).to_matrix().to_4x4()
         O = Matrix.Translation(foot) @ q @ Matrix.Rotation(math.atan2(fw.y, fw.x) + math.pi / 2, 4, 'Z')
         carry(per, 'r', broom, f, O)
-        PO.hand_to(per, 'l', foot + ax * 0.6, frame=f); PO.curl(per, 'l', 0.8, frame=f)    # left hand lower on the handle (right is at the top)
+        PO.hand_to(per, 'l', foot + ax * 1.0, frame=f); PO.curl(per, 'l', 0.8, frame=f)    # left hand at the top, just above the right
         PO.setr(per, 'spine_02', z=6 * u, frame=f); PO.setr(per, 'spine_01', x=12, frame=f)
     look_at(per, fa, base, dur=8, hold=f1 - fa)
     expr(per, fa, 'neutral')
@@ -732,16 +735,18 @@ def flip_pancake(per, f0, pan, side='l', flips=1):
     expr(per, fa + 12, 'grin')
 
 
-def towel3(name='towel', loc=(0, 0, 0), rot=0, coll=None, col='#9fc4d8', folded=False):
-    """a towel lying on a table: flat (0.5 x 0.7) or folded (pivots `<name>_half` folds over X, `<name>_quarter` over Y)"""
-    R = _r(name, loc, rot, coll); m = MT.weave(col, 160.0, bump=0.1)
-    G.box(R, 'q1', (0.25, 0.35, 0.008), m, (-0.125, -0.175, 0.004))
-    Hh = bpy.data.objects.new(name + '_half', None); bpy.context.scene.collection.objects.link(Hh); Hh.parent = R; Hh.location = (0, 0, 0)
-    G.box(Hh, 'q2', (0.25, 0.35, 0.008), m, (-0.125, 0.175, 0.004))
-    Q = bpy.data.objects.new(name + '_quarter', None); bpy.context.scene.collection.objects.link(Q); Q.parent = R; Q.location = (0, 0, 0)
-    G.box(Q, 'q3', (0.25, 0.35, 0.008), m, (0.125, -0.175, 0.004))
-    Q2 = bpy.data.objects.new(name + '_quarter2', None); bpy.context.scene.collection.objects.link(Q2); Q2.parent = Hh; Q2.location = (0, 0, 0)
-    G.box(Q2, 'q4', (0.25, 0.35, 0.008), m, (0.125, 0.175, 0.004))
+def towel3(name='towel', loc=(0, 0, 0), rot=0, coll=None, col='#9fc4d8', s=1.0):
+    """a towel lying flat on a table, 0.5 x 0.7 m at s=1 (s=0.6 = a hand towel). Pivots fold it: `<name>_half` turns
+    the far half (+Y) over toward the near one, `<name>_quarter` / `_quarter2` fold the right side over the left."""
+    R = _r(name, loc, rot, coll); m = MT.weave(col, 160.0, bump=0.1); w, h = 0.25 * s, 0.35 * s
+    G.box(R, 'q1', (w, h, 0.008), m, (-w / 2, -h / 2, 0.004))
+    Hh = bpy.data.objects.new(name + '_half', None); bpy.context.scene.collection.objects.link(Hh); Hh.parent = R
+    G.box(Hh, 'q2', (w, h, 0.008), m, (-w / 2, h / 2, 0.004))
+    Q = bpy.data.objects.new(name + '_quarter', None); bpy.context.scene.collection.objects.link(Q); Q.parent = R
+    G.box(Q, 'q3', (w, h, 0.008), m, (w / 2, -h / 2, 0.004))
+    Q2 = bpy.data.objects.new(name + '_quarter2', None); bpy.context.scene.collection.objects.link(Q2); Q2.parent = Hh
+    G.box(Q2, 'q4', (w, h, 0.008), m, (w / 2, h / 2, 0.004))
+    R['towel_s'] = s
     return R
 
 
@@ -764,10 +769,11 @@ def fold_laundry(per, f0, towel, dur=24):
     for f in range(fa, fd + 1, 2):
         sc.frame_set(f); bpy.context.view_layer.update()
         if f <= fb:
-            edge = Hh.matrix_world @ Vector((-0.125, 0.33, 0.02)); edge2 = Hh.matrix_world @ Vector((-0.02, 0.33, 0.02))
+            ts = towel.get('towel_s', 1.0)
+            edge = Hh.matrix_world @ Vector((-0.125 * ts, 0.33 * ts, 0.02)); edge2 = Hh.matrix_world @ Vector((-0.02 * ts, 0.33 * ts, 0.02))
             PO.hand_to(per, 'l', edge + Vector((0, 0, 0.03)), frame=f); PO.hand_to(per, 'r', edge2 + Vector((0, 0, 0.03)), frame=f)
         elif f >= fc:
-            e = Q.matrix_world @ Vector((0.23, -0.1, 0.02))
+            e = Q.matrix_world @ Vector((0.23 * towel.get('towel_s', 1.0), -0.1 * towel.get('towel_s', 1.0), 0.02))
             PO.hand_to(per, 'r', e + Vector((0, 0, 0.03)), frame=f)
         for s in ('l', 'r'):
             PO.grip(per, s, 'pinch', frame=f)
