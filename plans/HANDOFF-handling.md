@@ -31,3 +31,11 @@
 7. KNOWN small: lap_tickle dad forearm 7.5 cm into the kid (f33); bottle_feed f1 cradle arm 9 cm miss / 5 cm overlap; wipe_face 0.11 m miss f72 (2-4 frames, the let-go); burp 4 cm.
 8. KNOWN kit bugs (not this pack): `outfit='puffer'` on `kind='kid'` renders long yellow spikes from the arms (skin weights; test_tie_shoes switched to hoodie). `motions.clip_check` gives false ~0.30 m "inside" hits (limbs 0.3 m apart); scan_all counts >= 0.15 m as misfires. Both belong to the bug-guard job.
 9. Next: step 3 = bike + car + stroller + swing (C).
+
+## Step 3 (C: riding, pushing, vehicles) — Dec 9-10, 2026, PART 1
+1. New `kit/library/riding.py` (hooked into handling.py at its end; story props as `RI.<fn>`): `bike3` (matte, ride-able: wheel/steer/crank pivots, level pedals, kid size with swept bars, training_wheels/basket options), `ride_bike` + `bike_follow`, `stroller3` + `push_stroller`, `swing_pivot` + `push_swing`, `drive`. Old props.bike stays (static, has shiny rims + kickstand).
+2. Tests (all 0 pops, looked at frames): `test_ride_bike` (street sidewalk, trucking camera; no hand/foot misses), `test_push_stroller` (JT 0.13; baby in the seat), `test_push_swing` (park; hands <= 0.12 m off her back at the peak = fingers on her, 0 overlap), `test_drive` (car_front through the windshield).
+3. FOUND: the JCHECK pops on every walk are not a walk bug. A real swinging foot at 24 fps is 0.06-0.11 m/frame^2; the 0.025 limit is for hands/heads. Tried smoothing walk's curves: no change, reverted (motions.py untouched). Walking stories: `JT=0.13`. Real fix for the bug-guard job: a per-joint limit (feet higher) in story_run JCHECK.
+4. FOUND: `camera aim='^kid'` does not follow a moving person; use start/end + aim/aim_end.
+5. KNOWN car rooms: built small for kit adults: a man's head top ~1.29 m vs roof 1.28 m, the wheel sits at mouth height (he sits 6 cm down in test_drive). Fix in rooms_places `_car` (lower the dash + wheel ~8 cm, raise the roof) before a driving video.
+6. NOT DONE in C yet: teach_bike, fall_off_bike, walk_bike, scooter/trike, buckle_seatbelt / buckle_car_seat, wave_from_car, slide_down, sled_pull, kid in the cart seat, rock the stroller.

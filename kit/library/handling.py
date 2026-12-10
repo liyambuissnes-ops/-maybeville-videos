@@ -856,3 +856,9 @@ def read_bedtime_story(adult, kid, f0, f1, book, bed_top, kid_yaw=0.0, seat=None
 
 MOVES += ['carry_on_hip', 'kid_on_shoulders', 'spin_kid', 'sit_on_lap', 'lift_overhead', 'burp_on_shoulder', 'bottle_feed',
           'pick_up_crying_kid', 'tickle', 'wipe_tears', 'hold_face', 'brush_hair', 'tie_shoes', 'read_bedtime_story']
+
+
+# step 3 (Dec 9): riding, swings, strollers, driving live in riding.py; story beats find them here
+from riding import *                                       # noqa: E402,F401,F403
+from riding import MOVES_RIDING                            # noqa: E402
+MOVES += MOVES_RIDING

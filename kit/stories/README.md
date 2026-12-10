@@ -83,6 +83,13 @@ count over the WHOLE video; shot text is ignored) + `sound.wav` in the same fold
   - `dict(f=1, who=['mom','girl'], do='brush_hair', until=84, brush='@brush')`: mom ~0.4 m right behind the seated girl (see `test_brush_hair` extra())
   - `dict(f=2, who=['dad','kid'], do='tie_shoes', until=108)`: dad ~0.58 m in front, facing the kid (see `test_tie_shoes` extra())
   - `do='read_bedtime_story', until=72, book='@book', bed_top=...` (see `test_bedtime`)
+- Riding (riding.py, step 3). Props: `dict(fn='RI.bike3', name='bike', at=..., s=0.72)`, `dict(fn='RI.stroller3', name='stroller', at=...)`:
+  - `dict(f=1, who='kid', do='ride_bike', until=120, bike='@bike', path=[(2.2, 1.5), (0.7, 1.85), (-2.2, 1.75)], z=0.12)` (z = ground height, street sidewalk 0.12)
+  - `dict(f=1, who='mom', do='push_stroller', until=116, path=[...], stroller='@stroller', baby='baby')`
+  - `dict(f=1, who=['dad','girl'], do='push_swing', until=120, swing='@swings', seat=0)` (room `park`; places dad itself)
+  - `dict(f=-6, who='dad', do='sit_chair', seat_world='#driver+0,0,-0.06', dur=2)` then `dict(f=1, who='dad', do='drive', until=96, steer=[(20, 0), (44, 35), (70, 0)], mirror=[74])` (rooms car_front / car_back; film through the windshield)
+  - the camera does NOT follow a moving person with `aim='^kid'` (it stays where it was): use `start`/`end` + `aim`/`aim_end` along the path
+  - walking moves (push_stroller, walk): scan with `$env:JT=0.13` (a real swinging foot reads as a 0.09-0.11 "pop" at 0.025)
 - Checks before a contact shot counts as done: `sh tools/scan_all.sh <story> ...` (0 pops, hand misses, body overlap; text only)
 
 ### Hooks (only when the kit has no move for it)
