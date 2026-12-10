@@ -382,6 +382,8 @@ if os.environ.get('JCHECK'):
 if os.environ.get('CLIPCHECK'):                          # CLIPCHECK=1: bodies inside each other? (two-body moves, text only)
     MO.clip_check(list(cast.values()), range(1, NF + 1, int(os.environ.get('CSTEP', '6')))); raise SystemExit
 
+if os.environ.get('PROBE'):
+    print('ANCH', {k: tuple(round(x, 2) for x in a['p']) for k, a in ANCH.items()})
 if os.environ.get('PROBE'):                              # PROBE=mug_mom: is the object in a hand / at a mouth? (text only, cheap)
     ob = objs.get(os.environ['PROBE']) or bpy.data.objects[os.environ['PROBE']]
     for i in range(1, NF + 1, int(os.environ.get('PSTEP', '4'))):

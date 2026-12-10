@@ -81,12 +81,13 @@ def put(per, side, obj, f, spot, yaw=None, back=14):
     bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
     sh = per.arm.matrix_world @ PO.pb(per, 'upperarm_' + side).head
     far = (Vector(spot) - sh).length
-    lean = max(0.0, min(34.0, (far - 0.45) * 90.0))                    # low / far spot: bend at the waist to reach it
+    lean = max(0.0, min(58.0, (far - 0.45) * 90.0))                    # low / far spot: bend at the waist to reach it
     if lean > 1.0:
         PO.key(per, ['spine_01', 'spine_02'], f - 12)
-        PO.setr(per, 'spine_01', x=lean, frame=f); PO.setr(per, 'spine_02', x=lean * 0.35, frame=f)
-        PO.setr(per, 'spine_01', x=lean, frame=f + 2); PO.setr(per, 'spine_02', x=lean * 0.35, frame=f + 2)
+        PO.setr(per, 'spine_01', x=lean, frame=f); PO.setr(per, 'spine_02', x=lean * 0.5, frame=f)
+        PO.setr(per, 'spine_01', x=lean, frame=f + 2); PO.setr(per, 'spine_02', x=lean * 0.5, frame=f + 2)
         PO.setr(per, 'spine_01', x=0, frame=f + back + 4); PO.setr(per, 'spine_02', x=0, frame=f + back + 4)
+        bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
     carry(per, side, obj, f, upright_at(obj, spot, yaw))
     HA.release(obj, f + 1)
     if h:
