@@ -18,6 +18,7 @@ import motions as MO
 from motions import ss, expr, look_at
 
 S = MT.solid
+MO.HOLD_STYLES.setdefault('pole', dict(map=('F', '-P', 'T'), free='Y', along='Z', at=0.72, grip='power', palm=True))  # broom, mop: high on the handle
 
 
 def _H():
@@ -320,8 +321,10 @@ def _read_hold(per, f0, f1, obj, side, style='flat', d=0.3, drop=0.17, other=Tru
 def read_letter(per, f0, f1, letter, side='r'):
     """picks the folded letter up, unfolds it, reads (eyes move along the lines), lowers it"""
     HA = _H()
-    take(per, side, letter, f0, 'flat')
-    fa = f0 + 22
+    held = letter.name in HA._HELD
+    if not held:
+        take(per, side, letter, f0, 'flat')
+    fa = f0 + (8 if held else 22)
     PO.key(per, _arm('l' if side == 'r' else 'r'), fa - 8)
     _read_hold(per, fa, f1 - 10, letter, side)
     flap = bpy.data.objects.get(letter.name + '_flap')
@@ -337,8 +340,10 @@ def read_letter(per, f0, f1, letter, side='r'):
 
 def look_at_photo(per, f0, f1, photo, side='r', mood='teary'):
     """holds a photo (screens.polaroid / framed_photo) close, looks at it, a thumb brushes the edge, the face softens"""
-    take(per, side, photo, f0, 'flat')
-    fa = f0 + 22
+    held = photo.name in _H()._HELD
+    if not held:
+        take(per, side, photo, f0, 'flat')
+    fa = f0 + (8 if held else 22)
     _read_hold(per, fa, f1, photo, side, d=0.27, drop=0.15, other=False)
     for k, f in enumerate(range(fa + 10, f1 - 6, 14)):
         PO.setr(per, 'thumb_01_' + side, x=10 + 18 * (k % 2), frame=f)
@@ -434,7 +439,7 @@ def sweep(per, f0, f1, broom, strokes=None, every=22):
     """both hands on the broom handle (right low, left high), short strokes side to side across the floor in front,
     the body turns a little with each stroke"""
     HA = _H(); sc = bpy.context.scene
-    take(per, 'r', broom, f0, 'handle', dur=14)
+    take(per, 'r', broom, f0, 'pole', dur=14)
     fa = f0 + 18
     sc.frame_set(fa); bpy.context.view_layer.update()
     fw, lf, up = _axes(per)
@@ -448,7 +453,7 @@ def sweep(per, f0, f1, broom, strokes=None, every=22):
         q = Vector((0, 0, 1)).rotation_difference(ax).to_matrix().to_4x4()
         O = Matrix.Translation(foot) @ q @ Matrix.Rotation(math.atan2(fw.y, fw.x) + math.pi / 2, 4, 'Z')
         carry(per, 'r', broom, f, O)
-        PO.hand_to(per, 'l', foot + ax * 0.95, frame=f); PO.curl(per, 'l', 0.8, frame=f)
+        PO.hand_to(per, 'l', foot + ax * 0.6, frame=f); PO.curl(per, 'l', 0.8, frame=f)    # left hand lower on the handle (right is at the top)
         PO.setr(per, 'spine_02', z=6 * u, frame=f); PO.setr(per, 'spine_01', x=12, frame=f)
     look_at(per, fa, base, dur=8, hold=f1 - fa)
     expr(per, fa, 'neutral')
@@ -630,10 +635,11 @@ def unwrap_gift(per, f0, gift, dur=36):
     E.location = E.location + up * 0.12 + lf * 0.25; E.keyframe_insert('location', frame=fb)
     E.rotation_euler.y = 0.0; E.keyframe_insert('rotation_euler', frame=fa)
     E.rotation_euler.y = math.radians(25); E.keyframe_insert('rotation_euler', frame=fb)
-    PO.key(per, MO.ARM_BONES, f0)
+    PO.key(per, MO.ARM_BONES + ['spine_01'], f0)
+    PO.setr(per, 'spine_01', x=22, frame=fa - 4); PO.setr(per, 'spine_01', x=10, frame=fb); PO.setr(per, 'spine_01', x=0, frame=fb + 14)
     for f in range(fa, fb + 1, 3):
         sc.frame_set(f); bpy.context.view_layer.update()
-        c = E.matrix_world.translation + up * 0.1
+        c = E.matrix_world.translation + up * 0.03                     # fingers at the lid's edges
         PO.hand_to(per, 'l', c + lf * 0.08, frame=f); PO.hand_to(per, 'r', c - lf * 0.08, frame=f)
         PO.grip(per, 'l', 'pinch', frame=f); PO.grip(per, 'r', 'pinch', frame=f)
     MO.rest(per, fb + 14, ['clavicle_l', 'upperarm_l', 'lowerarm_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r'])
@@ -751,7 +757,10 @@ def fold_laundry(per, f0, towel, dur=24):
         P_.keyframe_insert('rotation_euler', frame=fc)
     Q.rotation_euler.y = -math.pi + 0.03; Q.keyframe_insert('rotation_euler', frame=fd)
     Q2.rotation_euler.y = math.pi - 0.03; Q2.keyframe_insert('rotation_euler', frame=fd)
-    PO.key(per, MO.ARM_BONES, f0)
+    PO.key(per, MO.ARM_BONES + ['spine_01', 'spine_02'], f0)
+    for fr, k in ((fa - 4, 1.0), (fb, 0.6), (fc, 0.4), (fd, 0.4)):     # leans over the table to reach the far edge
+        PO.setr(per, 'spine_01', x=34 * k, frame=fr); PO.setr(per, 'spine_02', x=12 * k, frame=fr)
+    PO.setr(per, 'spine_01', x=0, frame=fd + 14); PO.setr(per, 'spine_02', x=0, frame=fd + 14)
     for f in range(fa, fd + 1, 2):
         sc.frame_set(f); bpy.context.view_layer.update()
         if f <= fb:

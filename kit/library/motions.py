@@ -394,12 +394,18 @@ def walk(per, f0, f1, path, speed=None, amp=15.0, arms=1.0, step=1, settle=8, fa
     z0 = per.arm.location.z
     dur = (f1 - f0) / FPS
     k_bob = 0.028 * (Lg / 0.85); sink = 0.014 * (Lg / 0.85)          # hips ride a touch lower: knees never lock straight
+    t_arrive = None                                                  # Dec 10: the stride eases out after arriving (was a 1-frame snap)
     for f in range(f0, f1 + 1, step):
         t = (f - f0) / FPS
         ramp = ss(0, 0.4, t) * (1 - ss(dur - 0.4, dur, t))
-        s = min(speed * max(t - 0.1, 0) * (0.5 + 0.5 * ss(0, 0.5, t)), total)
-        moving = s < total - 1e-3
-        g = ramp * (1.0 if moving or t < dur - 0.45 else 0.0)        # gait weight 0..1
+        x = t - 0.1                                                  # Dec 10: eased start + eased arrival (no velocity jumps)
+        raw = speed * (0.0 if x <= 0 else (x * x / 0.8 if x < 0.4 else x - 0.2))
+        Ld = 0.25
+        s = raw if raw <= total - Ld else total - Ld + Ld * (1.0 - math.exp(-(raw - (total - Ld)) / Ld))
+        moving = raw < total + 3 * Ld
+        if not moving and t_arrive is None:
+            t_arrive = t
+        g = ramp * (1.0 if t_arrive is None else 1.0 - ss(t_arrive, t_arrive + 0.35, t))   # gait weight 0..1
         A = amp * g
         p, d = _path_at(pts, s)
         yaw = math.degrees(math.atan2(d.x, -d.y))

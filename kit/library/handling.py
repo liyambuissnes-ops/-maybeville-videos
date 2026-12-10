@@ -72,9 +72,14 @@ def grab(per, side, obj, f, style='phone'):
     con = obj.constraints.new('CHILD_OF'); con.name = 'held_%s_%s_%d' % (per.name, side, f)
     con.target = per.arm; con.subtarget = 'hand_prop_' + side; con.set_inverse_pending = False
     con.inverse_matrix = L @ obj.matrix_basis.inverted()
-    for c in obj.constraints:                           # an earlier hold ends where this one starts
-        if c is not con and c.type == 'CHILD_OF':
+    sc_ = bpy.context.scene; fr_ = sc_.frame_current
+    sc_.frame_set(f - 1)
+    for c in obj.constraints:                           # an earlier hold ends where this one starts: full until f-1,
+        if c is not con and c.type == 'CHILD_OF':       # off at f (Dec 10: keying only the 0 faded it out over the
+            v = c.influence                             # whole scene and the object slid out of the giver's hand)
+            c.influence = v; c.keyframe_insert('influence', frame=f - 1)
             c.influence = 0.0; c.keyframe_insert('influence', frame=f)
+    sc_.frame_set(fr_)
     con.influence = 0.0; con.keyframe_insert('influence', frame=f - 1)
     con.influence = 1.0; con.keyframe_insert('influence', frame=f)
     PO.grip(per, side, MO.HOLD_STYLES[style]['grip'], frame=f)

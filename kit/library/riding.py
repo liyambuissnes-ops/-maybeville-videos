@@ -163,7 +163,7 @@ def _wp(ob):
 
 
 # ------------------------------------------------------------------------------------------------ riding
-def bike_follow(bike, f0, f1, path, ramp=18, lean=1.0, gear=2.3, max_lean=14.0, max_steer=22.0, z=0.0):
+def bike_follow(bike, f0, f1, path, ramp=18, lean=1.0, gear=2.3, max_lean=14.0, max_steer=22.0, z=0.0, dist=None):
     """key the bike along a smooth path (world xy points): position, heading, lean into turns, steer, wheels + crank
     synced to the distance (pedals stay level). Returns a list of (frame, distance, speed m/s)."""
     sp = smooth_path(path); total = sp[1][-1]
@@ -173,7 +173,8 @@ def bike_follow(bike, f0, f1, path, ramp=18, lean=1.0, gear=2.3, max_lean=14.0, 
     st0 = ST.rotation_euler.copy()
     prev_yaw = None; out = []; roll_s = 0.0; steer_s = 0.0
     for f in range(f0 - 1, f1 + 2):
-        d = ease_dist(total, f0, f1, f, ramp)
+        D = dist or (lambda ff: ease_dist(total, f0, f1, ff, ramp))     # dist(frame) -> metres (to match a walker)
+        d = min(total, D(f))
         p, dirv = path_at(sp, d)
         yaw = math.atan2(dirv.y, dirv.x)
         if prev_yaw is not None:
@@ -182,7 +183,7 @@ def bike_follow(bike, f0, f1, path, ramp=18, lean=1.0, gear=2.3, max_lean=14.0, 
         # curvature from a look a little ahead / behind
         da, db = path_at(sp, d + 0.25)[1], path_at(sp, max(0.0, d - 0.25))[1]
         turn = math.atan2(db.x * da.y - db.y * da.x, db.dot(da)) / 0.5          # rad per metre (+ = left)
-        v = (ease_dist(total, f0, f1, f + 1, ramp) - ease_dist(total, f0, f1, f - 1, ramp)) * MO.FPS / 2
+        v = (D(f + 1) - D(f - 1)) * MO.FPS / 2
         roll_t = max(-max_lean, min(max_lean, math.degrees(math.atan(v * v * turn / 9.81)) * lean))
         steer_t = max(-max_steer, min(max_steer, math.degrees(math.atan(turn * 1.08 * (0.72 + 0.36)))))
         roll_s += (roll_t - roll_s) * 0.35; steer_s += (steer_t - steer_s) * 0.35      # no instant snaps
@@ -201,12 +202,12 @@ def bike_follow(bike, f0, f1, path, ramp=18, lean=1.0, gear=2.3, max_lean=14.0, 
     return out
 
 
-def ride_bike(per, f0, f1, bike, path, ramp=18, lean=1.0, gear=2.3, hunch=None, look=True, mood='smile', z=0.0):
+def ride_bike(per, f0, f1, bike, path, ramp=18, lean=1.0, gear=2.3, hunch=None, look=True, mood='smile', z=0.0, dist=None):
     """the rider sits on the saddle and pedals along `path` (world xy points, the bike's start first): bike_follow +
     the rider keyed EVERY frame: pelvis on the saddle, hands on the grips, feet on the pedals (knees forward), a small
     forward hunch, head up looking ahead. Call it with the bike at the first path point (any start heading)."""
     sc = bpy.context.scene
-    bike_follow(bike, f0, f1, path, ramp=ramp, lean=lean, gear=gear, z=z)
+    bike_follow(bike, f0, f1, path, ramp=ramp, lean=lean, gear=gear, z=z, dist=dist)
     sad, GL, GR = _ob(bike, 'saddle'), _ob(bike, 'grip_l'), _ob(bike, 'grip_r')
     PL, PR = _ob(bike, 'pedal_l'), _ob(bike, 'pedal_r')
     a = per.arm; B = a.data.bones; scl = a.matrix_world.to_scale().z
@@ -305,7 +306,7 @@ def push_swing(adult, kid, f0, f1, swing, seat=0, amp=22.0, place_adult=True, mo
         chains = [o for o in pv.children if o.name.startswith('chain')]
         ch = min(chains, key=lambda o: ((o.matrix_world @ Vector(o.bound_box[0]).lerp(Vector(o.bound_box[6]), 0.5)) - sh).xy.length)
         cx = ch.matrix_world @ Vector(ch.bound_box[0]).lerp(Vector(ch.bound_box[6]), 0.5)
-        tgt = Vector((cx.x, cx.y, sh.z + 0.02))
+        tgt = Vector((cx.x, cx.y, sh.z - 0.16))                         # chest height, elbows bent (shoulder height = 'wings')
         PO.hand_to(kid, s, tgt, frame=f0); PO.grip(kid, s, 'power', frame=f0); PO.palm_to(kid, s, (tgt - sh).normalized().cross(Zw) if s == 'l' else -(tgt - sh).normalized().cross(Zw), frame=f0, amount=0.5)
     # the swing: theta(f) = amp * sin(phase); starts already moving at f0 (gentle ramp of 1/2 swing)
     def th(f):
@@ -510,28 +511,36 @@ def _bike_frame(bike, f):
     return M.translation.copy(), fw, Vector((-fw.y, fw.x, 0))           # pos, forward, left
 
 
+def walk_s(speed, f0, f, total):
+    """motions.walk's own distance along its path at frame f (so a prop can move at exactly the walker's pace)"""
+    t = (f - f0) / MO.FPS
+    return min(speed * max(t - 0.1, 0) * (0.5 + 0.5 * ss(0, 0.5, t)), total)
+
+
+
 def walk_bike(per, f0, f1, bike, path, side='l', ramp=24):
-    """walk beside the bike pushing it by the handlebars (rider on the bike's left by default): the bike rolls along
-    `path` at walking pace (wheels turn, pedals still), the walker's hands on both grips"""
+    """walk beside the bike pushing it: the walker walks `path` (motions.walk) and the bike rolls next to them at exactly
+    the walker's pace (wheels turn, pedals still); outer hand on its grip, the bike-side hand on the bar.
+    `path` = the BIKE's line; the walker keeps 0.42 m to its `side`, level with the handlebars."""
+    sc = bpy.context.scene; sx = 1 if side == 'l' else -1
     sp = smooth_path(path); total = sp[1][-1]
-    bike_follow(bike, f0, f1, path, ramp=ramp, lean=0.0, gear=1e9)
+    spd = total / max(0.1, (f1 - f0) / MO.FPS - 0.55)
+    D = lambda f: walk_s(spd, f0, f, total)
+    bike_follow(bike, f0, f1, path, lean=0.0, gear=1e9, dist=D)
     for P_ in (_ob(bike, 'crank'), _ob(bike, 'pedal_l'), _ob(bike, 'pedal_r')):
         if P_.animation_data:
             P_.animation_data_clear()
-    sx = 1 if side == 'l' else -1
-    spd = total / max(0.1, (f1 - f0) / MO.FPS - 0.55)                   # the gait ends WITH the bike (early end = foot pop)
-    MO.walk(per, f0, f1, path, speed=spd, arms=0.0)
-
-    def tgt(f):
-        p, fw, lf = _bike_frame(bike, f)
-        return p + lf * sx * 0.42 - fw * 0.05, fw
-    _follow_root(per, f0, f1, tgt)
-    grip = _ob(bike, 'grip_' + side); sad = _ob(bike, 'saddle')
-    o = 'r' if side == 'l' else 'l'                                    # o = the walker's hand next to the bike
+    wp = []                                                              # the walker's line: offset from the bike's
+    for k in range(0, 41):
+        p, d = path_at(sp, total * k / 40); lf = Vector((-d.y, d.x, 0))
+        q = p + lf * sx * 0.42 + d * 0.42; wp.append((q.x, q.y))
+    MO.walk(per, f0, f1, wp, speed=spd, arms=0.0)
+    grip = _ob(bike, 'grip_' + side); other = _ob(bike, 'grip_' + ('r' if side == 'l' else 'l'))
+    o = 'r' if side == 'l' else 'l'
     for f in range(f0, f1 + 9):                                        # EVERY frame: walk() keys the arms every frame
-        bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
-        PO.hand_to(per, side, _wp(grip) + Vector((0, 0, 0.01)), frame=f); PO.curl(per, side, 0.75, frame=f)  # outer hand: the grip ahead
-        PO.hand_to(per, o, _wp(sad) + Vector((0, 0, 0.03)), frame=f); PO.curl(per, o, 0.5, frame=f)        # bike-side hand: saddle
+        sc.frame_set(f); bpy.context.view_layer.update()
+        PO.hand_to(per, side, _wp(grip) + Vector((0, 0, 0.01)), frame=f); PO.curl(per, side, 0.75, frame=f)
+        PO.hand_to(per, o, _wp(grip).lerp(_wp(other), 0.45) + Vector((0, 0, 0.01)), frame=f); PO.curl(per, o, 0.75, frame=f)
         PO.setr(per, 'spine_01', x=6, frame=f)
     expr(per, f0, 'soft')
 
@@ -541,41 +550,46 @@ def teach_bike(adult, kid, f0, f1, bike, path, let_go=None, ramp=30, side='l', c
     back of the saddle, the other at the kid's back; at `let_go` the adult lets go, slows down and stops, cheering
     while the kid rides on"""
     let_go = let_go or (f0 + (f1 - f0) // 2)
-    ride_bike(kid, f0, f1, bike, path, ramp=ramp, lean=0.6, mood='surprised')
     sx = 1 if side == 'l' else -1
     sp = smooth_path(path); total = sp[1][-1]
-    stop = let_go + 26
-    # the adult's own path: alongside until let_go, then slowing to a stop on the same line
-    def adult_xy(f):
-        if f <= let_go:
-            p, fw, lf = _bike_frame(bike, f)
-            return p + lf * sx * 0.42 - fw * 0.22, fw
-        p0, fw0, lf0 = _bike_frame(bike, let_go)
-        p1, fw1, _ = _bike_frame(bike, min(f1, let_go + 1))
-        v = (p1 - p0)
-        k = (f - let_go) / max(1, stop - let_go); k = min(1.0, k)
-        d = v * (stop - let_go) * (k - k * k / 2)                      # decelerates to a stop
-        return p0 + lf0 * sx * 0.42 - fw0 * 0.22 + d, fw0
-    pts = [adult_xy(f)[0] for f in range(f0, stop + 1, 6)]
-    plen = sum((b_ - a_).length for a_, b_ in zip(pts, pts[1:]))
-    MO.walk(adult, f0, stop, [(q.x, q.y) for q in pts], speed=plen / max(0.1, (stop - f0) / MO.FPS - 0.55), arms=0.0)   # ends with the stop
-    _follow_root(adult, f0, f1, adult_xy)
+    spd = 0.78                                                         # walking pace beside a wobbly first ride (m/s)
+    d_lg = walk_s(spd, f0, let_go, 1e9)
+
+    def D(f):                                                          # the bike: the adult's exact pace until let_go,
+        if f <= let_go:                                                # then rolls on and brakes at the end
+            return walk_s(spd, f0, f, 1e9)
+        t = (f - let_go) / MO.FPS; T = (f1 - let_go) / MO.FPS; r = min(1.0, T / 2)
+        v = spd
+        if t < T - r:
+            return d_lg + v * t
+        w = min(t, T) - (T - r)                                        # brakes smoothly to a stop
+        return d_lg + v * (T - r) + v * (w - w * w / (2 * r))
+    ride_bike(kid, f0, f1, bike, path, ramp=ramp, lean=0.6, mood='surprised', dist=D)
+    # the adult walks his own line beside the bike and slows to a stop a little after letting go
+    stop_d = d_lg + 0.55
+    apts = []
+    for k in range(0, 31):
+        q, dv = path_at(sp, min(total, stop_d) * k / 30); lfv = Vector((-dv.y, dv.x, 0))
+        q = q + lfv * sx * 0.34 - dv * 0.22; apts.append((q.x, q.y))
+    MO.walk(adult, f0, f1, apts, speed=spd, arms=0.0)
     sad = _ob(bike, 'saddle'); hs = 'l' if side == 'r' else 'r'           # the hand next to the bike
     PO.key(adult, MO.ARM_BONES, f0 - 1)
-    for f in range(f0, let_go + 9):                                    # every frame (walk keys arms + spine every frame)
+    for f in range(f0, let_go + 17):                                   # every frame (walk keys arms + spine every frame)
         bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
-        w = 1 - ss(let_go, let_go + 8, f)
+        w = 1 - ss(let_go, let_go + 16, f)                              # lets go gently (no head snap)
         p, fw, lf = _bike_frame(bike, f)
         sh = adult.arm.matrix_world @ PO.pb(adult, 'upperarm_' + hs).head
-        hold = _wp(sad) - fw * 0.1 + Vector((0, 0, 0.02))
-        PO.hand_to(adult, hs, sh.lerp(hold, w) if w < 1 else hold, frame=f); PO.curl(adult, hs, 0.7 * w, frame=f)
-        PO.setr(adult, 'spine_01', x=14 * w, frame=f)
-    PO.key(adult, MO.ARM_BONES, let_go + 10)
+        import handling as HA                                          # hand on the kid's back (a kid-size saddle is
+        hold = HA._skin(kid, HA._bw(kid, 'spine_02'), -fw, gap=0.035)  # out of reach of the kit's short arms)
+        nat = adult.arm.matrix_world @ PO.pb(adult, 'hand_' + hs).head   # where the walk swings the hand (not yet overridden)
+        PO.hand_to(adult, hs, nat.lerp(hold, w), frame=f); PO.curl(adult, hs, 0.25 * w, frame=f)
+        PO.setr(adult, 'spine_01', x=16 * w, frame=f); PO.setr(adult, 'spine_02', x=6 * w, frame=f)
+    stop = f0 + int((stop_d / spd + 0.6) * MO.FPS)                    # about when the walk arrives
     if cheer:
         MO.clap(adult, stop + 2, claps=3)
         expr(adult, stop, 'grin'); expr(kid, let_go + 20, 'grin')
     look = lambda f: kid.arm.matrix_world @ PO.pb(kid, 'Head').head
-    bpy.context.scene.frame_set(let_go); MO.look_at(adult, let_go, look(let_go), dur=6)
+    bpy.context.scene.frame_set(let_go); MO.look_at(adult, let_go, look(let_go), dur=14)
 
 
 def kid_in_cart(adult, kid, f0, f1, path, cart, step=2):
@@ -674,11 +688,14 @@ def slide_down(kid, f0, slide, dur=34, cheer=True):
     R = Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(-pitch * 0.85, 4, 'X')
     start = top + down * 0.18; end = bot - down * 0.12
     prev = None
-    for f in range(1, f0 + dur + 14):                                   # seated at the top from frame 1 (no teleport)
+    v_end = (end - start).length * 2.4 / dur                           # m per frame leaving the chute
+    R_ = 14                                                            # run-out frames: glides off and slows down
+    for f in range(1, f0 + dur + R_ + 1):                              # seated at the top from frame 1 (no teleport)
         t = max(0.0, min(1.0, (f - f0) / dur)); u = t * t * (0.6 + 0.4 * t)          # speeds up
-        if f > f0 + dur:                                                          # run-out on the flat end
-            u = 1.0
         p = start.lerp(end, u) + nrm * 0.02
+        if f > f0 + dur:
+            tau = min(R_, f - f0 - dur)
+            p = end + nrm * 0.02 + hz * v_end * (tau - tau * tau / (2 * R_))
         Mk = Matrix.Translation(p - (R.to_3x3() @ Vector((0, 0, hipz)))) @ R
         loc, rot, _ = Mk.decompose()
         a.location = loc; a.rotation_euler = rot.to_euler('XYZ', prev) if prev else rot.to_euler('XYZ'); prev = a.rotation_euler.copy()
@@ -744,7 +761,7 @@ def sled_pull(adult, kid, f0, f1, path, sled, rope=1.2, step=1):
         sled.location = (p.x, p.y, sled.location.z); sled.rotation_euler = (0, 0, yaw)
         sled.keyframe_insert('location', frame=f); sled.keyframe_insert('rotation_euler', frame=f)
     PO.key(adult, ['clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r'], f0 - 1)
-    for f in range(f0, f1 + 9, 2):
+    for f in range(f0, f1 + 9):                                        # EVERY frame: walk() keys the arms every frame
         sc.frame_set(f); bpy.context.view_layer.update()
         fw = a.matrix_world.to_3x3() @ Vector((0, -1, 0)); lf = a.matrix_world.to_3x3() @ Vector((1, 0, 0))
         hip = a.matrix_world @ PO.pb(adult, 'thigh_r').head
@@ -791,7 +808,7 @@ def buckle_seatbelt(per, f0, out='l', dur=44):
     hip_in = a.matrix_world @ PO.pb(per, 'thigh_' + inn).head
     anchor = sh + so * 0.14 - fw * 0.12 + upv * 0.12
     lap0 = hip_out + so * 0.12 - fw * 0.05
-    buckle = hip_in - so * 0.1 + fw * 0.02 + upv * 0.02
+    buckle = hip_in - so * 0.02 + fw * 0.04 + upv * 0.03                # by the inboard hip, in reach of the far hand
     fa, fb, fc = f0 + 14, f0 + 36, f0 + dur
     chest = HA._skin(per, a.matrix_world @ PO.pb(per, 'spine_03').head, fw, gap=0.015)
     s1, s2, s3 = band(per.name + '_belt1', r=0.02), band(per.name + '_belt2', r=0.02), band(per.name + '_belt3', r=0.02)
@@ -927,22 +944,22 @@ def ride_scooter(per, f0, f1, scooter, path, kick=20, ramp=24, z=0.0, foot='l'):
         PO.setr(per, 'spine_01', x=8, frame=f); PO.setr(per, 'neck_01', x=-4, frame=f)
         PO.upd()
         PO.foot_to(per, foot, dk + lft * sx * 0.03 + Vector((0, 0, ank)), pole_world=a.matrix_world @ PO.pb(per, 'thigh_' + foot).head + fwd * 0.8, frame=f)
-        u = ((f - f0) % kick) / kick; moving = f0 + 6 < f < f1 - ramp
-        g_spot = None
-        if moving and u < 0.4:                                         # push: foot holds its ground spot
-            if plant is None:
-                plant = dk - fwd * 0.05 - lft * sx * 0.14
-                plant.z = z + ank
-            g_spot = plant
-        else:
-            plant = None
+        ks = f0 + 7; nk = max(0, (f1 - ramp - ks) // kick)                 # whole kicks only: start + end on the deck
+        u = ((f - ks) % kick) / kick; moving = ks <= f < ks + nk * kick
         rest_spot = _wp(back) - lft * sx * 0.03 + Vector((0, 0, ank + 0.02))
-        if g_spot is not None:
-            tgt = g_spot
-        elif moving and u < 0.75:                                      # swing back to the deck, lifted
-            k = (u - 0.4) / 0.35; tgt = (dk - fwd * 0.45 - lft * sx * 0.14 + Vector((0, 0, ank))).lerp(rest_spot, k) + Vector((0, 0, 0.08 * math.sin(math.pi * k)))
+        if moving and u < 0.45 and plant is None:                      # the landing spot, fixed on the ground
+            plant = dk - fwd * 0.02 - lft * sx * 0.14
+            plant.z = z + ank
+        if moving and u < 0.15:                                        # step down off the deck
+            k = ss(0, 1, u / 0.15); tgt = rest_spot.lerp(plant, k) + Vector((0, 0, 0.04 * math.sin(math.pi * k)))
+        elif moving and u < 0.45:                                      # push: the foot holds its ground spot
+            tgt = plant
+        elif moving and u < 0.8:                                       # swing back up to the deck, lifted
+            k = ss(0, 1, (u - 0.45) / 0.35); tgt = plant.lerp(rest_spot, k) + Vector((0, 0, 0.07 * math.sin(math.pi * k)))
+            if u > 0.75:
+                plant = None
         else:
-            tgt = rest_spot
+            tgt = rest_spot; plant = None
         PO.foot_to(per, kf, tgt, pole_world=a.matrix_world @ PO.pb(per, 'thigh_' + kf).head + fwd * 0.8, frame=f)
         for s, Gp in (('l', GL), ('r', GR)):
             sh = a.matrix_world @ PO.pb(per, 'upperarm_' + s).head

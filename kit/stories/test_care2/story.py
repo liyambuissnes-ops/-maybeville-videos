@@ -7,5 +7,14 @@ STORY = dict(
                colors=dict(top='#e9c46a', bottom='#3a4a5a'), at='#pair_b')],
     beats=[dict(f=1, who=['mom', 'boy'], do='zip_jacket', dur=36, kneel=True),
            dict(f=90, who=['mom', 'boy'], do='fix_collar', dur=30),
-           dict(f=1, who='boy', do='look_at', target_world='^mom', dur=6)],
+           ],
 )
+
+
+def extra(ctx):                      # the boy right in front of mom (pair spots are ~0.9 m apart: out of reach)
+    import math
+    mom, boy = ctx['cast']['mom'], ctx['cast']['boy']
+    y = mom.arm.rotation_euler.z
+    fw = ctx['Vector']((math.sin(y), -math.cos(y), 0))
+    boy.arm.location = mom.arm.location + fw * 0.5
+    boy.arm.rotation_euler.z = y + math.pi

@@ -95,7 +95,7 @@ count over the WHOLE video; shot text is ignored) + `sound.wav` in the same fold
   - `dict(f=4, who='gpa', do='fall_asleep_sitting', until=110)` (sit beat first); `do='silent_cry', until=`; `do='hold_back_tears', until=`
   - `dict(f=1, who=['dad','gma'], do='laugh_together', until=90)`; `do='nervous_fidget', until=`; `do='wave_goodbye'`
   - `dict(f=1, who='dad', do='look_back', until=110, path=[...], at='^kid')`; `do='walk_to', target=(x, y), face=(x, y)`
-  - `dict(f=4, who=['gma','girl'], do='goodbye_at_door', door='#door_1', out='#door_1.out', bag='@case')`
+  - `dict(f=4, who=['gma','girl'], do='goodbye_at_door', door='#door_1', out='#door_1.out', bag='@case')` (start them ~0.45 m apart: hugs, zips and collars need people close; the pair_a/b spots are ~0.9 m apart)
   - `dict(f=1, who='mom', do='hold_warm', until=66, mug='@mug')` then `do='blow_on_drink', mug='@mug'`
   - `dict(f=20, who=['dad','girl'], do='give_gift', gift='@gift')`; `do='unwrap_gift', gift='@gift'`; `do='hand_over', obj='@x'`
   - `do='read_letter', until=, letter='@letter'` (`IT.letter3`); `do='look_at_photo', until=, photo='@photo'` (`SC.polaroid`)

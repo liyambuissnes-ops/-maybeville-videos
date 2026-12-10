@@ -6,5 +6,15 @@ STORY = dict(
                colors=dict(top='#2f6b9a', bottom='#3a4a5a'), at='#pair_a'),
           dict(id='girl', kind='kid', hair='pigtails', outfit='dress', skin='light', hair_col='auburn',
                colors=dict(top='#e9c46a', bottom='#e9c46a'), at='#pair_b')],
-    beats=[dict(f=20, who=['dad', 'girl'], do='give_gift', gift='@gift')],
+    beats=[dict(f=-2, who='dad', do='hold_phone', phone='@gift', style='flat'),     # already in his hand
+           dict(f=20, who=['dad', 'girl'], do='give_gift', gift='@gift')],
 )
+
+
+def extra(ctx):                      # the girl 0.6 m in front of dad, facing him (pair spots are ~0.9 m apart)
+    import math
+    d, g = ctx['cast']['dad'], ctx['cast']['girl']
+    y = d.arm.rotation_euler.z
+    fw = ctx['Vector']((math.sin(y), -math.cos(y), 0))
+    g.arm.location = d.arm.location + fw * 0.6
+    g.arm.rotation_euler.z = y + math.pi
