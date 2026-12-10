@@ -7,7 +7,8 @@ STORY = dict(
           dict(id='boy', kind='kid', hair='short', outfit='pajamas', skin='light', hair_col='brown',
                colors=dict(pj1='#9fc4d8', pj2='#ffffff'), at='#bed_1')],
     beats=[dict(f=1, who=['dad', 'boy'], do='read_bedtime_story', until=72, book='@book',
-                bed_top='#bed_1+-0.38,0.1,0', kid_yaw=0, seat='#bed_1+0.12,-0.3,0', seat_yaw=120, turn_at=500)],
-    camera=dict(shots=[dict(f=1, on=['dad', 'boy'], size='two')]),
+                bed_top=(-1.27, 0.13, 0.52), kid_yaw=0,   # mattress x -1.77..-0.77, top 0.52, headboard at +Y (bed_1 is the edge SEAT spot)
+                seat='#bed_1+0.12,-0.3,0', seat_yaw=120, turn_at=500)],
+    camera=dict(start=(-0.35, -1.25, 1.35), aim=(-1.4, 0.75, 0.78), lens=24),   # from the foot of the bed: both faces
     light=dict(view_k=4.0),
 )

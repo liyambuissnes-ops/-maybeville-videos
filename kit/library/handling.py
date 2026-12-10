@@ -845,11 +845,18 @@ def read_bedtime_story(adult, kid, f0, f1, book, bed_top, kid_yaw=0.0, seat=None
         MO.sit_chair(adult, f0 - 10, seat, yaw=seat_yaw, dur=2)
     sc.frame_set(f0); PO.upd()
     MO.read_book(adult, f0, f1, book, turn_at=turn_at)
-    bt = Vector(bed_top); ky = math.radians(kid_yaw)
-    length = (_bw(kid, 'Head') - _bw(kid, 'foot_l')).length
-    G.box(None, kid.name + '_blanket', (0.62, length * 0.78, 0.07), MT.weave(blanket, 160.0, bump=0.15),
-          tuple(bt + Vector((-math.sin(ky), math.cos(ky), 0)) * (-length * 0.16) + Vector((0, 0, 0.13))),
-          rot=(0, 0, ky), bevel=0.03)
+    # blanket from the kid's real body: feet to chest (a guessed offset from bed_top put it on the wrong end)
+    ft = (_bw(kid, 'foot_l') + _bw(kid, 'foot_r')) / 2; ch = _bw(kid, 'spine_03')
+    along = ch - ft; along.z = 0; dirv = along.normalized(); ch = ch - dirv * 0.1          # stops at the chest: face clear
+    along = ch - ft; along.z = 0; L_ = along.length + 0.08
+    c = (ft + ch) / 2
+    bm = MT.weave(blanket, 160.0, bump=0.15); rz = math.atan2(-dirv.x, dirv.y); zt = _bw(kid, 'pelvis').z + 0.07
+    G.box(None, kid.name + '_blanket', (0.62, L_, 0.07), bm, (c.x, c.y, zt), rot=(0, 0, rz), bevel=0.03)
+    side = Vector((dirv.y, -dirv.x, 0)); zb = Vector(bed_top).z                # drapes down both sides to the mattress
+    for sx in (-1, 1):
+        h = max(0.04, zt - zb)
+        G.box(None, kid.name + '_blanket_side', (0.05, L_ - 0.04, h), bm, tuple(c + side * sx * 0.32 + Vector((0, 0, zb + h / 2 - c.z))),
+              rot=(0, 0, rz), bevel=0.02)
     look_at(kid, f0 + 2, _H(adult)[0], dur=10)
     expr(kid, f0, 'soft'); expr(kid, f0 + (f1 - f0) * 2 // 3, 'sleepy'); expr(adult, f0, 'soft')
 
