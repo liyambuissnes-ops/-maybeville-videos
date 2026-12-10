@@ -12,7 +12,7 @@ See kit/stories/README.md for every key. Anything new built in a hook that will 
 """
 import sys, os, math, time, random, importlib, runpy, inspect
 HERE = os.path.dirname(os.path.abspath(__file__)); LIB = os.path.join(HERE, 'library'); RV2 = os.path.join(LIB, 'rooms_v2')
-for p in (LIB, RV2):
+for p in (LIB, RV2, os.path.join(LIB, 'checks')):
     if p not in sys.path:
         sys.path.insert(0, p)
 import bpy
@@ -228,6 +228,8 @@ if S.get('feet_on_floor', True) and cast:
     MO.feet_on_floor(1, NF, people=list(cast.values()))
 if S.get('secondary', True) and cast:
     MO.secondary(1, NF, people=list(cast.values()))
+if S.get('limits', True) and cast:                      # bug guard: neck / spine inside PO.LIMITS (after secondary)
+    PO.limit_pass(list(cast.values()), 1, NF)
 MO.install_face_handler()
 
 # ================================================================ light
@@ -379,7 +381,11 @@ if os.environ.get('JCHECK'):
         print('POP %s %s frame %d jerk %.3f' % (k[0], k[1], f, jerk))
     print('POPS %d' % len(pops)); raise SystemExit
 
-if os.environ.get('CLIPCHECK'):                          # CLIPCHECK=1: bodies inside each other? (two-body moves, text only)
+if os.environ.get('SCAN'):                               # SCAN=1: the bug guard (pops + people + room + poses), text only
+    import scene_check as SCK
+    SCK.run(list(cast.values()), range(1, NF + 1), ignore=tuple(S.get('scan_ignore', ()))); raise SystemExit
+
+if os.environ.get('CLIPCHECK'):                        # CLIPCHECK=1: bodies inside each other? (two-body moves, text only)
     MO.clip_check(list(cast.values()), range(1, NF + 1, int(os.environ.get('CSTEP', '6')))); raise SystemExit
 
 if os.environ.get('PROBE'):

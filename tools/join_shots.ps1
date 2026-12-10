@@ -1,14 +1,15 @@
 # Maybeville: several story folders (one per shot) -> ONE 1080x1920 MP4 with captions + label across the whole video +
 # one sound.wav. Costs 0% Claude usage to run.
 #   powershell -File tools\join_shots.ps1 -Video <name>            (shots already rendered with make_video.ps1)
-#   powershell -File tools\join_shots.ps1 -Video <name> -Render    (render every shot first: scan + frames)
+#   powershell -File tools\join_shots.ps1 -Video <name> -Render    (scan every shot, stop on any bug, then render)  -AllowClips = join anyway
 # Setup: kit\stories\<name>\video.py with VIDEO = dict(shots=[...], text=dict(...)) (see tools\join_shots.py), or just
 #        folders kit\stories\<name>_s1, <name>_s2 ... plus kit\stories\<name>\text.json. Put sound.wav in kit\stories\<name>\.
 # Output in kit\stories\<name>\: frames\ (linked), <name>.mp4, <name>_sheet.png (first + last frame of every shot), shots.txt
 param(
   [Parameter(Mandatory = $true)][string]$Video,
   [switch]$Render,
-  [int]$Samples = 0
+  [int]$Samples = 0,
+  [switch]$AllowClips
 )
 $ErrorActionPreference = "Continue"
 $root = Split-Path -Parent $PSScriptRoot
@@ -24,13 +25,37 @@ function Invoke-Blender([string[]]$a) {
 }
 $t = Get-Date
 
+# shot list = video.py order (same rule as join_shots.py)
+$list = & $bl -b --factory-startup --python-expr "import runpy,os,glob;vd=r'$vd';p=os.path.join(vd,'video.py');V=runpy.run_path(p)['VIDEO'] if os.path.exists(p) else {};s=V.get('shots') or sorted(os.path.basename(x) for x in glob.glob(vd+'_*') if os.path.isdir(x));print('SHOTLIST '+'|'.join((x['story'] if isinstance(x,dict) else x if isinstance(x,str) else x[0]) for x in s))" 2>$null
+$shots = (($list | Select-String "^SHOTLIST (.*)").Matches.Groups[1].Value) -split '\|'
+$run = Join-Path $root "kit\story_run.py"
+
+if ($Render) {      # scan EVERY shot first, so a bad shot stops the job before anything renders
+  foreach ($s in $shots) {
+    Write-Host "== scan shot $s"
+    $sd = Join-Path $root "kit\stories\$s"
+    $env:SCAN = "1"
+    $o = Invoke-Blender @("-b", "--factory-startup", "-P", $run, "--", (Join-Path $sd "story.py"), (Join-Path $sd "frames"))
+    Remove-Item Env:SCAN
+    ($o | Select-String "^(POP|CLIP|ROOM|POSE|SCAN) ") | ForEach-Object { $_.Line } | Out-File (Join-Path $sd "scan.txt") -Encoding utf8
+  }
+}
+
+# bug guard: every shot needs a clean scan (make_video.ps1 writes scan.txt) before anything is joined
+foreach ($s in $shots) {
+  $sf = Join-Path $root "kit\stories\$s\scan.txt"
+  if (-not (Test-Path $sf)) { if (-not $AllowClips) { Write-Host "STOP: shot $s has no scan.txt (run make_video.ps1 on it, or -AllowClips)"; exit 2 } ; continue }
+  $sl = (Get-Content $sf | Select-String "^SCAN pops=(\d+) clips=(\d+) room=(\d+) poses=(\d+)")
+  $g = $sl.Matches[0].Groups
+  $bad = [int]$g[2].Value + [int]$g[3].Value + [int]$g[4].Value
+  Write-Host "shot $s : $($sl.Line)"
+  if ($bad -gt 0 -and -not $AllowClips) { Write-Host "STOP: shot $s has clips / room / poses (see $sf, or -AllowClips)"; exit 2 }
+}
+
 if ($Render) {
-  # shot list = video.py order (same rule as join_shots.py); quickest: ask join_shots.py with a dry list
-  $list = & $bl -b --factory-startup --python-expr "import runpy,os,glob;vd=r'$vd';p=os.path.join(vd,'video.py');V=runpy.run_path(p)['VIDEO'] if os.path.exists(p) else {};s=V.get('shots') or sorted(os.path.basename(x) for x in glob.glob(vd+'_*') if os.path.isdir(x));print('SHOTLIST '+'|'.join((x['story'] if isinstance(x,dict) else x if isinstance(x,str) else x[0]) for x in s))" 2>$null
-  $shots = (($list | Select-String "^SHOTLIST (.*)").Matches.Groups[1].Value) -split '\|'
   foreach ($s in $shots) {
     Write-Host "== render shot $s"
-    $mv = @("-ExecutionPolicy", "Bypass", "-File", (Join-Path $PSScriptRoot "make_video.ps1"), "-Story", (Join-Path $root "kit\stories\$s\story.py"))
+    $mv = @("-ExecutionPolicy", "Bypass", "-File", (Join-Path $PSScriptRoot "make_video.ps1"), "-Story", (Join-Path $root "kit\stories\$s\story.py"), "-SkipScan")
     if ($Samples -gt 0) { $mv += @("-Samples", "$Samples") }
     powershell @mv
     if ($LASTEXITCODE -ne 0) { Write-Host "STOP: shot $s failed"; exit 1 }

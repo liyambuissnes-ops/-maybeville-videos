@@ -1,8 +1,8 @@
 # Maybeville: story file -> finished 1080x1920 MP4, one command (Dec 9, 2026). Costs 0% Claude usage to run.
 #   powershell -File tools\make_video.ps1 -Story kit\stories\<name>\story.py
-# Steps: 1 glitch scan (stops if pops > MaxPops)  2 render frames  3 captions/label (+ sound.wav if it exists in the story folder)
+# Steps: 1 bug guard scan (stops on pops, clips, room clips or bad poses)  2 render frames  3 captions/label (+ sound.wav if it exists in the story folder)
 #        4 MP4 + contact sheet.  Output lands in the story folder: frames\, <name>.mp4, <name>_sheet.png, log.txt
-# Options: -Samples 24  -Start 1 -End 60 (partial)  -Still (frame 1 only, for a look check)  -SkipScan  -MaxPops 0
+# Options: -Samples 24  -Start 1 -End 60 (partial)  -Still (frame 1 only, for a look check)  -SkipScan  -MaxPops 0  -AllowClips (render even with clips; say why)
 param(
   [Parameter(Mandatory = $true)][string]$Story,
   [int]$Samples = 0,
@@ -10,7 +10,8 @@ param(
   [int]$End = 0,
   [switch]$Still,
   [switch]$SkipScan,
-  [int]$MaxPops = 0
+  [int]$MaxPops = 0,
+  [switch]$AllowClips
 )
 $ErrorActionPreference = "Continue"   # Blender writes warnings to stderr; only its exit code counts
 $root = Split-Path -Parent $PSScriptRoot
@@ -30,15 +31,20 @@ function Invoke-Blender([string[]]$a) {
 }
 if ($Samples -gt 0) { $env:SAMPLES = "$Samples" } else { Remove-Item Env:SAMPLES -ErrorAction SilentlyContinue }
 
-# 1 glitch scan
+# 1 bug guard scan (kit/library/checks/scene_check.py): pops + body-in-body + body-in-room + neck/joint limits
 if (-not $SkipScan -and -not $Still) {
-  $env:JCHECK = "1"
+  $env:SCAN = "1"
   $o = Invoke-Blender @("-b", "--factory-startup", "-P", $run, "--", $Story, $frames)
-  Remove-Item Env:JCHECK
-  $pops = ($o | Select-String "^POPS (\d+)").Matches.Groups[1].Value
-  $o | Select-String "^POP " | Select-Object -First 8 | ForEach-Object { Write-Host $_ }
-  Write-Host "SCAN: $pops pops"
-  if ([int]$pops -gt $MaxPops) { Write-Host "STOP: fix the pops first (or -MaxPops $pops)"; exit 2 }
+  Remove-Item Env:SCAN
+  $sl = ($o | Select-String "^SCAN pops=(\d+) clips=(\d+) room=(\d+) poses=(\d+)")
+  if (-not $sl) { Write-Host "STOP: the scan did not finish, see $log"; exit 2 }
+  $g = $sl.Matches[0].Groups
+  $pops = [int]$g[1].Value; $bad = [int]$g[2].Value + [int]$g[3].Value + [int]$g[4].Value
+  $o | Select-String "^(POP|CLIP|ROOM|POSE) " | Select-Object -First 20 | ForEach-Object { Write-Host $_ }
+  ($o | Select-String "^(POP|CLIP|ROOM|POSE|SCAN) ") | ForEach-Object { $_.Line } | Out-File (Join-Path $dir "scan.txt") -Encoding utf8
+  Write-Host $sl.Line
+  if ($pops -gt $MaxPops) { Write-Host "STOP: fix the pops first (or -MaxPops $pops)"; exit 2 }
+  if ($bad -gt 0 -and -not $AllowClips) { Write-Host "STOP: clips / room / poses found: fix the story (or -AllowClips)"; exit 2 }
 }
 
 # 2 render

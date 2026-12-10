@@ -22,15 +22,6 @@ def key(per, bones, frame, loc=False):
             p.keyframe_insert('location', frame=frame)
 
 
-def setr(per, bone, x=None, y=None, z=None, frame=None):
-    """absolute rotation in degrees (None = keep)"""
-    p = pb(per, bone); e = p.rotation_euler
-    p.rotation_euler = (math.radians(x) if x is not None else e.x, math.radians(y) if y is not None else e.y, math.radians(z) if z is not None else e.z)
-    if frame is not None:                       # key ONLY the axes this call sets, so moves layer instead of fighting
-        for i, v in enumerate((x, y, z)):
-            if v is not None:
-                p.keyframe_insert('rotation_euler', index=i, frame=frame)
-
 
 def addr(per, bone, x=0.0, y=0.0, z=0.0):
     p = pb(per, bone); e = p.rotation_euler
@@ -284,3 +275,113 @@ def hand_aim(per, side, dir_world, w=1.0, frame=None):
         hb.rotation_euler = q.to_euler(hb.rotation_mode, old)
     if frame is not None:
         hb.keyframe_insert('rotation_euler', frame=frame)
+
+
+# ================================================================ joint limits (bug guard, Dec 10)
+# neck_01 + Head ADD UP: the limits are on the sum. Axes on the neck/head bones: Y = turn, X = nod (+ = down), Z = side roll.
+LIMITS = dict(turn=70.0, nod=(-35.0, 40.0), roll=15.0, roll_rate=3.0, spine=(-30.0, 75.0), hinge_min=-5.0)
+CLAMPS = []          # (person, frame, what, degrees over the limit): scene_check reports the big ones
+NECK = ('neck_01', 'Head')
+SPINE = ('spine_01', 'spine_02', 'spine_03')
+HINGES = ('lowerarm_l', 'lowerarm_r', 'calf_l', 'calf_r')
+
+
+def _fcs(arm):
+    ad = arm.animation_data
+    if not ad or not ad.action:
+        return []
+    try:
+        return list(ad.action.fcurves)
+    except Exception:
+        out = []
+        for ly in getattr(ad.action, 'layers', []):
+            for st in ly.strips:
+                for cb in st.channelbags:
+                    out += list(cb.fcurves)
+        return out
+
+
+def _val(per, bone, i, frame):
+    """rotation_euler[i] of a bone at a frame, in degrees, from its keys (the live value when it has none)"""
+    dp = 'pose.bones["%s"].rotation_euler' % bone
+    for fc in _fcs(per.arm):
+        if fc.data_path == dp and fc.array_index == i:
+            return math.degrees(fc.evaluate(frame))
+    return math.degrees(pb(per, bone).rotation_euler[i])
+
+
+def _note(per, frame, what, over):
+    if over > 0.5:
+        CLAMPS.append((per.name, frame, what, over))
+
+
+def _clamp_neck(per, bone, x, y, z, frame):
+    """clamp what setr is about to set on neck_01 / Head so the SUM with the other bone stays in LIMITS"""
+    other = 'Head' if bone == 'neck_01' else 'neck_01'
+    f = frame if frame is not None else bpy.context.scene.frame_current
+    L = LIMITS; out = []
+    for i, v, lo, hi, nm in ((0, x, L['nod'][0], L['nod'][1], 'nod'), (1, y, -L['turn'], L['turn'], 'turn'),
+                             (2, z, -L['roll'], L['roll'], 'roll')):
+        if v is None:
+            out.append(None); continue
+        o = _val(per, other, i, f); s = v + o
+        c = max(lo, min(hi, s))
+        if c != s:
+            _note(per, f, 'neck %s %.0f' % (nm, s), abs(s - c))
+        out.append(c - o)
+    return out
+
+
+def setr(per, bone, x=None, y=None, z=None, frame=None):
+    """absolute rotation in degrees (None = keep). Neck + head sum, elbows and knees are kept inside LIMITS."""
+    if bone in NECK:
+        x, y, z = _clamp_neck(per, bone, x, y, z, frame)
+    elif bone in HINGES and x is not None and x < LIMITS['hinge_min']:
+        _note(per, frame if frame is not None else bpy.context.scene.frame_current, bone + ' bends backwards', LIMITS['hinge_min'] - x)
+        x = LIMITS['hinge_min']
+    p = pb(per, bone); e = p.rotation_euler
+    p.rotation_euler = (math.radians(x) if x is not None else e.x, math.radians(y) if y is not None else e.y, math.radians(z) if z is not None else e.z)
+    if frame is not None:                       # key ONLY the axes this call sets, so moves layer instead of fighting
+        for i, v in enumerate((x, y, z)):
+            if v is not None:
+                p.keyframe_insert('rotation_euler', index=i, frame=frame)
+
+
+def limit_pass(people, f0, f1):
+    """LAST pass (after secondary): neck+head sum inside LIMITS, side roll changes at most roll_rate deg/frame,
+    spine bend sum inside LIMITS['spine']. Keys every frame only for people that needed a clamp."""
+    sc = bpy.context.scene; L = LIMITS; fr = list(range(f0, f1 + 1))
+    for per in people:
+        S = []
+        for f in fr:
+            sc.frame_set(f)
+            S.append({b: [math.degrees(a) for a in pb(per, b).rotation_euler] for b in NECK + SPINE})
+        hit = False; prev_roll = None
+        for f, s in zip(fr, S):
+            for i, lo, hi, nm in ((0, L['nod'][0], L['nod'][1], 'nod'), (1, -L['turn'], L['turn'], 'turn'), (2, -L['roll'], L['roll'], 'roll')):
+                a, b = s['neck_01'][i], s['Head'][i]; t = a + b
+                c = max(lo, min(hi, t))
+                if nm == 'roll' and prev_roll is not None:
+                    c = max(prev_roll - L['roll_rate'], min(prev_roll + L['roll_rate'], c))
+                if abs(c - t) > 0.05:
+                    hit = True
+                    if abs(c - t) > 2.0:
+                        _note(per, f, 'neck %s %.0f' % (nm, t), abs(c - t))
+                    if abs(t) > 1e-6 and a * b >= 0:            # same direction: scale both
+                        k = c / t; s['neck_01'][i] = a * k; s['Head'][i] = b * k
+                    else:                                       # opposite: move the head only
+                        s['Head'][i] = c - a
+                if nm == 'roll':
+                    prev_roll = s['neck_01'][2] + s['Head'][2]
+            sp = sum(s[b][0] for b in SPINE); c = max(L['spine'][0], min(L['spine'][1], sp))
+            if abs(c - sp) > 0.05 and abs(sp) > 1e-6:
+                hit = True; _note(per, f, 'spine bend %.0f' % sp, abs(c - sp))
+                for b in SPINE:
+                    s[b][0] *= c / sp
+        if not hit:
+            continue
+        for f, s in zip(fr, S):
+            for b in NECK + SPINE:
+                p = pb(per, b); p.rotation_mode = 'XYZ'
+                p.rotation_euler = [math.radians(v) for v in s[b]]
+                p.keyframe_insert('rotation_euler', frame=f)
