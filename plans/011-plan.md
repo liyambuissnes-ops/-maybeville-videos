@@ -94,3 +94,5 @@ pad, fingerpicked guitar, glass bells, harp (the 5 s test). Write all sounds fre
 - Test frame: `kit/stories/011_s1/test_frame.png`. WAITING for Liyams' yes on look + camera before sections 2-7.
 - Liyams, Dec 11, in the build chat: "once ur done schedule and post it" = scheduling is OK once the finished MP4 is checked.
 - The bug check does NOT see a hand hovering over the floor or feet under it: measure the lowest point of hands + feet, look at a still.
+- Delivery gate (Dec 11): `bug_check.ps1 -Step 1` (every frame) must be OK (pops, clips, room, poses all 0) on every section and before the
+  join. No -AllowClips / -SkipScan / -MaxPops on 011. Not clean after 2 fix rounds = show Liyams what is left. Plus one still per contact moment.
