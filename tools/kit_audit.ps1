@@ -31,7 +31,7 @@ if (-not $ReportOnly) {
   }
   $files = Get-ChildItem (Join-Path $aud "$Only\story.py") | ForEach-Object { $_.FullName }
   if ($Resume) {
-    $files = $files | Where-Object { -not (Select-String -Path (Join-Path (Split-Path $_) "scan.txt") -Pattern "^SCAN " -Quiet -ErrorAction SilentlyContinue) }
+    $files = $files | Where-Object { $sf = Join-Path (Split-Path $_) "scan.txt"; -not ((Test-Path $sf) -and (Select-String -Path $sf -Pattern "^SCAN " -Quiet)) }   # (a missing scan.txt used to count as done)
   }
   if (-not $files) { Write-Host "nothing to run"; } else {
     # balance the jobs by cost (frames x people, from the story text), longest first
