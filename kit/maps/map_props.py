@@ -224,8 +224,7 @@ def tower(name, loc, w, d, h, glass='#7fb2d6', frame='#eef2f4', crown='#dfe6ea',
     """glass/window-grid tower: podium, shaft with a window grid, setback top, roof plant + railing"""
     R = G.root(name, loc)
     wm = window_grid(name + '_win', glass, _tone(glass, 0.85), frame)
-    G.box(R, 'podium', (w + 1.0, d + 1.0, 5.0), MT.solid(crown, rough=0.85, name=name + '_pod'), (0, 0, 2.5))
-    G.box(R, 'lobby', (w * 0.6, 0.1, 3.4), MT.solid('#35526a', rough=0.5, name='lobbyglass'), (0, -(d + 1.0) / 2 - 0.02, 1.8))
+    storefronts(R, name, w + 1.0, d + 1.0, crown)
     hs = h * (0.82 if setback else 1.0)
     G.box(R, 'shaft', (w, d, hs - 5), wm, (0, 0, 5 + (hs - 5) / 2))
     for k in range(int((hs - 5) // 3.0)):
@@ -243,6 +242,32 @@ def tower(name, loc, w, d, h, glass='#7fb2d6', frame='#eef2f4', crown='#dfe6ea',
 def _tone(h, k):
     r, g, b = [int(h[i:i + 2], 16) for i in (1, 3, 5)]
     return '#%02x%02x%02x' % tuple(max(0, min(255, int(c * k))) for c in (r, g, b))
+
+
+AWN = ('#e2574c', '#2f8a6a', '#f2b33d', '#3f6fa8', '#f08fb0', '#7a4fa0')
+
+
+def storefronts(R, name, W, D, wall, H=5.0):
+    """street level: wall, shop-window glass with mullions on every side, a door per shop, striped/colour awnings,
+    a cornice band on top. Replaces a bare podium box."""
+    G.box(R, 'podium', (W, D, H), MT.solid(wall, rough=0.85, name=name + '_pod'), (0, 0, H / 2))
+    shop = window_grid(name + '_shop', '#3b5a72', '#2f4a60', '#e9e4da', cols=2.0, rows=3.2)
+    door = MT.solid('#5a3a2a', rough=0.8, name='shopdoor')
+    for side, (L, nrm, ax) in enumerate(((W, (0, -1), 'x'), (W, (0, 1), 'x'), (D, (-1, 0), 'y'), (D, (1, 0), 'y'))):
+        n = max(1, int(L // 5.0)); bay = L / n
+        off = (D if ax == 'x' else W) / 2 + 0.03
+        for k in range(n):
+            u = -L / 2 + bay * (k + 0.5)
+            pos = (u, nrm[1] * off, 0) if ax == 'x' else (nrm[0] * off, u, 0)
+            size = (bay * 0.8, 0.06, 2.8) if ax == 'x' else (0.06, bay * 0.8, 2.8)
+            G.box(R, 'shopwin', size, shop, (pos[0], pos[1], 1.75))
+            dpos = (u + bay * 0.25, pos[1] * 1.002, 0) if ax == 'x' else (pos[0] * 1.002, u + bay * 0.25, 0)
+            G.box(R, 'door', (0.9, 0.08, 2.2) if ax == 'x' else (0.08, 0.9, 2.2), door, (dpos[0], dpos[1], 1.1))
+            c = AWN[(k + side * 2 + len(name)) % len(AWN)]
+            ap = (u, nrm[1] * (off + 0.6), 0) if ax == 'x' else (nrm[0] * (off + 0.6), u, 0)
+            rot = (math.radians(-20) * (1 if nrm[1] < 0 else -1), 0, 0) if ax == 'x' else (0, math.radians(20) * (1 if nrm[0] < 0 else -1), 0)
+            G.box(R, 'awning', (bay * 0.82, 1.3, 0.06) if ax == 'x' else (1.3, bay * 0.82, 0.06), MT.solid(c, rough=0.9, name='awn_%s' % c), (ap[0], ap[1], 3.45), rot=rot)
+    G.box(R, 'cornice', (W + 0.4, D + 0.4, 0.35), MT.solid('#f4f1ea', name='cornice'), (0, 0, H + 0.1))
 
 
 def car(name, loc, rot=0.0, col='#f2c230', taxi=False, L=4.2):

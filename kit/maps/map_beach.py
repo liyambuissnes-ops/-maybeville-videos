@@ -80,11 +80,13 @@ def build():
         MP.person('swim%d' % k, (-9 + k * 2.1 + rnd.uniform(-0.5, 0.5), 72 + rnd.uniform(-2, 2), 13.0), rnd.uniform(0, 6),
                   shirt=['#e2574c', '#3f8fd2', '#f08fb0'][k % 3], sit=True)
     # ---------- the two framing towers + skyline along the shore ----------
-    MP.tower('tower_l', (-25, 40, 0.6), 16, 14, 74, glass='#86b6d8', frame='#eef2f4')
-    MP.tower('tower_r', (25, 40, 0.6), 16, 14, 66, glass='#8fbcd9', frame='#f4efe6', sign=('#2f6b9a',))
-    for k, (x, h, g) in enumerate([(-48, 44, '#a6c4d6'), (-66, 58, '#9db9cf'), (-84, 36, '#b6cbd8'), (48, 52, '#a6c4d6'),
-                                   (66, 38, '#b3c8d6'), (84, 60, '#9db9cf'), (-104, 30, '#b6cbd8'), (104, 34, '#a6c4d6')]):
-        MP.tower('sky%d' % k, (x, 44 + (k % 3) * 6, 0.6), rnd.uniform(11, 15), 12, h, glass=g, frame='#eef0ee', setback=k % 2 == 0)
+    FOOT[:] = [(-25, 22, 11, 10), (25, 22, 11, 10)]       # (x, y, half-w, half-d) incl. awnings: keep crowd/umbrellas out
+    MP.tower('tower_l', (-25, 22, 0.6), 16, 14, 74, glass='#5f97c8', frame='#f2f4f6')
+    MP.tower('tower_r', (25, 22, 0.6), 16, 14, 66, glass='#6aa2cf', frame='#f6f2ea', sign=('#2f6b9a',))
+    for k, (x, h, g) in enumerate([(-48, 44, '#7fa9cc'), (-66, 58, '#6f9cc6'), (-84, 36, '#8db3d2'), (48, 52, '#7fa9cc'),
+                                   (66, 38, '#8db3d2'), (84, 60, '#6f9cc6'), (-104, 30, '#8db3d2'), (104, 34, '#7fa9cc')]):
+        w_ = rnd.uniform(11, 15); FOOT.append((x, 18 + (k % 3) * 3, w_ / 2 + 2.5, 8.5))
+        MP.tower('sky%d' % k, (x, 18 + (k % 3) * 3, 0.6), w_, 12, h, glass=g, frame='#eef0ee', setback=k % 2 == 0)
     # ---------- promenade palms ----------
     for k in range(-13, 14):
         x = k * 6.0 + rnd.uniform(-0.6, 0.6)
@@ -93,19 +95,25 @@ def build():
         M.palm('palm%d' % k, (x, 34.5, 0.62), h=rnd.uniform(5.5, 7.0), lean=rnd.uniform(3, 10), rot=rnd.uniform(0, 6.28), seed=k + 50)
     # ---------- traffic (moving slowly in 4 lanes) ----------
     cols = ['#f2c230', '#f2c230', '#f6f3ea', '#d8352a', '#3f6fa8', '#f2c230', '#2f3e48', '#e8e4da']
+    bus_x = -30
     for lane, (yl, dirn) in enumerate([(39.5, 1), (42.5, 1), (45.5, -1), (48.5, -1)]):
         for k in range(9):
             x0 = -90 + k * 20 + rnd.uniform(-4, 4) + lane * 5
+            if lane == 2 and abs(x0 - bus_x) < 12:
+                continue                                 # keep the bus's lane clear (no car inside the bus)
             c = cols[(k + lane) % len(cols)]
             ob = MP.car('car%d_%d' % (lane, k), (x0, yl, 0.6), 0 if dirn > 0 else math.pi, col=c, taxi=c == '#f2c230')
             ob.keyframe_insert('location', frame=1)
             ob.location.x += dirn * rnd.uniform(14, 22); ob.keyframe_insert('location', frame=192)
             _linear(ob)
-    MP.bus('bus0', (-30, 45.5, 0.6), math.pi, col='#d8352a', double=True)
+    bo = MP.bus('bus0', (bus_x, 45.5, 0.6), math.pi, col='#d8352a', double=True)
+    bo.keyframe_insert('location', frame=1); bo.location.x -= 16; bo.keyframe_insert('location', frame=192); _linear(bo)
     # ---------- the beach: umbrellas, towels, crowd ----------
     ucols = ['#e2574c', '#f2b33d', '#3f8fd2', '#f08fb0', '#ffffff', '#58b46a', '#9b6fd0']
     for k in range(70):
         x = rnd.uniform(-70, 70); y = rnd.uniform(4, 27); z = sand_h(x, y)
+        if _in_foot(x, y):
+            continue
         c = ucols[k % len(ucols)]
         U = G.root('umb%d' % k, (x, y, z))
         G.cyl(U, 'pole', 0.04, 2.2, MT.solid('#f2efe6', name='pole_m'), (0, 0, 0), seg=6)
@@ -115,6 +123,8 @@ def build():
     shirts = ['#e2574c', '#3f8fd2', '#f2b33d', '#f6f3ea', '#58b46a', '#f08fb0', '#2f3e5a']
     for k in range(170):
         x = rnd.uniform(-75, 75); y = rnd.uniform(-6, 28)
+        if _in_foot(x, y):
+            continue
         z = -0.75 if y < shore(x) - 0.5 else sand_h(x, y)     # waist-deep swimmers in the shallows
         MP.person('p%d' % k, (x, y, z), rnd.uniform(0, 6.28), shirt=shirts[k % len(shirts)], pants=['#2f3e5a', '#e8e4da', '#3f6fa8'][k % 3],
                   skin=['#e8b896', '#c98e64', '#8a5a3c', '#f1c9a5'][k % 4], sit=(k % 4 == 0 and y > 4))
@@ -153,6 +163,13 @@ def build():
     return dict(cam=[(1, (-3, 98, 50), (0, -60, 0)),
                      (96, (-1.5, 93, 47.5), (0, -66, 1)),
                      (192, (0, 88, 45), (0, -72, 2))], lens=26)
+
+
+FOOT = []
+
+
+def _in_foot(x, y):
+    return any(abs(x - fx) < hw and abs(y - fy) < hd for fx, fy, hw, hd in FOOT)
 
 
 def _linear(ob):
