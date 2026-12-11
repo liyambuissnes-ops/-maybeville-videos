@@ -1286,6 +1286,32 @@ def pat_head(adult, kid, f0, side='r', pats=3):
     look_at(adult, f0 - 4, top, dur=8); expr(kid, f0 + 14, 'joy'); expr(adult, f0 + 10, 'soft')
 
 
+def _clear_loc_keys(per, fa, fb):
+    """drop the root location keys between frames fa..fb (so a re-posed move doesn't keep stale ground_lock keys)"""
+    for fc in [c for c in PO._fcs(per.arm) if c.data_path == 'location']:
+        for kp in [k for k in fc.keyframe_points if fa <= k.co.x <= fb][::-1]:
+            fc.keyframe_points.remove(kp)
+
+
+def _head_gap(a, b, f):
+    """mesh gap (m) between two people's heads at frame f, hair and ears included, measured the way the bug scan does
+    (scene_check.head_gap). 9.0 = far apart."""
+    import os, sys
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'checks')
+    if d not in sys.path:
+        sys.path.append(d)
+    import scene_check as SCK
+    sc = bpy.context.scene; sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    data = {p.name: SCK._mesh(SCK.person_objs(p), dg) for p in (a, b)}
+    bc = {p.name: SCK._bone_cache(p) for p in (a, b)}
+    old = SCK.HEAD_GAP; SCK.HEAD_GAP = 9.0
+    try:
+        g = [x[0] for x in (SCK.head_gap(a, b, data, bc, sc), SCK.head_gap(b, a, data, bc, sc)) if x]
+    finally:
+        SCK.HEAD_GAP = old
+    return min(g) if g else 9.0
+
+
 def _head_dist(a, b, f):
     """distance between two people's head centres (middle of the Head bone) at frame f"""
     bpy.context.scene.frame_set(f); PO.upd()
@@ -1306,21 +1332,27 @@ def kiss_forehead(adult, kid, f0, dur=16, hold=20):
     th = math.degrees(math.acos(1 - knee / (L1 + L2)))
     amt = min(1.3, 0.5 + (drop - knee) * 2.5)
     # Dec 11 bug guard: the lean was a guess and pushed the kid's head 9 cm into the adult's face.
-    # Now: pose, measure head centre to head centre, ease the lean off until the heads just touch (lips on forehead).
-    for _ in range(12):
+    # Now: pose, ground-lock, look, THEN measure the head-to-head mesh gap (hair counts) over the whole hold (ground_lock xy slides
+    # the root forward when the hips tilt, so measuring before it said 19.6 cm while the heads overlapped 9 cm);
+    # ease the lean off until the heads are ~2 cm apart (lips at the forehead, keeps the 1.5 cm head gap).
+    f_end = f0 + dur * 2 + hold
+    for _ in range(14):
+        _clear_loc_keys(adult, f0 + 1, f_end - 1)
         lean_over(adult, f0, amount=amt, dur=dur, hold=hold)
         rest(adult, f0, LEG_BONES); _root_key(adult, f0, loc=base)
         for f in (f0 + dur, f0 + dur + hold):
             _crouch(adult, f, base, th, th * 1.6)
-        rest(adult, f0 + dur * 2 + hold, LEG_BONES); _root_key(adult, f0 + dur * 2 + hold, loc=base)
+        rest(adult, f_end, LEG_BONES); _root_key(adult, f_end, loc=base)
         for s in ('l', 'r'):
             PO.setr(adult, "thigh_" + s, x=th + 18 * amt, frame=f0 + dur)
             PO.key(adult, ['thigh_' + s], f0 + dur + hold)
-        if _head_dist(adult, kid, f0 + dur) >= (adult.head_r + kid.head_r) * 1.05 or amt <= 0.25:
+        ground_lock(adult, f0, f_end, both=True, xy=True)
+        look_at(adult, f0, kh, dur=dur)
+        hd = min(_head_gap(adult, kid, f) for f in range(f0 + dur // 2, f0 + dur + hold + 1, 3))
+        hc = min(_head_dist(adult, kid, f) for f in range(f0 + dur // 2, f0 + dur + hold + 1, 3))
+        if (hd >= 0.016 and hc >= adult.head_r + kid.head_r) or amt <= 0.1:   # unsigned gap: centres rule out a deep overlap
             break
-        amt -= 0.08
-    ground_lock(adult, f0, f0 + dur * 2 + hold, both=True, xy=True)
-    look_at(adult, f0, kh, dur=dur)
+        amt -= 0.06 if hd > -0.03 else 0.14
     expr(adult, f0 + dur - 2, 'eyes_closed'); expr(kid, f0 + dur, 'eyes_closed')
     expr(adult, f0 + dur + hold, 'soft'); expr(kid, f0 + dur + hold, 'joy')
 
@@ -1704,9 +1736,9 @@ def hug_from_behind(a, b, f0, dur=14, hold=30):
     for f in (f0 + dur, f0 + dur + hold):
         bpy.context.scene.frame_set(f); PO.upd()
         for s_, sg in (('l', 1), ('r', -1)):
-            palm = _skin_pt(b, chest + bside * sg * 0.06 - Vector((0, 0, 0.04)), bfwd, gap=0.035)   # palm on b's front
+            palm = _skin_pt(b, chest + bside * sg * 0.11 + Vector((0, 0, 0.02)), bfwd, gap=0.06)   # palm on b's front, wide apart
             sh = a.arm.matrix_world @ PO.pb(a, 'upperarm_' + s_).head
-            pole = sh + bside * sg * 0.9 - bfwd * 0.2 - Vector((0, 0, 0.25))                     # elbow out round b's ribs
+            pole = sh + bside * sg * 0.9 + bfwd * 0.45 - Vector((0, 0, 0.15))                     # elbow forward round b's flank (forearm hugs the side, no chord through the belly)
             PO.hand_to(a, s_, palm - bfwd * 0.05, pole_world=pole, frame=f)
             PO.curl(a, s_, 0.25, frame=f)
         PO.setr(a, 'spine_02', x=8, frame=f); PO.setr(a, 'Head', x=10, z=10, frame=f)
