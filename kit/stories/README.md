@@ -9,9 +9,10 @@ and `kit/library/INDEX.md` list everything.
 powershell -ExecutionPolicy Bypass -File tools\make_video.ps1 -Story kit\stories\<name>\story.py -Still   # frame 1 look check
 powershell -ExecutionPolicy Bypass -File tools\make_video.ps1 -Story kit\stories\<name>\story.py          # full video
 ```
-Full run = glitch scan (stops on any pop) -> render -> captions/label (+ `sound.wav` from the story folder) -> MP4 ->
+Full run = bug guard scan (stops on any pop, body-in-body, body-in-room or broken pose; `-AllowClips` overrides, say why) -> render -> captions/label (+ `sound.wav` from the story folder) -> MP4 ->
 contact sheet. Output in the story folder: `<name>.mp4`, `<name>_sheet.png`, `frames\`, `log.txt`.
-Options: `-Samples 12`, `-Start 1 -End 60`, `-SkipScan`, `-MaxPops 2`. Run it in the background and wait for the notification.
+Options: `-Samples 12`, `-Start 1 -End 60`, `-SkipScan`, `-MaxPops 2`, `-AllowClips`.
+Scan only, no render (fast, do this first): `powershell -ExecutionPolicy Bypass -File tools\bug_check.ps1 kit\stories\<name>\story.py` (OK/BUGS + `scan.txt`). Run it in the background and wait for the notification.
 
 **Several shots, one video:** one story folder per shot (`<video>_s1`, `<video>_s2` ...), then
 ```

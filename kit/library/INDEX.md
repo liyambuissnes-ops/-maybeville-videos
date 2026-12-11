@@ -91,5 +91,7 @@ sunny_window, golden_hour, night (warm lamps + blue window), garage_fluorescent,
 - `set_still.py -- SET`, `motion_clip.py -- CLIP OFFSET`, `sh checks/run_batch.sh A..H` (frames + MP4 + sheet), `sh checks/check_all.sh [clips]` (no-render foot/hand checks -> out/motion_checks.txt), `grid.py` (contact sheets)
 - `lineup.py` -> out/lineup.png, `face_sheet.py` -> out/face_sheet.png, `props_sheet.py -- lights|furniture|decor|small`
 
+- **Bug guard (Dec 11):** `checks/scene_check.py` scans a story without rendering: POP (joint jumps, per-joint limits), CLIP (body in body; heads closer than 1.5 cm), ROOM (body in furniture/walls), POSE (neck > 70 deg turn / 15 deg tilt, spine, elbows/knees backwards). Run `tools\bug_check.ps1 <story.py> [...]` (OK/BUGS per story, `scan.txt` beside it). Joint limits live in `pose.py` (`LIMITS`, `limit_pass`, `rest_head` for sleeping heads; `LIMITS=0` = measure only). Whole-kit audit: `tools\kit_audit.ps1` -> `plans/AUDIT.md`. Notes: `plans/HANDOFF-bug-guard.md`.
+
 ## Status / next
 See `plans/HANDOFF-library.md` and `plans/LIBRARY-CHECKLIST.md`. Old `sets.py` rooms are the clay versions; use the Rooms v2 scripts.
