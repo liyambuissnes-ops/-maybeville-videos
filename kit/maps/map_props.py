@@ -364,14 +364,190 @@ def water_slide(name, loc, h=14.0, cols=('#e2574c', '#f2b33d', '#3f8fd2', '#58b4
 
 
 def cloud(name, loc, size=10.0, seed=0):
-    """puffy low-poly cloud: cluster of flattened faceted balls, flat bottom, white with a soft grey underside"""
+    """big soft cumulus: 14-18 overlapping smooth puffs piled higher in the middle, flat grey-blue belly.
+    Shading kept soft (facet_deg) so they read like the reference clouds, not faceted rocks."""
     import random as _r
     rnd = _r.Random(seed)
     R = G.root(name, loc)
-    top = MT.solid('#ffffff', rough=1.0, name='cloud_w'); bot = MT.solid('#dfe5ee', rough=1.0, name='cloud_g')
-    for k in range(9):
-        x = rnd.uniform(-1, 1) * size * 0.8; y = rnd.uniform(-0.4, 0.4) * size * 0.6
-        r = size * rnd.uniform(0.3, 0.55) * (1 - abs(x) / (size * 1.6))
-        G.ball(R, 'puff', r, top, (x, y, r * 0.35), scale=(1, 0.8, 0.8), seg=10, rings=7)
-    G.ball(R, 'base', size * 0.9, bot, (0, 0, 0), scale=(1.1, 0.5, 0.18), seg=12, rings=6)
+    top = MT.solid('#ffffff', rough=1.0, name='cloud_w'); mid = MT.solid('#eef1f6', rough=1.0, name='cloud_m')
+    bot = MT.solid('#cfd6e2', rough=1.0, name='cloud_g')
+    for k in range(rnd.randint(14, 18)):
+        x = rnd.uniform(-1, 1) * size; y = rnd.uniform(-0.35, 0.35) * size * 0.7
+        r = size * rnd.uniform(0.28, 0.5) * (1.15 - abs(x) / (size * 1.4))
+        z = r * 0.45 + (size * 0.25 * (1 - abs(x) / size) if k % 3 == 0 else 0)
+        ob = G.ball(R, 'puff', r, top if k % 4 else mid, (x, y, z), scale=(1, 0.85, 0.75), seg=18, rings=12)
+        ob['facet_deg'] = 75
+    ob = G.ball(R, 'base', size * 1.05, bot, (0, 0, 0), scale=(1.15, 0.5, 0.16), seg=18, rings=10)
+    ob['facet_deg'] = 75
+    return R
+
+
+# ---------- map 1 v3 pieces (Dec 11): our own swaps for the reel-1 layout ----------
+def balcony_hotel(name, loc, w=18, d=14, floors=16, wall='#f3ece0', accent='#e07a5f', rot=0.0):
+    """stepped beach hotel: 3 tiers, every floor has a balcony slab + glass rail on the sea + side faces,
+    sliding-door glass behind, colour accent fins, rooftop garden on the terraces + pool on the top tier"""
+    R = G.root(name, loc, rot)
+    W = MT.solid(wall, rough=0.9, name=name + '_wall'); A = MT.solid(accent, rough=0.9, name=name + '_acc')
+    glass = window_grid(name + '_glass', '#4f86b5', '#43779f', '#e9eef2', cols=1.6, rows=3.0)
+    rail = MT.solid('#bcd6e6', rough=0.4, name='balrail')
+    storefronts(R, name, w + 1, d + 1, '#e8dfd0')
+    z = 5.2; tiers = [(w, d, int(floors * 0.5)), (w * 0.8, d * 0.8, int(floors * 0.3)), (w * 0.6, d * 0.6, floors - int(floors * 0.5) - int(floors * 0.3))]
+    for ti, (tw, td, nf) in enumerate(tiers):
+        h = nf * 3.0
+        G.box(R, 'core', (tw - 1.2, td - 1.2, h), glass, (0, 0, z + h / 2))
+        for k in range(nf):
+            fz = z + k * 3.0
+            G.box(R, 'slab', (tw, td, 0.22), W, (0, 0, fz))
+            for (sx, sy, lw, ld) in ((0, -td / 2 + 0.03, tw, 0.05), (-tw / 2 + 0.03, 0, 0.05, td), (tw / 2 - 0.03, 0, 0.05, td)):
+                G.box(R, 'rail', (lw, ld, 1.0), rail, (sx, sy, fz + 0.6))
+        for sx in (-tw / 2, -tw / 6, tw / 6, tw / 2):
+            G.box(R, 'fin', (0.35, td + 0.1, h), A if ti == 0 else W, (sx, 0, z + h / 2))
+        G.box(R, 'roofslab', (tw + 0.3, td + 0.3, 0.35), W, (0, 0, z + h + 0.1))
+        z += h + 0.3
+    leaf = MT.solid('#5d9a44', rough=0.9, name='roofleaf')
+    for ti in (0, 1):
+        tw, td, nf = tiers[ti]; zt = 5.2 + sum(t[2] * 3.0 + 0.3 for t in tiers[:ti + 1])
+        nw = tiers[ti + 1][0]
+        for sx in (-1, 1):
+            x = sx * (tw + nw) / 4
+            G.box(R, 'planter', ((tw - nw) / 2 - 0.4, td * 0.8, 0.5), MT.solid('#b58a5a', name='planter'), (x, 0, zt + 0.25))
+            for k in range(3):
+                G.ball(R, 'shrub', 0.9, leaf, (x, -td * 0.25 + k * td * 0.25, zt + 1.1), seg=8, rings=6)
+    G.box(R, 'toppool', (tiers[2][0] * 0.6, tiers[2][1] * 0.5, 0.3), MT.solid('#5fd0e0', name='toppool'), (0, 0, z + 0.2))
+    return R
+
+
+def round_tower(name, loc, r=8.0, h=70.0, glass='#5f97c8', frame='#f2f4f6', crown='#e9edf0'):
+    """round glass tower: podium with shops, cylinder shaft with window grid + floor rings, a slanted glass crown"""
+    R = G.root(name, loc)
+    storefronts(R, name, r * 2 + 2, r * 2 + 2, '#e6e2da')
+    wm = window_grid(name + '_win', glass, _tone(glass, 0.85), frame, cols=2.2, rows=3.0)
+    G.cyl(R, 'shaft', r, h - 5, wm, (0, 0, 5), seg=32, smooth=True)
+    ring = MT.solid(frame, name=name + '_ring')
+    for k in range(int((h - 5) // 3.0)):
+        G.cyl(R, 'ring', r + 0.15, 0.14, ring, (0, 0, 5 + k * 3.0), seg=32)
+    me = bpy.data.meshes.new('crown'); n = 32; vs = []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        vs.append((math.cos(a) * r, math.sin(a) * r, h)); vs.append((math.cos(a) * r * 0.9, math.sin(a) * r * 0.9, h + 4 + 4 * math.sin(a)))
+    fs = [(2 * k, 2 * ((k + 1) % n), 2 * ((k + 1) % n) + 1, 2 * k + 1) for k in range(n)] + [tuple(2 * k + 1 for k in range(n))]
+    me.from_pydata(vs, [], fs); _link(R, me, 'crown', MT.solid('#9cc3e0', rough=0.4, name=name + '_crown'))
+    G.cyl(R, 'spire', 0.25, 8, MT.solid(crown, name='spire'), (0, -r * 0.3, h + 4), seg=8)
+    return R
+
+
+def lighthouse(name, loc, h=14.0):
+    """red/white banded tapered lighthouse on a round rock base, gallery rail, glass lantern, red cap"""
+    R = G.root(name, loc)
+    G.cyl(R, 'base', 3.2, 1.6, MT.solid('#8c8a84', rough=1.0, name='lh_rock'), (0, 0, -0.6), r2=2.6, seg=12, smooth=False)
+    red = MT.solid('#d8352a', name='lh_red'); white = MT.solid('#f8f5ee', name='lh_white')
+    n = 6
+    for k in range(n):
+        z0 = 1.0 + k * h / n; r0 = 1.6 - 0.5 * k / n; r1 = 1.6 - 0.5 * (k + 1) / n
+        G.cyl(R, 'band', r0, h / n, red if k % 2 == 0 else white, (0, 0, z0), r2=r1, seg=16)
+    top = 1.0 + h
+    G.cyl(R, 'gallery', 1.7, 0.2, white, (0, 0, top), seg=16)
+    for k in range(12):
+        a = k * math.pi / 6
+        G.rod(R, (math.cos(a) * 1.6, math.sin(a) * 1.6, top), (math.cos(a) * 1.6, math.sin(a) * 1.6, top + 0.8), 0.03, white, name='gpost', seg=4)
+    G.cyl(R, 'lantern', 0.9, 1.4, MT.solid('#fff3c4', rough=0.4, name='lh_glass'), (0, 0, top + 0.2), seg=12)
+    G.cyl(R, 'cap', 1.1, 1.0, red, (0, 0, top + 1.6), r2=0.1, seg=12)
+    return R
+
+
+def carousel(name, loc, r=5.0):
+    """pier carousel: round deck, ring of 12 posts with horses, striped conical tent roof with a flag"""
+    R = G.root(name, loc)
+    G.cyl(R, 'deck', r, 0.4, MT.solid('#f6f1e4', name='car_deck'), (0, 0, 0), seg=24)
+    gold = MT.solid('#e8b94a', rough=0.6, name='car_gold')
+    cols = ['#f6f3ea', '#e2574c', '#3f8fd2', '#f2b33d']
+    for k in range(12):
+        a = k * math.pi / 6; x, y = math.cos(a) * r * 0.75, math.sin(a) * r * 0.75
+        G.cyl(R, 'post', 0.06, 3.2, gold, (x, y, 0.4), seg=6)
+        G.box(R, 'horse', (0.3, 1.1, 0.6), MT.solid(cols[k % 4], name='horse_%d' % (k % 4)), (x, y, 1.2 + 0.3 * (k % 2)), rot=(0, 0, a), bevel=0.12)
+    G.cyl(R, 'core', 1.0, 3.4, MT.solid('#e2574c', name='car_core'), (0, 0, 0.4), seg=12)
+    for k in range(16):
+        a0 = k * math.pi / 8; a1 = (k + 1) * math.pi / 8
+        me = bpy.data.meshes.new('tent')
+        me.from_pydata([(math.cos(a0) * r * 1.05, math.sin(a0) * r * 1.05, 3.6), (math.cos(a1) * r * 1.05, math.sin(a1) * r * 1.05, 3.6), (0, 0, 6.2)], [], [(0, 1, 2)])
+        _link(R, me, 'tent', MT.solid('#e2574c' if k % 2 else '#f8f5ee', rough=0.9, name='tent_%d' % (k % 2)))
+    G.cyl(R, 'valance', r * 1.05, 0.5, MT.solid('#e8b94a', name='car_val'), (0, 0, 3.1), seg=24)
+    G.cyl(R, 'pole', 0.05, 1.6, gold, (0, 0, 6.1), seg=6)
+    me = bpy.data.meshes.new('flag'); me.from_pydata([(0, 0, 7.6), (0.9, 0, 7.35), (0, 0, 7.1)], [], [(0, 1, 2)])
+    _link(R, me, 'flag', MT.solid('#3f8fd2', name='car_flag'))
+    return R
+
+
+def parasail(name, boat_loc, rot=0.0, chute=('#f2b33d', '#e2574c'), up=26.0):
+    """speedboat towing a parasail: tow line up and back to a striped canopy with a rider"""
+    R = motorboat(name, boat_loc, rot, L=5.0, stripe='#2f6b9a')
+    back = Vector((-math.cos(rot), -math.sin(rot), 0))
+    cp = Vector(boat_loc) + back * 30 + Vector((0, 0, up))
+    S = G.root(name + '_chute', tuple(cp), rot)
+    for k in range(8):
+        a0 = math.radians(-70 + k * 17.5); a1 = math.radians(-70 + (k + 1) * 17.5)
+        me = bpy.data.meshes.new('canopy')
+        me.from_pydata([(0, math.sin(a0) * 5, math.cos(a0) * 2.6), (0, math.sin(a1) * 5, math.cos(a1) * 2.6),
+                        (2.2, math.sin(a1) * 4.6, math.cos(a1) * 2.4), (2.2, math.sin(a0) * 4.6, math.cos(a0) * 2.4)], [], [(0, 1, 2, 3)])
+        _link(S, me, 'canopy', MT.solid(chute[k % 2], rough=0.9, name='chute_%d' % (k % 2)))
+    lm = MT.solid('#3a3a40', name='towline')
+    G.rod(S, (1.1, 0, -4.5), (1.1, -3.5, 1.0), 0.02, lm, name='riser', seg=4)
+    G.rod(S, (1.1, 0, -4.5), (1.1, 3.5, 1.0), 0.02, lm, name='riser', seg=4)
+    person(name + '_rider', (cp.x, cp.y, cp.z - 6.2), rot, shirt='#3f8fd2')
+    lo = G.root(name + '_line', (0, 0, 0))
+    G.rod(lo, tuple(Vector(boat_loc) + Vector((0, 0, 1.2)) + back * 2), tuple(cp + Vector((0, 0, -4.6))), 0.03, lm, name='tow', seg=4)
+    return R
+
+
+def jetski(name, loc, rot=0.0, col='#2f8a6a'):
+    R = G.root(name, loc, rot)
+    secs = []
+    for (x, w, z0, z1) in [(-1.4, 0.45, 0.1, 0.55), (-0.6, 0.55, 0.0, 0.7), (0.4, 0.5, 0.0, 0.8), (1.2, 0.3, 0.15, 0.6), (1.6, 0.05, 0.35, 0.45)]:
+        secs.append([(x, -w, z0), (x, w, z0), (x, w * 0.8, z1), (x, -w * 0.8, z1)])
+    loft(R, 'body', secs, MT.solid(col, rough=0.75, name='jetski_%s' % col))
+    G.box(R, 'seat', (1.1, 0.5, 0.25), MT.solid('#222428', name='jsseat'), (-0.4, 0, 0.8), bevel=0.08)
+    G.box(R, 'wake', (6.0, 1.4, 0.02), MT.solid('#f2f6f4', name='wake'), (-4.2, 0, 0.02))
+    person(name + '_rider', (0, 0, 0.6), 0, shirt='#e2574c', sit=True).parent = R
+    return R
+
+
+def kiosk(name, loc, rot=0.0, body='#7fc3e0', roof='#f6f1e4', sign='#f08fb0'):
+    """ice-cream kiosk: rounded booth, serving hatch with counter, striped canopy, giant cone on top"""
+    R = G.root(name, loc, rot)
+    G.box(R, 'booth', (3.0, 2.2, 2.4), MT.solid(body, name=name + '_body'), (0, 0, 1.2), bevel=0.2)
+    G.box(R, 'hatch', (1.8, 0.06, 0.9), MT.solid('#35526a', rough=0.5, name='hatch'), (0, -1.12, 1.6))
+    G.box(R, 'counter', (2.0, 0.5, 0.1), MT.solid(roof, name=name + '_ctr'), (0, -1.3, 1.1))
+    for k in range(6):
+        G.box(R, 'canopy', (0.5, 1.0, 0.05), MT.solid('#e2574c' if k % 2 else '#f8f5ee', name='kc_%d' % (k % 2)), (-1.25 + k * 0.5, -1.4, 2.35), rot=(math.radians(-18), 0, 0))
+    G.cyl(R, 'cone', 0.35, 1.2, MT.solid('#d9a860', name='cone'), (0, 0, 2.4), r2=0.02, rot=(math.pi, 0, 0), seg=10)
+    G.ball(R, 'scoop', 0.45, MT.solid(sign, name=name + '_scoop'), (0, 0, 2.55), seg=10, rings=8)
+    return R
+
+
+def volleyball(name, loc, rot=0.0):
+    R = G.root(name, loc, rot)
+    white = MT.solid('#f8f5ee', name='vb_white')
+    for sx in (-4.6, 4.6):
+        G.cyl(R, 'post', 0.06, 2.5, white, (sx, 0, 0), seg=6)
+    G.box(R, 'net', (9.2, 0.03, 0.9), MT.solid('#3a3a40', rough=0.9, name='vb_net'), (0, 0, 1.95))
+    G.box(R, 'tape', (9.2, 0.05, 0.08), white, (0, 0, 2.42))
+    for (x0, y0, x1, y1) in ((-4.5, -4.5, 4.5, -4.5), (-4.5, 4.5, 4.5, 4.5), (-4.5, -4.5, -4.5, 4.5), (4.5, -4.5, 4.5, 4.5)):
+        G.box(R, 'line', (abs(x1 - x0) + 0.08, abs(y1 - y0) + 0.08, 0.02), MT.solid('#3f8fd2', name='vb_line'), ((x0 + x1) / 2, (y0 + y1) / 2, 0.01))
+    for k in range(4):
+        person(name + '_pl%d' % k, (-2.5 + (k % 2) * 5, (-2.2 if k < 2 else 2.2), 0), 0, shirt=['#e2574c', '#3f8fd2'][k // 2]).parent = R
+    return R
+
+
+def buoy_line(name, p0, p1, n=16, col='#f2b33d'):
+    R = G.root(name, (0, 0, 0))
+    m = MT.solid(col, name='buoy_%s' % col)
+    for k in range(n + 1):
+        p = Vector(p0).lerp(Vector(p1), k / n)
+        G.ball(R, 'buoy', 0.35, m, (p.x, p.y, 0.1), seg=8, rings=6)
+    return R
+
+
+def floatie(name, loc, col='#f08fb0'):
+    R = G.root(name, loc)
+    G.torus(R, 'ring', 0.55, 0.2, MT.solid(col, name='float_%s' % col), (0, 0, 0.05), seg=16, rseg=8)
     return R
