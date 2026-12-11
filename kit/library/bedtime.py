@@ -57,6 +57,29 @@ def flashlight_on(per, f0, light, on=True):
             s.keyframe_insert('default_value', frame=f)
 
 
+def beam_dust(name='dust', loc=(0, 0, 0), rot=0, coll=None, size=(0.7, 0.7, 0.5), n=220, r=0.0018, seed=11, drift=0.05, frames=240):
+    """dust motes hanging in a box of air (loc = its centre), drifting slowly. Plain matte specks: they show up only where the
+    flashlight beam hits them, so no volume and no extra render time. 4 meshes that float at different speeds."""
+    import random
+    rnd = random.Random(seed); R = G.root(name, loc, rot, coll); mt = MT.solid('#fff3dc', 0.9)
+    oct_ = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
+    tri = [(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)]
+    for k in range(4):
+        vs, fs = [], []
+        for _ in range(n // 4):
+            p = [rnd.uniform(-0.5, 0.5) * s for s in size]; q = r * rnd.uniform(0.6, 1.5); o = len(vs)
+            vs += [tuple(p[i] + v[i] * q for i in range(3)) for v in oct_]; fs += [tuple(i + o for i in t) for t in tri]
+        me = bpy.data.meshes.new('%s_motes%d' % (name, k)); me.from_pydata(vs, [], fs); me.materials.append(mt)
+        ob = bpy.data.objects.new(me.name, me); G.coll_link(ob, coll); ob.parent = R
+        d = [rnd.uniform(-1, 1) for _ in range(3)]; ph = rnd.uniform(0, 6.28)
+        for f in range(1, frames + 1, 12):
+            t = f / 24.0
+            ob.location = (drift * (d[0] * t * 0.3 + 0.3 * math.sin(t * 0.9 + ph)), drift * (d[1] * t * 0.3 + 0.3 * math.cos(t * 0.7 + ph)),
+                           drift * (0.25 * t + 0.2 * math.sin(t * 1.1 + ph)) - drift * 0.6)
+            ob.keyframe_insert('location', frame=f)
+    return R
+
+
 def note3(name='note', loc=(0, 0, 0), rot=0, coll=None, lines=('no monsters.', 'thank you, mom.'), date='', w=0.17, h=0.12,
           paper='#f6edd2', ink='#2a3550'):
     """a paper note, face -Y, top +Z, two strips of tape on the top corners, handwriting + a small date"""

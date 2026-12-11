@@ -8,7 +8,8 @@ KID = dict(id='kid', kind='kid', hair='short', outfit='pajamas', skin='tan', hai
 
 STORY = dict(
     frames=120, samples=12, room='grow_bedroom', variant='age5', drop=['pillow_seam*'],
-    props=[dict(fn='BT.flashlight3', name='flashlight', at=(0, 0, 0))],
+    props=[dict(fn='BT.flashlight3', name='flashlight', at=(0, 0, 0)),
+           dict(fn='BT.beam_dust', name='dust', at=(-0.78, 0.1, 0.27), size=(0.75, 0.75, 0.48))],
     cast=[dict(MOM, at=(-0.18, 0.46), yaw=-46), dict(KID, at=(-1.3, 0.7), yaw=0)],
     beats=[
         dict(f=-4, who='kid', do='sit_up_in_bed', until=126, bed_top=(-1.3, 0.72, 0.71), prop=46, look=(-0.3, -0.9, 0.85)),
