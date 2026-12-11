@@ -989,6 +989,11 @@ from items import *                                        # noqa: E402,F401,F40
 from items import MOVES_ITEMS                              # noqa: E402
 MOVES += MOVES_ITEMS
 
+# bedtime pack (Dec 11, video 011): flashlight, sitting up in bed, looking under the bed
+from bedtime import sit_up_in_bed, look_under_bed, thumbs_up, flashlight_on   # noqa: E402,F401
+from bedtime import MOVES_BEDTIME                          # noqa: E402
+MOVES += MOVES_BEDTIME
+
 
 def carry_kid(adult, child, f0, f1=None, **kw):
     """story beat name for motions.carry (adult carries a child in both arms). Plain 'carry' in a story resolves to

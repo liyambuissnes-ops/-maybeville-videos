@@ -56,9 +56,11 @@ ROOMS = [
     (49, 'fair', 'places', 'rooms_places', ('dusk', 'outnight'), ('store_snackcart_93',), 'Fair at golden hour'),
     (50, 'station', 'places', 'rooms_places', ('day', 'golden'), ('x_dgllajfo05a_50',), 'Train station platform'),
     (51, 'downtown', 'places', 'rooms_city', ('sun', 'dusk', 'outnight'), (), 'Downtown avenue (video 010)'),
+    (52, 'grow_bedroom', 'bedrooms', 'rooms_011', ('age5', 'age7', 'age10', 'age14', 'age18'), (), 'Bedroom that grows up, night (video 011)'),
 ]
 
 _P['dusk_in'] = 'golden'
+_P.update({'age%d' % a: 'night_lamp' for a in (5, 7, 10, 14, 18)})
 
 
 def get(key):

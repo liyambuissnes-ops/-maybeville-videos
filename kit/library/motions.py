@@ -844,13 +844,25 @@ def lie_asleep(per, f0, f1, bed_top_world, yaw=0, breath=1.0):
     PO.rest_head(per)                                  # bug guard: a resting head may tilt 30 deg, not 15
     z = Vector(bed_top_world)
     _root_key(per, f0, loc=z + Vector((0, 0, 0.11)), rot=(math.radians(-90), 0, math.radians(yaw)))
+    up = 0.0; PO.upd(); hd = per.arm.matrix_world @ PO.pb(per, 'Head').head                   # a real bed: the quilt + pillow carry the
+    for ob in bpy.context.scene.objects:                                            # body 3 cm higher than the bare mattress
+        if ob.type == 'MESH' and ob.name.startswith('pillow') and (ob.matrix_world.translation - hd).length < 0.45:
+            _root_key(per, f0, loc=z + Vector((0, 0, 0.145))); up = 29.0; break      # and the back leans up onto the pillow
+    PO.setr(per, 'spine_01', x=up * 0.5, frame=f0); PO.setr(per, 'neck_01', x=-up * 0.3, frame=f0)   # (audit: body was INSIDE it)
     for s, sx in (('l', 1), ('r', -1)):
         PO.setr(per, 'upperarm_' + s, x=4, z=-sx * 6, frame=f0); PO.setr(per, 'lowerarm_' + s, x=20, frame=f0); PO.curl(per, s, 0.35, frame=f0)
         PO.setr(per, 'thigh_' + s, x=4, frame=f0); PO.setr(per, 'calf_' + s, x=6, frame=f0); PO.setr(per, 'foot_' + s, x=-30, frame=f0)
     PO.setr(per, 'Head', z=14, frame=f0)
     for f in range(f0, f1 + 1, 6):
         br = math.sin(2 * math.pi * f / FPS / 4.5)
-        PO.setr(per, 'spine_02', x=-2.0 * breath * br, frame=f); PO.setr(per, 'spine_03', x=-1.5 * breath * br, frame=f)
+        PO.setr(per, 'spine_02', x=up * 0.3 - 2.0 * breath * br, frame=f); PO.setr(per, 'spine_03', x=up * 0.2 - 1.5 * breath * br, frame=f)
+    if up:                                                                           # arms rest on the belly, not down into the pillow
+        bpy.context.scene.frame_set(f0); PO.upd(); A = per.arm.matrix_world; k = per.arm.data.bones['thigh_l'].head_local.z
+        A3 = A.to_3x3(); be = (A @ PO.pb(per, 'spine_01').head).lerp(A @ PO.pb(per, 'spine_02').head, 0.7); up_ = Vector((0, 0, 1))
+        for s, sx in (('l', 1), ('r', -1)):
+            sd = A3 @ Vector((sx, 0, 0)); ft = A3 @ Vector((0, 0, -1)); w = be + up_ * (0.06 + 0.09 * k) + ft * 0.03 + sd * 0.13 * k
+            _put(per, s, f0, wrist=w, F=(ft * 0.45 - sd * 0.8 - up_ * 0.1).normalized(), P=-up_, pole=w + sd * 0.5 - up_ * 0.3)
+            PO.curl(per, s, 0.25, frame=f0)
     expr(per, f0, 'asleep')
 
 
@@ -2316,8 +2328,8 @@ def secondary(f0, f1, people=None, hair=True, head=True, hk=90.0, hc=9.0, gain=1
                     d, v = st[t.name]
                     for _ in range(sub):
                         v += (-55.0 * d - 6.0 * v - acc * gain - Vector((0, 0, 0))) * h; d += v * h
-                    if d.length > 0.06:
-                        d *= 0.06 / d.length
+                    if d.length > 0.028:                       # was 0.06: a ponytail came off the head (011 f66)
+                        d *= 0.028 / d.length
                     st[t.name] = [d, v]
                 yw = [S[j]['yaw'] for j in (i - 1, i, i + 1)]
                 dy1 = (yw[2] - yw[1] + math.pi) % (2 * math.pi) - math.pi; dy0 = (yw[1] - yw[0] + math.pi) % (2 * math.pi) - math.pi
