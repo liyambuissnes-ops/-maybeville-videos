@@ -55,6 +55,7 @@ ROOMS = [
     (48, 'ice_cream', 'places', 'rooms_places', ('day', 'dusk_in'), ('diner_ketchup_60',), 'Ice cream shop'),
     (49, 'fair', 'places', 'rooms_places', ('dusk', 'outnight'), ('store_snackcart_93',), 'Fair at golden hour'),
     (50, 'station', 'places', 'rooms_places', ('day', 'golden'), ('x_dgllajfo05a_50',), 'Train station platform'),
+    (51, 'downtown', 'places', 'rooms_city', ('sun', 'dusk', 'outnight'), (), 'Downtown avenue (video 010)'),
 ]
 
 _P['dusk_in'] = 'golden'

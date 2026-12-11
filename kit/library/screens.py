@@ -15,8 +15,8 @@ import os, sys, json, hashlib, subprocess, math
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, 'cache')
-SCREEN_V = 2
-SIZES = dict(phone=(400, 860), tablet=(720, 960), laptop=(960, 600), tv=(960, 540))
+SCREEN_V = 4
+SIZES = dict(phone=(400, 860), tablet=(720, 960), laptop=(960, 600), tv=(960, 540), wide=(960, 540), tall=(540, 960), alert=(900, 420))
 FONTS = dict(reg='C:/Windows/Fonts/segoeui.ttf', semi='C:/Windows/Fonts/seguisb.ttf', bold='C:/Windows/Fonts/segoeuib.ttf',
              light='C:/Windows/Fonts/segoeuil.ttf', icon='C:/Windows/Fonts/segmdl2.ttf', serif='C:/Windows/Fonts/georgia.ttf')
 IC = dict(phone='\ue717', mail='\ue715', camera='\ue722', msg='\ue8bd', home='\ue80f', send='\ue724', photo='\ue91b',
@@ -619,8 +619,59 @@ def _laptop(u, c):
     return H
 
 
+def _billboard(u, c):
+    """city screens (video 010): mode ad | ad2 | error | off | reconnect | chalk | map. Works on any size."""
+    W, H = u.W, u.H; md = c.get('mode', 'ad'); s = min(W, H) / 540.0
+    if md in ('ad', 'ad2'):
+        bg, fg, acc = c.get('cols', ('#2f7fc4', '#ffffff', '#ffd84a') if md == 'ad' else ('#f0a23a', '#2b2522', '#ffffff'))
+        u.rect(0, 0, W, H, bg)
+        u.circle(W * 0.78, H * 0.18, 140 * s, acc)
+        hx, hy, hw = W * 0.5, H * (0.3 if H > W else 0.3), 150 * s           # friendly robot head
+        u.rect(hx - hw / 2, hy - hw * 0.4, hw, hw * 0.8, fg, r=40 * s)
+        u.rect(hx - 4 * s, hy - hw * 0.4 - 40 * s, 8 * s, 40 * s, fg); u.circle(hx, hy - hw * 0.4 - 44 * s, 12 * s, acc)
+        for ex in (-0.22, 0.22):
+            u.circle(hx + hw * ex, hy - 8 * s, 20 * s, bg)
+        u.rect(hx - 34 * s, hy + 34 * s, 68 * s, 12 * s, bg, r=6 * s)
+        u.text(c.get('brand', 'NOVA AI'), W / 2, H * 0.52, (150 if H > W else 200) * s, fg, 'bold', 'CENTER', width=W * 0.98)
+        u.text(c.get('line', 'your whole day, planned.'), W / 2, H * 0.52 + (190 if H > W else 230) * s, (66 if H > W else 80) * s, fg, 'semi', 'CENTER', width=W * 0.98)
+    elif md == 'error':
+        u.rect(0, 0, W, H, '#14161c'); u.rect(0, 0, W, 10 * s, '#d9453a'); u.rect(0, H - 10 * s, W, 10 * s, '#d9453a')
+        u.circle(W / 2, H * 0.24, 70 * s, '#d9453a'); u.text('!', W / 2, H * 0.24, 100 * s, '#ffffff', 'bold', 'CENTER', valign='CENTER')
+        u.text(c.get('title', 'AI OFFLINE'), W / 2, H * 0.4, (150 if H > W else 190) * s, '#ffffff', 'bold', 'CENTER', width=W * 0.98)
+        u.text(c.get('line', 'ERROR 503  ·  NO RESPONSE'), W / 2, H * 0.4 + (330 if H > W else 210) * s, (52 if H > W else 64) * s, '#ff8a7a', 'semi', 'CENTER', width=W * 0.98)
+    elif md == 'off':
+        u.rect(0, 0, W, H, '#101317'); u.rect(W * 0.1, H * 0.12, W * 0.08, H * 0.76, '#171b21')
+    elif md == 'reconnect':
+        u.rect(0, 0, W, H, '#0f1a33')
+        u.text('AI IS BACK.', W / 2, H * 0.06, (150 if H > W else 210) * s, '#ffffff', 'bold', 'CENTER', width=W * 0.98)
+        u.text('RECONNECT?', W / 2, H * 0.06 + (300 if H > W else 230) * s, (100 if H > W else 130) * s, '#9fc4ff', 'semi', 'CENTER', width=W * 0.98)
+        bw, bh, by = (210 if H > W else 300) * s, (120 if H > W else 140) * s, H * 0.68
+        u.rect(W / 2 - bw - 30 * s, by, bw, bh, '#3fae5a', r=20 * s); u.text('YES', W / 2 - bw / 2 - 30 * s, by + bh / 2, 96 * s, '#ffffff', 'bold', 'CENTER', valign='CENTER')
+        u.rect(W / 2 + 30 * s, by, bw, bh, '#5a6070', r=20 * s); u.text('NO', W / 2 + bw / 2 + 30 * s, by + bh / 2, 96 * s, '#ffffff', 'bold', 'CENTER', valign='CENTER')
+    elif md == 'chalk':
+        u.rect(0, 0, W, H, '#7a4a2a'); u.rect(16 * s, 16 * s, W - 32 * s, H - 32 * s, '#2f3d36')
+        lines = c.get('lines', ['CASH ONLY'])
+        n = len(lines); sz = c.get('size', 74) * s
+        for k, ln in enumerate(lines):
+            u.text(ln, W / 2, H / 2 + (k - (n - 1) / 2) * sz * 1.25, sz, ('#f4efe2', '#f6c453', '#f2b6c4')[k % 3],
+                   'C:/Windows/Fonts/segoeprb.ttf', 'CENTER', valign='CENTER')
+    elif md == 'alert':                                     # phone-style emergency alert card (video 010)
+        u.rect(0, 0, W, H, '#f4f4f6'); u.rect(0, 0, W, 96, '#d9453a')
+        u.circle(56, 48, 30, '#ffffff'); u.text('!', 56, 48, 46, '#d9453a', 'bold', 'CENTER', valign='CENTER')
+        u.text(c.get('head', 'EMERGENCY ALERT'), 104, 48, 44, '#ffffff', 'bold', valign='CENTER')
+        u.text(c.get('title', 'AI HAS DISAPPEARED'), W / 2, 150, 84, '#1e2226', 'bold', 'CENTER', width=W * 0.94)
+        u.text(c.get('line', 'Every AI on Earth just went offline.'), W / 2, 290, 46, '#5a6070', 'semi', 'CENTER', width=W * 0.94)
+    elif md == 'map':
+        u.rect(0, 0, W, H, '#e8e2cf')
+        for k in range(7):
+            u.rect(0, H * (k + 0.5) / 7, W, 14 * s, '#ffffff'); u.rect(W * (k + 0.5) / 7, 0, 14 * s, H, '#ffffff')
+        u.rect(W * 0.6, H * 0.1, W * 0.25, H * 0.25, '#a8d08a'); u.circle(W * 0.3, H * 0.6, 26 * s, '#d9453a')
+        u.text(c.get('title', 'CITY MAP'), 24 * s, 20 * s, 40 * s, '#2b2522', 'bold')
+    return H
+
+
 LAYOUTS = dict(chat=_chat, call=_call, video_call=_video_call, lock=_lock, voicemail=_voicemail, photos=_photos,
-               home=_home, tv=_tv, laptop=_laptop)
+               home=_home, tv=_tv, laptop=_laptop, billboard=_billboard)
 
 
 def _render_screen(spec, out):
