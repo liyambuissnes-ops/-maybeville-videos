@@ -976,11 +976,11 @@ def jump(per, f0, height=0.22):
     base = per.arm.location.copy()
     bones = LEG_BONES + SPINE + ARM_BONES
     rest(per, f0, bones); _root_key(per, f0, loc=base)
-    c = f0 + 7                                                         # anticipation dip
+    c = f0 + 9                                                         # anticipation dip (Dec 11: 9 f)
     _crouch(per, c, base, 50, 92)
     PO.setr(per, 'spine_01', x=22, frame=c); PO.setr(per, 'spine_02', x=8, frame=c); PO.setr(per, 'Head', x=-10, frame=c)
     _arms_to(per, c, lambda sh, up, fw, sd, al: (sh - up * al * 0.72 - fw * al * 0.55 + sd * 0.06, sh + sd * 0.25 - fw * 0.1), 0.4)
-    t = c + 8                                                          # take-off: legs straight, toes pointed (8 f: arms sweep, no whip)
+    t = c + 11                                                         # take-off (Dec 11: 10 f, 8 popped the hands)
     _crouch(per, t, base, 4, 6, foot=30, lift=0.06)
     PO.setr(per, 'spine_01', x=2, frame=t); PO.setr(per, 'spine_02', x=-4, frame=t)
     _arms_to(per, t, lambda sh, up, fw, sd, al: (sh + up * al * 0.55 + fw * al * 0.55 + sd * al * 0.15, sh + sd * 0.4 - up * 0.1), 0.1)
@@ -988,18 +988,18 @@ def jump(per, f0, height=0.22):
     _crouch(per, top, base, 48, 85, foot=15, lift=height)
     PO.setr(per, 'spine_01', x=-4, frame=top); PO.setr(per, 'spine_02', x=-6, frame=top); PO.setr(per, 'Head', x=-8, frame=top)
     _arms_to(per, top, lambda sh, up, fw, sd, al: (sh + up * al * 0.82 + sd * al * 0.45 + fw * al * 0.12, sh + sd * 0.5 - fw * 0.05), 0.0)
-    dn = top + 4                                                       # coming down: legs reach for the floor
+    dn = top + 5                                                       # coming down: legs reach for the floor
     _crouch(per, dn, base, 12, 20, foot=10, lift=0.05)
     _arms_to(per, dn, lambda sh, up, fw, sd, al: (sh + up * al * 0.3 + sd * al * 0.6 + fw * al * 0.2, sh + sd * 0.5 - up * 0.2), 0.1)
-    ld = dn + 5                                                        # land soft (5 f: arms come down smoothly)
+    ld = dn + 9                                                        # land soft (Dec 11: 7 f, 5 stopped the fall in 2 frames)
     _crouch(per, ld, base, 46, 84)
     PO.setr(per, 'spine_01', x=18, frame=ld); PO.setr(per, 'spine_02', x=6, frame=ld); PO.setr(per, 'Head', x=-6, frame=ld)
     _arms_to(per, ld, lambda sh, up, fw, sd, al: (sh - up * al * 0.4 + fw * al * 0.55 + sd * al * 0.3, sh + sd * 0.4 - up * 0.3), 0.3)
-    _crouch(per, ld + 5, base, 8, 12)                                   # little bounce up
-    PO.setr(per, 'spine_01', x=2, frame=ld + 5)
-    rest(per, ld + 11, bones); _root_key(per, ld + 11, loc=base)
-    ground_lock(per, f0, ld + 11)
-    expr(per, f0, 'smile'); expr(per, c, 'grin'); expr(per, top, 'laugh'); expr(per, ld + 11, 'grin')
+    _crouch(per, ld + 6, base, 8, 12)                                   # little bounce up
+    PO.setr(per, 'spine_01', x=2, frame=ld + 6)
+    rest(per, ld + 13, bones); _root_key(per, ld + 13, loc=base)
+    ground_lock(per, f0, ld + 13)
+    expr(per, f0, 'smile'); expr(per, c, 'grin'); expr(per, top, 'laugh'); expr(per, ld + 13, 'grin')
 
 
 def cry_shake(per, f0, f1, hands_to_face=True):
@@ -1543,7 +1543,7 @@ def high_five(a, b, f0, aside='r', bside='l'):
     (elbow bent, palm facing the other), quick accelerating swing into the hit, palms meet (no overlap), bounce
     off, little lean in on the hit, then both arms drop down in front. ~32 frames."""
     sc = bpy.context.scene
-    up1, hit, reb, hold = f0 + 7, f0 + 11, f0 + 16, f0 + 19
+    up1, hit, reb, hold = f0 + 9, f0 + 14, f0 + 19, f0 + 22             # Dec 11: a touch slower (1-frame snaps)
     end = hold + 11
     sc.frame_set(f0); PO.upd()
     pa = a.arm.matrix_world @ PO.pb(a, 'Head').head; pb_ = b.arm.matrix_world @ PO.pb(b, 'Head').head

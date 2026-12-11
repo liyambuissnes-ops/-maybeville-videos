@@ -260,6 +260,8 @@ if S.get('secondary', True) and cast:
     MO.secondary(1, NF, people=list(cast.values()))
 if S.get('limits', True) and cast:                      # bug guard: neck / spine inside PO.LIMITS (after secondary)
     PO.limit_pass(list(cast.values()), 1, NF)
+if S.get('despike', True) and cast:                     # bug guard (Dec 11): smooth 1-frame arm / head snaps, last pass
+    PO.despike(list(cast.values()), 1, NF)
 MO.install_face_handler()
 
 # ================================================================ light

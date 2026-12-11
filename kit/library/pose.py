@@ -423,3 +423,59 @@ def limit_pass(people, f0, f1):
                 p = pb(per, b); p.rotation_mode = 'XYZ'
                 p.rotation_euler = [math.radians(v) for v in s[b]]
                 p.keyframe_insert('rotation_euler', frame=f)
+
+
+DESPIKE_CHAINS = {'l': ['clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l'], 'r': ['clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r'],
+                  'head': ['neck_01', 'Head']}
+DESPIKE_JOINTS = {'l': ['hand_l', 'lowerarm_l'], 'r': ['hand_r', 'lowerarm_r'], 'head': ['Head']}
+
+
+def despike(people, f0, f1, lim=0.03, iters=24, win=3):
+    """Dec 11 bug guard: the LAST pass. Wherever a hand / forearm / head jerks more than `lim` (m per frame^2, the
+    scan's POP test, just under its 3.5 / 3 cm limits), that chain's rotations are smoothed over +-win frames
+    (1-2-1 average of the neighbours, repeated). Only the spike frames change; everything else stays as keyed.
+    Fast moves (jump arm throw, throw/catch, high five, gesture flicks) keep their shape, minus the 1-frame snap."""
+    sc = bpy.context.scene; fr = list(range(f0, f1 + 1)); n = len(fr)
+    if n < 5 or not people:
+        return
+    for it in range(iters):
+        P = {}; R = {}
+        for i, f in enumerate(fr):
+            sc.frame_set(f)
+            for per in people:
+                M = per.arm.matrix_world
+                for ch, bones in DESPIKE_CHAINS.items():
+                    for b in DESPIKE_JOINTS[ch]:
+                        if b in per.arm.pose.bones:
+                            P.setdefault((per.name, b), []).append((M @ per.arm.pose.bones[b].tail).copy())
+                    for b in bones:
+                        if b in per.arm.pose.bones:
+                            R.setdefault((per.name, b), []).append(per.arm.pose.bones[b].rotation_euler.copy())
+        fixed = 0
+        for per in people:
+            for ch, bones in DESPIKE_CHAINS.items():
+                hit = set()
+                for j in DESPIKE_JOINTS[ch]:
+                    ps = P.get((per.name, j))
+                    if not ps:
+                        continue
+                    lj = lim if j != 'Head' else lim * 0.85
+                    for i in range(1, n - 1):
+                        if (ps[i + 1] - 2 * ps[i] + ps[i - 1]).length > lj:
+                            hit.update(range(max(1, i - win), min(n - 1, i + win + 1)))
+                if not hit:
+                    continue
+                fixed += 1
+                for b in bones:
+                    rs = R.get((per.name, b))
+                    if not rs:
+                        continue
+                    for i in range(1, n):                       # one continuous branch before averaging
+                        rs[i] = Euler(tuple(rs[i]), rs[i].order); rs[i].make_compatible(rs[i - 1])
+                    pbn = per.arm.pose.bones[b]
+                    for i in sorted(hit):
+                        v = [(rs[i - 1][k] + 2 * rs[i][k] + rs[i + 1][k]) / 4.0 for k in range(3)]
+                        pbn.rotation_euler = v; pbn.keyframe_insert('rotation_euler', frame=fr[i])
+        if not fixed:
+            break
+    sc.frame_set(f0)
