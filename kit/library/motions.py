@@ -696,7 +696,7 @@ def carry(adult, child, f0, f1=None, cradle=True, step=1, look_down=True):
         hips = chest + fwd * 0.17 + right * 0.02 - up * 0.17          # centred in the arms
         for s, sx in (('l', 1), ('r', -1)):
             PO.setr(child, 'thigh_' + s, x=75, z=sx * 6, frame=f0); PO.setr(child, 'calf_' + s, x=80, frame=f0)
-            PO.setr(child, 'upperarm_' + s, x=20, z=-sx * 10, frame=f0); PO.setr(child, 'lowerarm_' + s, x=50, frame=f0)
+            PO.setr(child, 'upperarm_' + s, x=4, z=-sx * 4, frame=f0); PO.setr(child, 'lowerarm_' + s, x=75, y=sx * 10, frame=f0)   # asleep: hands on the belly (Dec 11: x=20 reached into his face)
             PO.curl(child, s, 0.45, frame=f0)
         PO.setr(child, 'Head', z=20, frame=f0)
     else:   # sitting on the forearm, facing the adult
@@ -707,7 +707,47 @@ def carry(adult, child, f0, f1=None, cradle=True, step=1, look_down=True):
     M = Matrix.Translation(hips - R @ Vector((0, 0, hip_c))) @ R.to_4x4()
     child.arm.parent = adult.arm; child.arm.parent_type = 'BONE'; child.arm.parent_bone = 'spine_02'
     PO.upd(); child.arm.matrix_world = M
+    _settle_on_arms(adult, child, f0, fwd, up, arms=False)
+    if cradle:          # Dec 11: the sleeping child's hands rest on its own tummy (a hanging arm went 10 cm into his belly)
+        bpy.context.scene.frame_set(f0); PO.upd()
+        C3 = child.arm.matrix_world.to_3x3(); cf = (C3 @ Vector((0, -1, 0))).normalized()
+        for s, sx in (('l', 1), ('r', -1)):
+            cs = (C3 @ Vector((sx, 0, 0))).normalized()
+            belly = _skin_pt(child, child.arm.matrix_world @ PO.pb(child, 'spine_02').head + cs * 0.04, cf, gap=0.03)
+            csh = child.arm.matrix_world @ PO.pb(child, 'upperarm_' + s).head
+            PO.hand_to(child, s, belly, pole_world=csh + cs * 0.4 - cf * 0.05 - (C3 @ Vector((0, 0, 1))) * 0.2, frame=f0)
+    if cradle:          # Dec 11: hands come to the child (IK onto its underside), not a fixed arm pose it sinks into
+        for f in range(f0, f1 + 1, step):
+            bpy.context.scene.frame_set(f); PO.upd()
+            M = adult.arm.matrix_world.to_3x3(); upv = Vector((0, 0, 1))
+            for s, sx, bone, along in (('l', 1, 'spine_03', 0.0), ('r', -1, 'calf_l', 0.0)):
+                p = child.arm.matrix_world @ PO.pb(child, bone).head
+                if bone == 'calf_l':
+                    p = p.lerp(child.arm.matrix_world @ PO.pb(child, 'calf_r').head, 0.5)
+                tgt = _skin_pt(child, p, -upv, gap=0.035)                    # palm just under the child
+                sh = adult.arm.matrix_world @ PO.pb(adult, 'upperarm_' + s).head
+                side = M @ Vector((sx, 0, 0))
+                PO.hand_to(adult, s, tgt, pole_world=sh + side * 0.5 - upv * 0.6 - (M @ Vector((0, -1, 0))) * 0.1, frame=f)
+                PO.curl(adult, s, 0.45, frame=f)
     expr(child, f0, 'asleep'); expr(adult, f0, 'soft')
+
+
+def _settle_on_arms(adult, child, f, fwd, up, tol=0.03, push=None, arms=True):
+    """Dec 11 bug guard: a carried child was placed by guessed offsets (thigh 11.7 cm in the adult's belly, his
+    forearm 8.7 cm in the child). Measured like the scan: move the child out from the adult's body, then up until
+    the adult's arms are UNDER it (resting, < tol squash), never further: the child still lies on the arms."""
+    from mathutils import Matrix
+    push = push or fwd; out = upw = 0.0
+    for _ in range(24):
+        dt = _part_depth(child, adult, f, b_parts=('pelvis', 'spine', 'neck', 'thigh', 'clavicle'))[0]
+        da = _part_depth(adult, child, f, ('lowerarm', 'hand'))[0] if arms else 0.0   # forearms carry the child
+        if dt > tol and out < 0.15:
+            st = min(0.03, dt * 0.6, 0.15 - out); mv = push * st; out += st
+        elif arms and da > tol and upw < 0.16:
+            st = min(0.02, da * 0.5, 0.16 - upw); mv = up * st; upw += st
+        else:
+            break
+        child.arm.matrix_world = Matrix.Translation(mv) @ child.arm.matrix_world; PO.upd()
 
 
 def _skin_pt(per, pt, out, gap=0.0):
@@ -1342,7 +1382,7 @@ def _sck():
     return SCK
 
 
-def _part_depth(a, b, f, parts=None, other=None):
+def _part_depth(a, b, f, parts=None, other=None, b_parts=None):
     """how deep (m) a's skin is inside b's body at frame f, as the bug scan measures it. parts = bone name prefixes of a
     to test (e.g. ('lowerarm', 'hand')); None = all. other = list of b's objects (default b's whole body).
     Returns (depth, worst bone name)."""
@@ -1351,13 +1391,13 @@ def _part_depth(a, b, f, parts=None, other=None):
     va = SCK._mesh(SCK.person_objs(a), dg)[0]; tb = SCK._mesh(other or SCK.person_objs(b), dg)[1]
     if tb is None:
         return 0.0, None
-    bc = SCK._bone_cache(a); worst = (0.0, None)
+    bc = SCK._bone_cache(a); bcb = SCK._bone_cache(b) if b_parts else None; worst = (0.0, None)
     for v in va[::2]:
         bn = SCK._part(a, v, bc)
         if parts and not bn.startswith(tuple(parts)):
             continue
         r = SCK._inside(tb, v, 0.0)
-        if r and r[1] > worst[0]:
+        if r and r[1] > worst[0] and (not b_parts or SCK._part(b, v, bcb).startswith(tuple(b_parts))):
             worst = (r[1], bn)
     return worst
 
