@@ -688,7 +688,7 @@ def _skin_pt(per, pt, out, gap=0.0):
     from mathutils.bvhtree import BVHTree
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     out = Vector(out).normalized(); best = None
-    for nm in ('_body', '_head'):
+    for nm in ('_body', '_head', '_hair'):              # hair too: a hand ON a head sits on the hair
         ob = bpy.data.objects.get(per.name + nm)
         if not ob:
             continue
@@ -704,7 +704,7 @@ def _skin_pt(per, pt, out, gap=0.0):
 
 
 def hug(a, b, f0, dur=14, hold=30, a_kneels=False):
-    """two people hug: they face each other (call after placing them ~0.35 m apart, facing), arms wrap around.
+    """two people hug: they face each other (call after placing them ~0.42 m apart, facing: closer and the heads touch), arms wrap around.
     Bug guard (Dec 10): the hands land ON the other's back (ray onto the posed skin, palm 3.5 cm out) and the
     elbows are pushed out and back, so forearms go round the ribs instead of through them."""
     bpy.context.scene.frame_set(f0)
@@ -718,7 +718,8 @@ def hug(a, b, f0, dur=14, hold=30, a_kneels=False):
             gap = (p.arm.location.xy - o.arm.location.xy).length
             if gap > 0.45:                                       # further apart: lean in so arms reach round, not through
                 PO.setr(p, 'spine_01', x=min(18, (gap - 0.45) * 90), frame=f); PO.upd()
-            hi = (p.arm.matrix_world @ PO.pb(p, 'upperarm_l').head).z < back.z + 0.05
+            psh = (p.arm.matrix_world @ PO.pb(p, 'upperarm_l').head).z; osh = (o.arm.matrix_world @ PO.pb(o, 'upperarm_l').head).z
+            hi = (p is a) if abs(psh - osh) < 0.12 else psh < back.z + 0.05     # same height: one high, one low (arms don't cross)
             psd = p.arm.matrix_world.to_3x3() @ Vector((1, 0, 0))
             for s, sx in (('l', 1), ('r', -1)):
                 side = psd * sx                                  # p's own left / right
@@ -733,16 +734,17 @@ def hug(a, b, f0, dur=14, hold=30, a_kneels=False):
                 else:
                     pn = ofwd
                 tgt = palm - fing * 0.05                         # the wrist sits 5 cm back from the palm centre
-                pole = sh + side * 0.8 - Vector((0, 0, 0.3))       # elbow well out to the side and down: round the ribs
+                pole = sh + side * 1.0 - ofwd * 0.15 - Vector((0, 0, 0.3))   # elbow well out, a bit back and down: round the ribs
                 PO.hand_to(p, s, tgt, pole_world=pole, frame=f)
                 PO.hand_orient(p, s, fing, pn, frame=f)
                 PO.curl(p, s, 0.2, frame=f)
-            PO.setr(p, 'spine_02', x=6, frame=f); PO.setr(p, 'Head', z=12, x=8, frame=f)
+            PO.setr(p, 'spine_02', x=6, frame=f); PO.setr(p, 'Head', y=-20, z=8, x=6, frame=f)   # face turned aside: cheek by cheek, never head in head
     expr(a, f0 + dur, 'eyes_closed'); expr(b, f0 + dur, 'joy')
 
 
 def lie_asleep(per, f0, f1, bed_top_world, yaw=0, breath=1.0):
     """lie on the back on a bed / floor, eyes closed, slow breathing. Head towards +Y of the given yaw"""
+    PO.rest_head(per)                                  # bug guard: a resting head may tilt 30 deg, not 15
     z = Vector(bed_top_world)
     _root_key(per, f0, loc=z + Vector((0, 0, 0.11)), rot=(math.radians(-90), 0, math.radians(yaw)))
     for s, sx in (('l', 1), ('r', -1)):
@@ -1712,6 +1714,7 @@ def sit_side_by_side(people, f0, seat_pts, yaw=0):
 
 def lean_on_shoulder(leaner, other, f0, dur=16, hold=40):
     """leaner tips the head onto the other's shoulder (sitting or standing side by side), eyes close"""
+    PO.rest_head(leaner)                                  # bug guard: a resting head may tilt 30 deg, not 15
     bpy.context.scene.frame_set(f0); PO.upd()
     side = (other.arm.matrix_world.translation - leaner.arm.matrix_world.translation)
     loc = leaner.arm.matrix_world.inverted().to_3x3() @ side
@@ -1862,6 +1865,7 @@ def lie_floor(per, f0, spot_world, yaw=0, dur=44, arms='out'):
 
 def sleep_toss(per, f0, f1, bed_top_world, yaw=0, tosses=1, first=-1):
     """asleep on the back, then rolls onto the side (knees up, hands under the cheek) - restless sleeper"""
+    PO.rest_head(per)                                  # bug guard: a resting head may tilt 30 deg, not 15
     lie_asleep(per, f0, f1, bed_top_world, yaw=yaw)
     z = Vector(bed_top_world) + Vector((0, 0, 0.11))
     seg = (f1 - f0) // (tosses + 1)
@@ -2966,6 +2970,7 @@ def carry_asleep_shoulder(adult, kid, f0, f1, shift=(0.1, 0.08, 0.06), turn=-40.
     """child asleep against the adult's chest, cheek on his RIGHT shoulder, face turned out (reads from behind / the
     right, tinyplanetlab 'carried to bed'). Legs wrap round his waist. Call AFTER the adult's walk / stair_climb.
     shift = (right, forward, up) metres from carry()'s seat; turn = head turn (deg, -40 faces out to his right)."""
+    PO.rest_head(kid)                                  # bug guard: a sleeping cheek may tilt 30 deg, not 15
     carry(adult, kid, f0, f1, cradle=False, look_down=False)
     bpy.context.scene.frame_set(f0); PO.upd()
     A3 = adult.arm.matrix_world.to_3x3(); rgt = A3 @ Vector((-1, 0, 0)); fwd = A3 @ Vector((0, -1, 0))
@@ -2981,8 +2986,8 @@ def carry_asleep_shoulder(adult, kid, f0, f1, shift=(0.1, 0.08, 0.06), turn=-40.
     expr(kid, f0, 'asleep')
 
 
-def shoulder_ride(adult, kid, f0, f1, cheer=None, back=0.2, up=0.2, thigh=(50, 38), calf=60, hold=(0.7, 0.09),
-                  elbow=0.35, head_hold=1.3, bounce=22.0, adult_head=None):
+def shoulder_ride(adult, kid, f0, f1, cheer=None, back=0.28, up=0.2, thigh=(50, 38), calf=60, hold=(0.7, 0.09),
+                  elbow=0.45, head_hold=1.3, bounce=22.0, adult_head=None):
     """child sits on the adult's shoulders, legs down his chest; his hands hold her shins, elbows down by his sides;
     her hands rest on his head, cheer=(fa, fb) lifts both arms (eased 16 frames) between fa and fb.
     adult_head(f) -> extra Head z turn (deg). Call AFTER the adult's walk / stair_climb. Clip check: ~3 cm max."""
@@ -3000,7 +3005,7 @@ def shoulder_ride(adult, kid, f0, f1, cheer=None, back=0.2, up=0.2, thigh=(50, 3
             PO.setr(kid, 'thigh_' + s_, x=thigh[0], y=0, z=sx * thigh[1], frame=f); PO.setr(kid, 'calf_' + s_, x=calf, frame=f)
         PO.setr(kid, 'spine_01', x=-4 + 3 * b, frame=f); PO.setr(kid, 'Head', x=-6 + 4 * b, y=-6, z=8 * math.sin(f * 0.07), frame=f)
         PO.setr(adult, 'neck_01', x=-2, frame=f)
-        PO.setr(adult, 'Head', x=-6 + 2 * b, z=adult_head(f) if adult_head else 0.0, frame=f)
+        PO.setr(adult, 'Head', x=6 + 2 * b, z=adult_head(f) if adult_head else 0.0, frame=f)   # chin a little down: the back of his head stays out of her
         sc_.frame_set(f); PO.upd()
         for s_ in ('l', 'r'):
             kn = kid.arm.matrix_world @ PO.pb(kid, 'calf_' + s_).head
@@ -3015,10 +3020,15 @@ def shoulder_ride(adult, kid, f0, f1, cheer=None, back=0.2, up=0.2, thigh=(50, 3
         krt = kid.arm.matrix_world.to_3x3() @ Vector((-1, 0, 0))
         for s_, sx in (('l', -1), ('r', 1)):
             ks = kid.arm.matrix_world @ PO.pb(kid, 'upperarm_' + s_).head
-            on_head = ht + krt * sx * (adult.head_r * head_hold) + fw * 0.02 + upv * 0.03
+            out_ = (upv * 0.6 + krt * sx * 0.8).normalized()
+            palm_c = _skin_pt(adult, ht + krt * sx * (adult.head_r * head_hold * 0.6) + fw * 0.02, out_, gap=0.035)
+            fing = (-krt * sx - out_ * (-krt * sx).dot(out_)).normalized()     # fingers over the top, along the head
+            on_head = palm_c - fing * 0.05                                     # the wrist, 5 cm back from the palm
             upa = ks + upv * 0.33 + krt * sx * 0.14 + fw * 0.06
             PO.hand_to(kid, s_, on_head.lerp(upa, ch), pole_world=ks + krt * sx * 0.3 - fw * 0.2, frame=f)
-            PO.curl(kid, s_, 0.5 * (1 - ch), frame=f)
+            if ch < 0.99:
+                PO.hand_orient(kid, s_, fing, -out_, frame=f, w=1 - ch)        # palm flat on his head
+            PO.curl(kid, s_, 0.25 * (1 - ch), frame=f)
 
 
 def clip_check(people, frames, depth=0.015, quiet=False):

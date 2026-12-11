@@ -120,6 +120,7 @@ def check_watch(per, f0, side='l', hold=22, dur=12):
 def fall_asleep_sitting(per, f0, f1, nods=1):
     """seated (sit beat first): eyes get heavy, the head sinks, jerks back up once (`nods`), then the chin settles on
     the chest, shoulders slump, eyes closed, slow breathing"""
+    PO.rest_head(per)                                  # bug guard: a resting head may tilt 30 deg, not 15
     T = f1 - f0
     expr(per, f0, 'sleepy')
     PO.key(per, ['neck_01', 'Head', 'spine_02', 'spine_03'], f0)
@@ -139,6 +140,7 @@ def fall_asleep_sitting(per, f0, f1, nods=1):
 def sleep_on_couch(per, f0, f1, couch_top, yaw=0.0, blanket='#9fc4a8'):
     """lies asleep on the couch seat (`couch_top` = a point on the seat cushion, yaw = head direction) under a
     small throw blanket (motions.lie_asleep + a blanket from the body, like read_bedtime_story)"""
+    PO.rest_head(per)                                  # bug guard: a resting head may tilt 30 deg, not 15
     import handling as HA
     MO.lie_asleep(per, f0, f1, couch_top, yaw=yaw, breath=0.6)
     bpy.context.scene.frame_set(f0); bpy.context.view_layer.update()

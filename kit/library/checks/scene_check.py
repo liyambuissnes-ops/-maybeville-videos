@@ -172,7 +172,7 @@ def run(people, frames, step=None, room=True, quiet=False, ignore=()):
     sc.frame_set(frames[0]); bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     _, stat_tree, stat_owner = _mesh(stat, dg) if room else (None, None, None)
-    pp_rows, room_rows, pose_rows = [], [], []
+    pp_rows, room_rows, pose_rows, head_rows = [], [], [], []
     tested = frames[::step]
     for f in tested:
         sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
@@ -190,7 +190,7 @@ def run(people, frames, step=None, room=True, quiet=False, ignore=()):
                     bn = _part(per, v, bc[per.name])
                     r = _inside(tb, v, DEPTH['hand_people'] if bn.startswith('hand') else DEPTH['head_people'] if bn in ('Head', 'neck_01') else DEPTH['people'])
                     if r:
-                        k = '%s %s inside %s' % (per.name, nice(bn), other.name)
+                        k = '%s %s inside %s %s' % (per.name, nice(bn), other.name, nice(_part(other, v, bc[other.name])))
                         worst[k] = max(worst.get(k, 0), r[1])
                 pp_rows += [(f, k, d) for k, d in worst.items()]
             # person vs room
@@ -208,10 +208,17 @@ def run(people, frames, step=None, room=True, quiet=False, ignore=()):
                 room_rows += [(f, k, d) for k, d in worst.items()]
             # measured pose
             pose_rows += [(f, '%s %s' % (per.name, re.sub(r' -?\d+$', '', w)), d) for w, d in pose_now(per)]
+        # head gap: two heads closer than HEAD_GAP read as a face buried in a head (009 f41)
+        for i, a in enumerate(people):
+            for b in people[i + 1:]:
+                g = head_gap(a, b, data, bc, sc)
+                if g:
+                    head_rows.append((f, '%s head touches %s head (gap %.3f m, keep %.3f)'
+                                      % (g[1], g[2], g[0], HEAD_GAP), HEAD_GAP - g[0]))
     for nm, f, what, over in PO.CLAMPS:                  # what setr / limit_pass had to clamp (old scripts, wild moves)
         if over > 10.0 and f in range(frames[0], frames[-1] + 1) and nm in [p.name for p in people]:
             pose_rows.append((f, '%s %s (clamped)' % (nm, re.sub(r' -?\d+$', '', what)), over))
-    pp = _spans(pp_rows); rm = _spans(room_rows); ps = _spans(pose_rows)
+    pp = _spans(pp_rows + [(f, re.sub(r' \(gap.*', '', k), d) for f, k, d in head_rows]); rm = _spans(room_rows); ps = _spans(pose_rows)
     pk = pops(people, frames)
     if not quiet:
         for jerk, f, nm, j, lim in pk[:20]:
@@ -239,7 +246,7 @@ def pose_now(per):
     M = b['neck_01'].matrix_basis.to_3x3() @ b['Head'].matrix_basis.to_3x3()
     e = [math.degrees(a) for a in M.to_euler('XYZ')]
     for v, lo, hi, nm in ((e[0], L['nod'][0], L['nod'][1], 'neck nod'), (e[1], -L['turn'], L['turn'], 'neck turn'),
-                          (e[2], -L['roll'], L['roll'], 'neck roll')):
+                          (e[2], -PO.roll_max(per), PO.roll_max(per), 'neck roll')):
         over = max(lo - v, v - hi)
         if over > POSE_TOL:
             out.append(('%s %.0f' % (nm, v), over))
@@ -247,9 +254,30 @@ def pose_now(per):
     over = max(L['spine'][0] - sp, sp - L['spine'][1])
     if over > POSE_TOL:
         out.append(('spine bend %.0f' % sp, over))
-    for h in PO.HINGES:
-        if h in b:
-            x = math.degrees(b[h].matrix_basis.to_euler('XYZ').x)
-            if x < L['hinge_min'] - 8.0:
-                out.append(('%s bends backwards %.0f' % (nice(h), x), L['hinge_min'] - x))
+    for h in PO.HINGES:                                  # geometric: does the forearm / shin point to the BACK of the upper
+        up_ = h.replace('lowerarm', 'upperarm').replace('calf', 'thigh')    # bone? (+X flex turns the child bone's Y
+        if h in b and up_ in b:                                             #  toward the parent's +Z)
+            d = b[h].matrix_basis.to_3x3() @ Vector((0, 1, 0))                # the bend in the joint's own frame
+            ang = math.degrees(math.atan2(-d.z, d.y))
+            if ang > -L['hinge_min'] + 8.0:
+                out.append(('%s bends backwards %.0f' % (nice(h), ang), ang + L['hinge_min']))
     return out
+
+
+HEAD_GAP = 0.015         # m: two heads closer than this read as one merged blob at 540x960 (009 f41: her cheek 2-13 mm
+                         # from dad's head looked like her face buried in it). Cheek to cheek in a hug keeps 1.5 cm.
+
+
+def head_gap(a, b, data, bc, sc):
+    """(gap m, a, b) when a's head comes closer than HEAD_GAP to b's head (hair and ears count), else None"""
+    ha = (bc[a.name]['Head'][0] + bc[a.name]['Head'][1]) * 0.5; hb = (bc[b.name]['Head'][0] + bc[b.name]['Head'][1]) * 0.5
+    if (ha - hb).length > 0.6 or data[b.name][1] is None:
+        return None
+    tb = data[b.name][1]; gap = 9.0
+    for v in data[a.name][0]:
+        if (v - ha).length > 0.3:
+            continue
+        loc, nor, idx, d = tb.find_nearest(v, 0.2)
+        if loc is not None and (loc - hb).length < 0.3:
+            gap = min(gap, d)
+    return (gap, a.name, b.name) if gap < HEAD_GAP else None

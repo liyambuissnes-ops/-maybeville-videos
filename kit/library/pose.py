@@ -311,6 +311,16 @@ def _val(per, bone, i, frame):
     return math.degrees(pb(per, bone).rotation_euler[i])
 
 
+def roll_max(per):
+    """side-roll limit for this person: 15 awake; a move that rests a head on a shoulder / pillow sets
+    per.arm['roll_max'] = 30 (rest_head) because a sleeping cheek really tilts that far"""
+    return float(per.arm.get('roll_max', LIMITS['roll']))
+
+
+def rest_head(per, deg=30.0):
+    per.arm['roll_max'] = deg
+
+
 def _note(per, frame, what, over):
     if over > 0.5:
         CLAMPS.append((per.name, frame, what, over))
@@ -322,7 +332,7 @@ def _clamp_neck(per, bone, x, y, z, frame):
     f = frame if frame is not None else bpy.context.scene.frame_current
     L = LIMITS; out = []
     for i, v, lo, hi, nm in ((0, x, L['nod'][0], L['nod'][1], 'nod'), (1, y, -L['turn'], L['turn'], 'turn'),
-                             (2, z, -L['roll'], L['roll'], 'roll')):
+                             (2, z, -roll_max(per), roll_max(per), 'roll')):
         if v is None:
             out.append(None); continue
         o = _val(per, other, i, f); s = v + o
@@ -359,7 +369,7 @@ def limit_pass(people, f0, f1):
             S.append({b: [math.degrees(a) for a in pb(per, b).rotation_euler] for b in NECK + SPINE})
         hit = False; prev_roll = None
         for f, s in zip(fr, S):
-            for i, lo, hi, nm in ((0, L['nod'][0], L['nod'][1], 'nod'), (1, -L['turn'], L['turn'], 'turn'), (2, -L['roll'], L['roll'], 'roll')):
+            for i, lo, hi, nm in ((0, L['nod'][0], L['nod'][1], 'nod'), (1, -L['turn'], L['turn'], 'turn'), (2, -roll_max(per), roll_max(per), 'roll')):
                 a, b = s['neck_01'][i], s['Head'][i]; t = a + b
                 c = max(lo, min(hi, t))
                 if nm == 'roll' and prev_roll is not None:
