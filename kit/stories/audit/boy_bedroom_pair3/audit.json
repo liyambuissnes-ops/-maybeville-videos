@@ -1,0 +1,41 @@
+{
+ "room": "boy_bedroom",
+ "windows": [
+  {
+   "who": [
+    "w1",
+    "k2"
+   ],
+   "move": "pat_head",
+   "f0": 4,
+   "f1": 53
+  },
+  {
+   "who": [
+    "w3",
+    "k4"
+   ],
+   "move": "kiss_forehead",
+   "f0": 4,
+   "f1": 53
+  },
+  {
+   "who": [
+    "w5",
+    "m6"
+   ],
+   "move": "lean_on_shoulder",
+   "f0": 4,
+   "f1": 73
+  },
+  {
+   "who": [
+    "w7",
+    "m8"
+   ],
+   "move": "show_phone",
+   "f0": 34,
+   "f1": 103
+  }
+ ]
+}

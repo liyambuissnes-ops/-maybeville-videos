@@ -1,0 +1,14 @@
+{
+ "room": "stairs",
+ "windows": [
+  {
+   "who": [
+    "w1",
+    "t2"
+   ],
+   "move": "pick_up_crying_kid",
+   "f0": 34,
+   "f1": 123
+  }
+ ]
+}

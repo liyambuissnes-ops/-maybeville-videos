@@ -1,0 +1,32 @@
+{
+ "room": "living",
+ "windows": [
+  {
+   "who": [
+    "w1",
+    "b2"
+   ],
+   "move": "rock_baby",
+   "f0": 4,
+   "f1": 63
+  },
+  {
+   "who": [
+    "m3",
+    "k4"
+   ],
+   "move": "piggyback",
+   "f0": 4,
+   "f1": 63
+  },
+  {
+   "who": [
+    "m5",
+    "k6"
+   ],
+   "move": "swing_round",
+   "f0": 4,
+   "f1": 93
+  }
+ ]
+}

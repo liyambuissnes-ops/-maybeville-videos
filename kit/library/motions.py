@@ -1286,6 +1286,14 @@ def pat_head(adult, kid, f0, side='r', pats=3):
     look_at(adult, f0 - 4, top, dur=8); expr(kid, f0 + 14, 'joy'); expr(adult, f0 + 10, 'soft')
 
 
+def _head_dist(a, b, f):
+    """distance between two people's head centres (middle of the Head bone) at frame f"""
+    bpy.context.scene.frame_set(f); PO.upd()
+    ca = a.arm.matrix_world @ ((PO.pb(a, 'Head').head + PO.pb(a, 'Head').tail) * 0.5)
+    cb = b.arm.matrix_world @ ((PO.pb(b, 'Head').head + PO.pb(b, 'Head').tail) * 0.5)
+    return (ca - cb).length
+
+
 def kiss_forehead(adult, kid, f0, dur=16, hold=20):
     """adult leans down and kisses the kid's forehead (both close their eyes)"""
     bpy.context.scene.frame_set(f0); PO.upd()
@@ -1296,14 +1304,21 @@ def kiss_forehead(adult, kid, f0, dur=16, hold=20):
     L1, L2 = _leg_bits(adult); base = adult.arm.location.copy()
     knee = min(drop * 0.3, (L1 + L2) * 0.2)
     th = math.degrees(math.acos(1 - knee / (L1 + L2)))
-    lean_over(adult, f0, amount=min(1.3, 0.5 + (drop - knee) * 2.5), dur=dur, hold=hold)
-    rest(adult, f0, LEG_BONES); _root_key(adult, f0, loc=base)
-    for f in (f0 + dur, f0 + dur + hold):
-        _crouch(adult, f, base, th, th * 1.6)
-    rest(adult, f0 + dur * 2 + hold, LEG_BONES); _root_key(adult, f0 + dur * 2 + hold, loc=base)
-    for s in ('l', 'r'):
-        PO.setr(adult, "thigh_" + s, x=th + 18 * min(1.3, 0.5 + (drop - knee) * 2.5), frame=f0 + dur)
-        PO.key(adult, ['thigh_' + s], f0 + dur + hold)
+    amt = min(1.3, 0.5 + (drop - knee) * 2.5)
+    # Dec 11 bug guard: the lean was a guess and pushed the kid's head 9 cm into the adult's face.
+    # Now: pose, measure head centre to head centre, ease the lean off until the heads just touch (lips on forehead).
+    for _ in range(12):
+        lean_over(adult, f0, amount=amt, dur=dur, hold=hold)
+        rest(adult, f0, LEG_BONES); _root_key(adult, f0, loc=base)
+        for f in (f0 + dur, f0 + dur + hold):
+            _crouch(adult, f, base, th, th * 1.6)
+        rest(adult, f0 + dur * 2 + hold, LEG_BONES); _root_key(adult, f0 + dur * 2 + hold, loc=base)
+        for s in ('l', 'r'):
+            PO.setr(adult, "thigh_" + s, x=th + 18 * amt, frame=f0 + dur)
+            PO.key(adult, ['thigh_' + s], f0 + dur + hold)
+        if _head_dist(adult, kid, f0 + dur) >= (adult.head_r + kid.head_r) * 1.05 or amt <= 0.25:
+            break
+        amt -= 0.08
     ground_lock(adult, f0, f0 + dur * 2 + hold, both=True, xy=True)
     look_at(adult, f0, kh, dur=dur)
     expr(adult, f0 + dur - 2, 'eyes_closed'); expr(kid, f0 + dur, 'eyes_closed')

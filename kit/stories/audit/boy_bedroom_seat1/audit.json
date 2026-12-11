@@ -1,0 +1,45 @@
+{
+ "room": "boy_bedroom",
+ "windows": [
+  {
+   "who": [
+    "w1"
+   ],
+   "move": "sit_chair",
+   "f0": 4,
+   "f1": 43
+  },
+  {
+   "who": [
+    "w1"
+   ],
+   "move": "type_laptop",
+   "f0": 44,
+   "f1": 123
+  },
+  {
+   "who": [
+    "w1"
+   ],
+   "move": "stand_up",
+   "f0": 124,
+   "f1": 163
+  },
+  {
+   "who": [
+    "m2"
+   ],
+   "move": "sit_chair",
+   "f0": 4,
+   "f1": 43
+  },
+  {
+   "who": [
+    "m2"
+   ],
+   "move": "hold_controller",
+   "f0": 44,
+   "f1": 103
+  }
+ ]
+}

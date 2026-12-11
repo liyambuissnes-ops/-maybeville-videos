@@ -1,0 +1,32 @@
+{
+ "room": "living",
+ "windows": [
+  {
+   "who": [
+    "w1",
+    "k2"
+   ],
+   "move": "brush_hair",
+   "f0": 4,
+   "f1": 83
+  },
+  {
+   "who": [
+    "m3",
+    "k4"
+   ],
+   "move": "tie_shoes",
+   "f0": 4,
+   "f1": 113
+  },
+  {
+   "who": [
+    "m5",
+    "k6"
+   ],
+   "move": "carry",
+   "f0": 4,
+   "f1": 63
+  }
+ ]
+}

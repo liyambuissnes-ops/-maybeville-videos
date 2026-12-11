@@ -1,0 +1,69 @@
+{
+ "room": "living",
+ "windows": [
+  {
+   "who": [
+    "w1"
+   ],
+   "move": "sit_chair",
+   "f0": 4,
+   "f1": 43
+  },
+  {
+   "who": [
+    "w1"
+   ],
+   "move": "type_laptop",
+   "f0": 44,
+   "f1": 123
+  },
+  {
+   "who": [
+    "w1"
+   ],
+   "move": "stand_up",
+   "f0": 124,
+   "f1": 163
+  },
+  {
+   "who": [
+    "m2"
+   ],
+   "move": "sit_chair",
+   "f0": 4,
+   "f1": 43
+  },
+  {
+   "who": [
+    "m2"
+   ],
+   "move": "hold_controller",
+   "f0": 44,
+   "f1": 103
+  },
+  {
+   "who": [
+    "w3"
+   ],
+   "move": "sit_chair",
+   "f0": 4,
+   "f1": 43
+  },
+  {
+   "who": [
+    "w3"
+   ],
+   "move": "hold_phone",
+   "f0": 44,
+   "f1": 53
+  },
+  {
+   "who": [
+    "w3"
+   ],
+   "move": "phone_drop_to_lap",
+   "f0": 54,
+   "f1": 93
+  }
+ ]
+}

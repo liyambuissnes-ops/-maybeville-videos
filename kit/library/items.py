@@ -77,18 +77,26 @@ def upright_at(obj, p, yaw=None):
 
 def put(per, side, obj, f, spot, yaw=None, back=14):
     """set the held obj down upright with its root on `spot` at f, let go, arm goes back to its earlier pose"""
-    HA = _H(); h = HA._HELD.get(obj.name)
-    bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
+    HA = _H(); h = HA._HELD.get(obj.name); sc = bpy.context.scene
+    sc.frame_set(f); bpy.context.view_layer.update()
     sh = per.arm.matrix_world @ PO.pb(per, 'upperarm_' + side).head
     far = (Vector(spot) - sh).length
     lean = max(0.0, min(58.0, (far - 0.45) * 90.0))                    # low / far spot: bend at the waist to reach it
-    if lean > 1.0:
-        PO.key(per, ['spine_01', 'spine_02'], f - 12)
-        PO.setr(per, 'spine_01', x=lean, frame=f); PO.setr(per, 'spine_02', x=lean * 0.5, frame=f)
-        PO.setr(per, 'spine_01', x=lean, frame=f + 2); PO.setr(per, 'spine_02', x=lean * 0.5, frame=f + 2)
-        PO.setr(per, 'spine_01', x=0, frame=f + back + 4); PO.setr(per, 'spine_02', x=0, frame=f + back + 4)
-        bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
-    carry(per, side, obj, f, upright_at(obj, spot, yaw))
+    O = upright_at(obj, spot, yaw); keyed = False
+    for _ in range(6):                    # Dec 10: the first guess left the keys 27 cm over a bench: bend more until it lands
+        if lean > 1.0:
+            if not keyed:
+                PO.key(per, ['spine_01', 'spine_02'], f - 12); keyed = True
+            PO.setr(per, 'spine_01', x=lean, frame=f); PO.setr(per, 'spine_02', x=lean * 0.5, frame=f)
+            PO.setr(per, 'spine_01', x=lean, frame=f + 2); PO.setr(per, 'spine_02', x=lean * 0.5, frame=f + 2)
+            PO.setr(per, 'spine_01', x=0, frame=f + back + 4); PO.setr(per, 'spine_02', x=0, frame=f + back + 4)
+            sc.frame_set(f); bpy.context.view_layer.update()
+        carry(per, side, obj, f, O)
+        sc.frame_set(f); bpy.context.view_layer.update()
+        err = (obj.matrix_world.translation - O.translation).length
+        if err < 0.025 or lean >= 78.0:
+            break
+        lean = min(78.0, lean + max(6.0, err * 110.0))
     HA.release(obj, f + 1)
     if h:
         HA._put_back(per, h['rest'], f + back)
@@ -608,10 +616,25 @@ def fix_collar(adult, kid, f0, dur=30):
     expr(adult, fa, 'proud'); expr(kid, pat, 'smile')
 
 
-def bandage_knee(adult, kid, f0, side='r', dur=36):
+def bandage_knee(adult, kid, f0, side='r', dur=36, place=True, dist=0.7, shift=0.24):
     """the kid sits; the adult kneels, one hand steadies the knee from behind, the other presses a plaster on the knee
-    and smooths it (the plaster stays on), then a little pat"""
+    and smooths it (the plaster stays on), then a little pat.
+    place=True: the adult is put `dist` in front of the kid, facing him, moved `shift` toward the kid's right: the
+    adult kneels on the right knee with the LEFT foot planted forward, and that shin has to land outside the kid's legs
+    (straight in front it stood right where the kid's calves hang)"""
     sc = bpy.context.scene
+    if place:
+        sc.frame_set(f0); bpy.context.view_layer.update()
+        R3 = kid.arm.matrix_world.to_3x3()
+        kfw = R3 @ Vector((0, -1, 0)); kfw.z = 0; kfw.normalize()
+        krt = R3 @ Vector((-1, 0, 0)); krt.z = 0; krt.normalize()        # the kid's right
+        root = kid.arm.matrix_world.translation
+        p = Vector((root.x, root.y, adult.arm.location.z)) + kfw * dist + krt * shift
+        knee = kid.arm.matrix_world @ PO.pb(kid, 'calf_' + side).head
+        to = knee - p; to.z = 0                                         # face the knee being patched
+        yaw = math.atan2(to.x, -to.y)
+        MO._root_key(adult, 1, loc=p, rot=(0, 0, yaw)); MO._root_key(adult, f0, loc=p, rot=(0, 0, yaw))
+        sc.frame_set(f0); bpy.context.view_layer.update()
     _crouch_to(adult, f0, 16)
     fa = f0 + 22
     sc.frame_set(fa); bpy.context.view_layer.update()

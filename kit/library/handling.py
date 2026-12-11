@@ -870,6 +870,75 @@ MOVES += ['carry_on_hip', 'kid_on_shoulders', 'spin_kid', 'sit_on_lap', 'lift_ov
           'pick_up_crying_kid', 'tickle', 'wipe_tears', 'hold_face', 'brush_hair', 'tie_shoes', 'read_bedtime_story']
 
 
+# ------------------------------------------------------------------------------------------------ seats (Dec 10)
+def _is_body(ob):
+    """a person's mesh (or anything hanging off a rig): skinned with an armature modifier or parented to one"""
+    while ob is not None:
+        if ob.type == 'ARMATURE' or any(m.type == 'ARMATURE' for m in getattr(ob, 'modifiers', ())):
+            return True
+        ob = ob.parent
+    return False
+
+
+def room_top(pt, above=0.3, below=0.6):
+    """z of the first room surface (cushion, seat, floor) straight down from pt + above; people are looked through.
+    None when nothing is hit within above + below."""
+    sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+    o = Vector(pt) + Vector((0, 0, above)); d = Vector((0, 0, -1)); left = above + below
+    while left > 0:
+        hit, loc, _n, _i, ob, _M = sc.ray_cast(dg, o, d, distance=left)
+        if not hit:
+            return None
+        if not _is_body(ob):
+            return loc.z
+        left -= (loc - o).length + 0.002; o = loc + d * 0.002
+    return None
+
+
+_SIT0 = getattr(MO.sit_chair, 'orig', MO.sit_chair)          # the motions.py one (safe if this module loads twice)
+SINK = 0.015                     # a hip / thigh sinks this far into a cushion (scene_check allows up to 4.5 cm)
+
+
+def sit_chair(per, f0, seat_world, yaw=None, dur=18):
+    """motions.sit_chair, but the seat height comes from the real cushion: a ray down finds the cushion top under the
+    anchor, then the body is measured (skin under the hips + thighs vs the cushion under them) and the sit is redone
+    so the hips rest on the cushion with a small SINK, wherever the anchor's z was"""
+    sc = bpy.context.scene; a = per.arm
+    sc.frame_set(f0); PO.upd()
+    yaw = math.degrees(a.rotation_euler.z) if yaw is None else yaw
+    seat = Vector(seat_world)
+    top = room_top(seat)
+    if top is not None and abs(top - seat.z) < 0.25:
+        seat.z = top
+    _SIT0(per, f0, seat, yaw=yaw, dur=dur)
+    f1 = f0 + dur
+    sc.frame_set(f1); PO.upd()
+    up = Vector((0, 0, 1)); worst = None
+    for s in ('l', 'r'):
+        hp = a.matrix_world @ PO.pb(per, 'thigh_' + s).head; kn = a.matrix_world @ PO.pb(per, 'calf_' + s).head
+        for t in (0.15, 0.45, 0.7):                                  # hip, mid thigh, toward the knee
+            p = hp.lerp(kn, t)
+            skin = _skin(per, p, -up)                                 # underside of the body there
+            rt = room_top(Vector((skin.x, skin.y, p.z)), above=0.0, below=0.4)
+            if rt is None:
+                continue
+            sink = rt - skin.z
+            if worst is None or sink > worst:
+                worst = sink
+    if worst is not None:
+        dz = max(-0.15, min(0.15, worst - SINK))
+        if abs(dz) > 0.005:
+            seat.z += dz
+            sc.frame_set(f0); PO.upd()
+            _SIT0(per, f0, seat, yaw=yaw, dur=dur)
+            sc.frame_set(f1); PO.upd()
+
+
+sit_chair.orig = _SIT0
+MO.sit_chair = sit_chair                                      # every sit (story beats and moves that sit people) lands on the cushion
+MOVES += ['sit_chair']
+
+
 # step 3 (Dec 9): riding, swings, strollers, driving live in riding.py; story beats find them here
 from riding import *                                       # noqa: E402,F401,F403
 from riding import MOVES_RIDING                            # noqa: E402

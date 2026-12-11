@@ -1,0 +1,69 @@
+{
+ "room": "backyard",
+ "windows": [
+  {
+   "who": [
+    "w1"
+   ],
+   "move": "sit_floor",
+   "f0": 4,
+   "f1": 53
+  },
+  {
+   "who": [
+    "w1"
+   ],
+   "move": "stand_up",
+   "f0": 54,
+   "f1": 93
+  },
+  {
+   "who": [
+    "w1"
+   ],
+   "move": "sit_cross_legged",
+   "f0": 94,
+   "f1": 143
+  },
+  {
+   "who": [
+    "w1"
+   ],
+   "move": "stand_up",
+   "f0": 144,
+   "f1": 183
+  },
+  {
+   "who": [
+    "w1"
+   ],
+   "move": "lie_floor",
+   "f0": 184,
+   "f1": 253
+  },
+  {
+   "who": [
+    "k2"
+   ],
+   "move": "slip_fall",
+   "f0": 4,
+   "f1": 73
+  },
+  {
+   "who": [
+    "t3"
+   ],
+   "move": "crawl",
+   "f0": 4,
+   "f1": 83
+  },
+  {
+   "who": [
+    "k4"
+   ],
+   "move": "sit_floor",
+   "f0": 4,
+   "f1": 53
+  }
+ ]
+}

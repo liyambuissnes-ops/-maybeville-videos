@@ -1,0 +1,13 @@
+{
+ "room": "boy_bedroom",
+ "windows": [
+  {
+   "who": [
+    "k1"
+   ],
+   "move": "lie_asleep",
+   "f0": 1,
+   "f1": 70
+  }
+ ]
+}

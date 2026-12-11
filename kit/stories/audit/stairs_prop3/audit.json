@@ -1,0 +1,13 @@
+{
+ "room": "stairs",
+ "windows": [
+  {
+   "who": [
+    "w1"
+   ],
+   "move": "eat_spoon",
+   "f0": 4,
+   "f1": 103
+  }
+ ]
+}

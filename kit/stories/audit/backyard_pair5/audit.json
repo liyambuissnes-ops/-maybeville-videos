@@ -1,0 +1,41 @@
+{
+ "room": "backyard",
+ "windows": [
+  {
+   "who": [
+    "m1",
+    "k2"
+   ],
+   "move": "tie_shoes",
+   "f0": 4,
+   "f1": 113
+  },
+  {
+   "who": [
+    "w3",
+    "k4"
+   ],
+   "move": "walk_hand_in_hand",
+   "f0": 4,
+   "f1": 93
+  },
+  {
+   "who": [
+    "m5",
+    "k6"
+   ],
+   "move": "carry",
+   "f0": 4,
+   "f1": 63
+  },
+  {
+   "who": [
+    "w7",
+    "b8"
+   ],
+   "move": "rock_baby",
+   "f0": 4,
+   "f1": 63
+  }
+ ]
+}

@@ -221,18 +221,19 @@ def run(people, frames, step=None, room=True, quiet=False, ignore=()):
     pp = _spans(pp_rows + [(f, re.sub(r' \(gap.*', '', k), d) for f, k, d in head_rows]); rm = _spans(room_rows); ps = _spans(pose_rows)
     pk = pops(people, frames)
     if not quiet:
-        for jerk, f, nm, j, lim in pk[:20]:
+        cap = int(os.environ.get('SCAN_LINES', '25'))     # tools/kit_audit.ps1 sets 2000: every line, for the report
+        for jerk, f, nm, j, lim in pk[:max(20, cap)]:
             print('POP f%d %s %s jerk %.3f (limit %.3f)' % (f, nm, j, jerk, lim))
         for tag, D, unit in (('CLIP', pp, 'm'), ('ROOM', rm, 'm'), ('POSE', ps, 'deg')):
             lines = sorted(((sp, k) for k, v in D.items() for sp in v), key=lambda x: ('head touches' not in x[1], -x[0][2]))   # head gaps first
-            for (a, b, d, n), k in lines[:25]:
+            for (a, b, d, n), k in lines[:cap]:
                 fr = 'f%d' % a if a == b else 'f%d-%d' % (a, b)
                 if unit == 'm':
                     print('%s %s %s deepest %.3f m (%d checks)' % (tag, fr, k, d, n))
                 else:
                     print('%s %s %s: %.0f deg over' % (tag, fr, k, d))
-            if len(lines) > 25:
-                print('%s ... %d more' % (tag, len(lines) - 25))
+            if len(lines) > cap:
+                print('%s ... %d more' % (tag, len(lines) - cap))
     res = dict(pops=len(pk), clips=sum(len(v) for v in pp.values()), room=sum(len(v) for v in rm.values()),
                poses=sum(len(v) for v in ps.values()))
     print('SCAN pops=%(pops)d clips=%(clips)d room=%(room)d poses=%(poses)d' % res)

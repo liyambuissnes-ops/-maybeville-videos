@@ -1,0 +1,23 @@
+{
+ "room": "stairs",
+ "windows": [
+  {
+   "who": [
+    "w1",
+    "k2"
+   ],
+   "move": "pat_head",
+   "f0": 4,
+   "f1": 53
+  },
+  {
+   "who": [
+    "w3",
+    "k4"
+   ],
+   "move": "kiss_forehead",
+   "f0": 4,
+   "f1": 53
+  }
+ ]
+}

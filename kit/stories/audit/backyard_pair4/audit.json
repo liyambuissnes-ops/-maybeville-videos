@@ -1,0 +1,41 @@
+{
+ "room": "backyard",
+ "windows": [
+  {
+   "who": [
+    "m1",
+    "k2"
+   ],
+   "move": "tickle",
+   "f0": 4,
+   "f1": 63
+  },
+  {
+   "who": [
+    "w3",
+    "k4"
+   ],
+   "move": "wipe_tears",
+   "f0": 34,
+   "f1": 83
+  },
+  {
+   "who": [
+    "w5",
+    "k6"
+   ],
+   "move": "hold_face",
+   "f0": 34,
+   "f1": 103
+  },
+  {
+   "who": [
+    "w7",
+    "k8"
+   ],
+   "move": "brush_hair",
+   "f0": 4,
+   "f1": 83
+  }
+ ]
+}

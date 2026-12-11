@@ -8,12 +8,5 @@ STORY = dict(
     beats=[dict(f=-6, who='boy', do='sit_chair', seat_world='#seat_1', dur=2),
            dict(f=4, who=['dad', 'boy'], do='bandage_knee', side='r')],
 )
-
-
-def extra(ctx):                      # dad 0.45 m in front of the bench, facing the boy
-    import math
-    b, d = ctx['cast']['boy'], ctx['cast']['dad']
-    y = b.arm.rotation_euler.z
-    fw = ctx['Vector']((math.sin(y), -math.cos(y), 0))
-    d.arm.location = b.arm.location + fw * 0.68                      # kneeling clear of his feet
-    d.arm.rotation_euler.z = y + math.pi
+# dad's spot comes from the move (bandage_knee place=True): 0.7 m in front of the boy, shifted to his right so the
+# kneeling shin lands outside the boy's legs

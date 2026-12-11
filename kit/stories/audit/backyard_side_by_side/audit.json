@@ -1,0 +1,23 @@
+{
+ "room": "backyard",
+ "windows": [
+  {
+   "who": [
+    "w1",
+    "m2"
+   ],
+   "move": "sit_side_by_side",
+   "f0": 4,
+   "f1": 60
+  },
+  {
+   "who": [
+    "w1",
+    "m2"
+   ],
+   "move": "lean_on_shoulder (seated)",
+   "f0": 70,
+   "f1": 140
+  }
+ ]
+}

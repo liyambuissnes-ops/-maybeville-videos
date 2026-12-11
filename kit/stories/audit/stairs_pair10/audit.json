@@ -1,0 +1,23 @@
+{
+ "room": "stairs",
+ "windows": [
+  {
+   "who": [
+    "w1",
+    "k2"
+   ],
+   "move": "walk_hand_in_hand",
+   "f0": 4,
+   "f1": 93
+  },
+  {
+   "who": [
+    "w3",
+    "b4"
+   ],
+   "move": "rock_baby",
+   "f0": 4,
+   "f1": 63
+  }
+ ]
+}

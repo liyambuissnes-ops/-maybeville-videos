@@ -1,0 +1,23 @@
+{
+ "room": "boy_bedroom",
+ "windows": [
+  {
+   "who": [
+    "m1",
+    "k2"
+   ],
+   "move": "tie_shoes",
+   "f0": 4,
+   "f1": 113
+  },
+  {
+   "who": [
+    "w3",
+    "k4"
+   ],
+   "move": "walk_hand_in_hand",
+   "f0": 4,
+   "f1": 93
+  }
+ ]
+}
