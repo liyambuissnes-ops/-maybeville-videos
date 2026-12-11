@@ -69,7 +69,7 @@ PAIR = [
     ('tie_shoes', ('man', 'kid'), ('face', 0.58), 0.4, dict(f1='$F1'), 110),
     ('walk_hand_in_hand', ('woman', 'kid'), ('side', 0.5), 0.4, dict(f1='$F1', path='$PATH', side='r'), 90),
     # the kid is lifted / parented: one per pair, never chained
-    ('carry', ('man', 'kid'), ('face', 0.45), 0.5, dict(f1='$F1'), 60),
+    ('carry_kid', ('man', 'kid'), ('face', 0.45), 0.5, dict(f1='$F1'), 60),
     ('rock_baby', ('woman', 'baby'), ('face', 0.4), 0.5, dict(f1='$F1'), 60),
     ('piggyback', ('man', 'kid'), ('behind_b', 0.4), 0.5, dict(f1='$F1'), 60),
     ('swing_round', ('man', 'kid'), ('face', 0.3), 0.5, dict(), 90),
@@ -325,19 +325,19 @@ def build_room(key):
             todo.remove(item); placed += 1
             ids = [st.person(kd, x, y, yw) for kd, (x, y, yw) in zip(kinds, pos)]
             x0, y0, yw0 = pos[0]; f = 34 if mv in PAIR_PRE else 4
+            fx = fwd(yw0)
+            ctx = dict(A=f, F1=f + w - 12, PATH=[V(x0, y0), V(x0 + fx[0] * 1.6, y0 + fx[1] * 1.6)])
+            a = {}; made = {}                            # props first, so the pre-beats use the SAME prop (was '@P:phone' -> crash)
+            for kk, v in args.items():
+                if isinstance(v, str) and v.startswith('@'):
+                    rr = right(yw0); made[v] = '@' + st.prop(v, (x0 + rr[0] * 0.6, y0 + rr[1] * 0.6, 0.0)); v = made[v]
+                a[kk] = v
+            a = fill(a, ctx)
             for off, who, pm, pa in PAIR_PRE.get(mv, []):
-                pa = dict(pa)
+                pa = {k: made.get(v, v) if isinstance(v, str) else v for k, v in pa.items()}
                 if pa.get('target_world') == '^A':
                     pa['target_world'] = '^' + ids[0]
                 st.beats.append(dict(f=f + off, who=ids[who], do=pm, **pa))
-            fx = fwd(yw0)
-            ctx = dict(A=f, F1=f + w - 12, PATH=[V(x0, y0), V(x0 + fx[0] * 1.6, y0 + fx[1] * 1.6)])
-            a = {}
-            for kk, v in args.items():
-                if isinstance(v, str) and v.startswith('@'):
-                    rr = right(yw0); v = '@' + st.prop(v, (x0 + rr[0] * 0.6, y0 + rr[1] * 0.6, 0.0))
-                a[kk] = v
-            a = fill(a, ctx)
             if mv == 'group_hug':                        # takes a LIST of people: not callable from a beat
                 st.extra.append("ctx['MO'].group_hug([ctx['cast'][i] for i in %r], %d)" % (ids, f))
             else:

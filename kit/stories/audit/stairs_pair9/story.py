@@ -15,6 +15,6 @@ STORY = dict(
     ],
     beats=[
         {'f': 4, 'who': ['m1', 'k2'], 'do': 'tie_shoes', 'f1': 102},
-        {'f': 4, 'who': ['m3', 'k4'], 'do': 'carry', 'f1': 52},
+        {'f': 4, 'who': ['m3', 'k4'], 'do': 'carry_kid', 'f1': 52},
     ],
 )

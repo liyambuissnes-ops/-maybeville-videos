@@ -20,7 +20,7 @@ STORY = dict(
     beats=[
         {'f': 4, 'who': ['m1', 'k2'], 'do': 'tie_shoes', 'f1': 102},
         {'f': 4, 'who': ['w3', 'k4'], 'do': 'walk_hand_in_hand', 'f1': 82, 'path': [[1.245, 0.349], [1.559, -1.22]], 'side': 'r'},
-        {'f': 4, 'who': ['m5', 'k6'], 'do': 'carry', 'f1': 52},
+        {'f': 4, 'who': ['m5', 'k6'], 'do': 'carry_kid', 'f1': 52},
         {'f': 4, 'who': ['w7', 'b8'], 'do': 'rock_baby', 'f1': 52},
     ],
 )

@@ -1692,15 +1692,30 @@ def hand_on_shoulder(a, b, f0, side='r', hold=30):
 
 
 def hug_from_behind(a, b, f0, dur=14, hold=30):
-    """a steps in behind b and wraps both arms around b's chest; b's hands come up to a's arms"""
+    """a steps in behind b and wraps both arms around b's chest; b's hands come up to a's forearms.
+    Dec 11 bug guard: hands were aimed 13 cm in front of b's spine (inside the ribs), forearms went 7 cm through
+    b's chest. Now the palms land ON b's front skin (ray cast), the elbows go out round b's sides, and b's hands
+    land on a's forearms."""
     bpy.context.scene.frame_set(f0); PO.upd()
     chest = b.arm.matrix_world @ PO.pb(b, 'spine_03').head
-    bfwd = b.arm.matrix_world.to_3x3() @ Vector((0, -1, 0)); bside = b.arm.matrix_world.to_3x3() @ Vector((1, 0, 0))
-    PO.key(a, ARM_BONES + ['spine_02', 'Head'], f0)
+    B3 = b.arm.matrix_world.to_3x3()
+    bfwd = (B3 @ Vector((0, -1, 0))).normalized(); bside = (B3 @ Vector((1, 0, 0))).normalized()
+    PO.key(a, ARM_BONES + ['spine_02', 'Head'], f0); PO.key(b, ARM_BONES, f0)
     for f in (f0 + dur, f0 + dur + hold):
-        PO.hand_to(a, 'l', chest + bfwd * 0.13 + bside * 0.05, frame=f); PO.hand_to(a, 'r', chest + bfwd * 0.13 - bside * 0.05, frame=f)
+        bpy.context.scene.frame_set(f); PO.upd()
+        for s_, sg in (('l', 1), ('r', -1)):
+            palm = _skin_pt(b, chest + bside * sg * 0.06 - Vector((0, 0, 0.04)), bfwd, gap=0.035)   # palm on b's front
+            sh = a.arm.matrix_world @ PO.pb(a, 'upperarm_' + s_).head
+            pole = sh + bside * sg * 0.9 - bfwd * 0.2 - Vector((0, 0, 0.25))                     # elbow out round b's ribs
+            PO.hand_to(a, s_, palm - bfwd * 0.05, pole_world=pole, frame=f)
+            PO.curl(a, s_, 0.25, frame=f)
         PO.setr(a, 'spine_02', x=8, frame=f); PO.setr(a, 'Head', x=10, z=10, frame=f)
-        PO.hand_to(b, 'l', chest + bfwd * 0.16 + bside * 0.07, frame=f); PO.hand_to(b, 'r', chest + bfwd * 0.16 - bside * 0.07, frame=f)
+        bpy.context.scene.frame_set(f); PO.upd()
+        for s_, sg in (('l', 1), ('r', -1)):
+            fa = a.arm.matrix_world @ PO.pb(a, 'lowerarm_' + s_).tail                             # a's wrist on b's front
+            tgt = _skin_pt(a, fa + bside * sg * 0.03, bfwd, gap=0.03)
+            PO.hand_to(b, s_, tgt, frame=f)
+            PO.curl(b, s_, 0.35, frame=f)
     expr(a, f0 + dur, 'eyes_closed'); expr(b, f0 + dur, 'joy')
 
 

@@ -22,7 +22,7 @@ STORY = dict(
         {'f': 4, 'who': ['w1', 'k2'], 'do': 'pat_head'},
         {'f': 4, 'who': ['w3', 'k4'], 'do': 'kiss_forehead'},
         {'f': 4, 'who': ['w5', 'm6'], 'do': 'lean_on_shoulder'},
-        {'f': 32, 'who': 'w7', 'do': 'hold_phone', 'phone': '@P:phone'},
+        {'f': 32, 'who': 'w7', 'do': 'hold_phone', 'phone': '@phone_1'},
         {'f': 34, 'who': ['w7', 'm8'], 'do': 'show_phone', 'phone': '@phone_1'},
     ],
 )

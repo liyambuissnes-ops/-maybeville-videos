@@ -953,3 +953,12 @@ MOVES += MOVES_ACTING
 from items import *                                        # noqa: E402,F401,F403
 from items import MOVES_ITEMS                              # noqa: E402
 MOVES += MOVES_ITEMS
+
+
+def carry_kid(adult, child, f0, f1=None, **kw):
+    """story beat name for motions.carry (adult carries a child in both arms). Plain 'carry' in a story resolves to
+    items.carry (carrying an object), so beats that carry a kid use 'carry_kid'."""
+    return MO.carry(adult, child, f0, f1=f1, **kw)
+
+
+MOVES += ['carry_kid']

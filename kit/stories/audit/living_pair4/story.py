@@ -19,7 +19,7 @@ STORY = dict(
         {'id': 'k8', 'kind': 'kid', 'hair': 'short', 'outfit': 'tshirt', 'skin': 'light', 'hair_col': 'brown', 'colors': {'top': 'mustard', 'print': 'none', 'bottom': 'navy'}, 'at': [-2.589, -1.134], 'yaw': -122.4},
     ],
     beats=[
-        {'f': 32, 'who': 'w1', 'do': 'hold_phone', 'phone': '@P:phone'},
+        {'f': 32, 'who': 'w1', 'do': 'hold_phone', 'phone': '@phone_1'},
         {'f': 34, 'who': ['w1', 'm2'], 'do': 'show_phone', 'phone': '@phone_1'},
         {'f': 4, 'who': ['m3', 'k4'], 'do': 'tickle', 'f1': 52},
         {'f': 4, 'who': 'w5', 'do': 'kneel', 'dur': 2},
