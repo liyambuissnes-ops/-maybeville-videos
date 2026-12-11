@@ -2118,7 +2118,7 @@ def piggyback(adult, kid, f0, f1=None, step=2):
     expr(kid, f0, 'laugh'); expr(adult, f0, 'grin')
 
 
-def swing_round(adult, kid, f0, turns=1.5, spin=48, step=2):
+def swing_round(adult, kid, f0, turns=1.0, spin=52, step=2):
     """adult holds the kid under the arms and spins round; the kid's legs fly out, both laugh, then a soft set-down.
     kid must start standing ~0.3 m in front of the adult, facing them."""
     from mathutils import Matrix
@@ -2131,7 +2131,7 @@ def swing_round(adult, kid, f0, turns=1.5, spin=48, step=2):
         R = Matrix.Rotation(math.pi, 3, 'Z') @ Matrix.Rotation(math.radians(tilt), 3, 'X')
         kid.arm.location = hold - R @ Vector((0, 0, chest)); kid.arm.rotation_euler = (math.radians(tilt), 0, math.pi)
         kid.arm.keyframe_insert('location', frame=f); kid.arm.keyframe_insert('rotation_euler', frame=f)
-    up_f, s0, s1 = f0 + 10, f0 + 14, f0 + 14 + spin
+    up_f, s0, s1 = f0 + 12, f0 + 22, f0 + 22 + spin               # Dec 11: 1 turn, 10 f between lift and spin (pops)
     place(f0, 0, 0); place(up_f, 1, 8)
     for f in range(s0, s1 + 1, step):
         k = (f - s0) / spin; e = ss(0, 1, k)
@@ -2146,14 +2146,22 @@ def swing_round(adult, kid, f0, turns=1.5, spin=48, step=2):
         for f in (up_f, s1):
             PO.setr(kid, 'upperarm_' + s, x=-10, z=sx * 0 - sx * 55, frame=f); PO.setr(kid, 'lowerarm_' + s, x=30, frame=f)
     rest(kid, s1 + 14, ARM_BONES + LEG_BONES)
+    # Dec 11: tilting back (legs out) tipped the kid's head 10 cm into his chest: slide the kid out in front of him
+    # (kid is parented to his rig: location keys are in his space, -Y = his front)
+    _push_clear(kid, adult, range(f0, s1 + 13), (0, -1, 0), b_parts=('pelvis', 'spine', 'neck', 'Head', 'clavicle', 'thigh'))
     for f in [f0, up_f] + list(range(s0, s1 + 1, 4)) + [s1 + 12]:
         bpy.context.scene.frame_set(f); PO.upd()
-        lean = 14 if f <= up_f and f > f0 else -8 if s0 <= f <= s1 else 0
+        lean = 6 if f <= up_f and f > f0 else -8 if s0 <= f <= s1 else 0          # Dec 11: 6 (14 bumped heads)
         PO.setr(adult, 'spine_01', x=lean, frame=f)
         bpy.context.scene.frame_set(f); PO.upd()
-        for s in ('l', 'r'):
-            ap = kid.arm.matrix_world @ PO.pb(kid, 'upperarm_' + s).head
-            PO.hand_to(adult, s, ap + (kid.arm.matrix_world.to_3x3() @ Vector((0, 0, -0.07))), frame=f); PO.curl(adult, s, 0.5, frame=f)
+        K3 = kid.arm.matrix_world.to_3x3()
+        for s, sx in (('l', 1), ('r', -1)):
+            ap = kid.arm.matrix_world @ PO.pb(kid, 'upperarm_' + s).head + K3 @ Vector((0, 0, -0.08))
+            ks = (K3 @ Vector((sx, 0, 0))).normalized()                      # Dec 11: hands ON the kid's sides under the
+            tgt = _skin_pt(kid, ap, ks, gap=0.035)                           # arms, elbows out wide (forearms went
+            ash = adult.arm.matrix_world @ PO.pb(adult, 'upperarm_' + ('l' if ks.dot(adult.arm.matrix_world.to_3x3() @ Vector((1, 0, 0))) > 0 else 'r')).head
+            hs = 'l' if ks.dot(adult.arm.matrix_world.to_3x3() @ Vector((1, 0, 0))) > 0 else 'r'   # 6 cm through her chest)
+            PO.hand_to(adult, hs, tgt, pole_world=ash + ks * 0.5 - Vector((0, 0, 0.3)), frame=f); PO.curl(adult, hs, 0.5, frame=f)
     rest(adult, s1 + 22, ARM_BONES + ['spine_01'])
     expr(kid, f0, 'grin'); expr(kid, up_f, 'laugh'); expr(adult, s0, 'laugh'); expr(kid, s1 + 14, 'joy')
 
