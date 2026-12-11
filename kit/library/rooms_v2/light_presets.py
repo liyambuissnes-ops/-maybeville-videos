@@ -244,7 +244,7 @@ def apply(preset, L):
     elif preset == 'night_lamp':
         _world('#0a0f1e', 0.06)
         if win:
-            out.append(_window_glow(L, 90, MOON, size=1.2))
+            out.append(_window_glow(L, L.get('window_w', 90), MOON, size=1.2))
         out.append(_fill(L, 6 * k, (1.0, 0.7, 0.45)))
     elif preset == 'dawn':
         _world('#2a3448', 0.10)

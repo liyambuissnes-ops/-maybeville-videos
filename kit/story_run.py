@@ -378,8 +378,12 @@ for i, sh in enumerate(SHOTS):
     for f in range(fa, fb + 1):
         k = eio((f - fa) / max(1, fb - fa))
         sc.frame_set(f); bpy.context.view_layer.update()
-        cam.location = CA.lerp(CB, k)
         aim = pt(AIM0).lerp(pt(AIM1), k)
+        if sh.get('pov'):                                # her eyes: the camera rides just in front of the person's head
+            h_ = head_of(cast[sh['pov']]) + V(sh.get('eye', (0, 0, 0)))
+            cam.location = h_ + (aim - h_).normalized() * sh.get('ahead', 0.13)
+        else:
+            cam.location = CA.lerp(CB, k)
         if ROLL is not None:                             # camera 'up' = the phone's top, so the screen reads upright
             zc = (cam.location - aim).normalized(); xc = ROLL.cross(zc).normalized(); yc = zc.cross(xc)
             cam.rotation_euler = Matrix((xc, yc, zc)).transposed().to_euler()
@@ -420,6 +424,11 @@ if os.environ.get('SCAN'):                               # SCAN=1: the bug guard
 if os.environ.get('CLIPCHECK'):                        # CLIPCHECK=1: bodies inside each other? (two-body moves, text only)
     MO.clip_check(list(cast.values()), range(1, NF + 1, int(os.environ.get('CSTEP', '6')))); raise SystemExit
 
+if os.environ.get('LIGHTS'):                             # LIGHTS=1: list every light (type, watts, where) and stop (text only)
+    for ob in sorted([o for o in sc.objects if o.type == 'LIGHT'], key=lambda o: -o.data.energy):
+        print('LIGHT %-26s %-5s %7.1f W  at (%.2f, %.2f, %.2f)' % (ob.name, ob.data.type, ob.data.energy, *ob.matrix_world.translation))
+    print('EXPOSURE', sc.view_settings.exposure, 'WORLD', [round(x, 3) for x in sc.world.node_tree.nodes['Background'].inputs[0].default_value[:3]] if sc.world and sc.world.node_tree and 'Background' in sc.world.node_tree.nodes else '?')
+    raise SystemExit
 if os.environ.get('PROBE'):
     print('ANCH', {k: tuple(round(x, 2) for x in a['p']) for k, a in ANCH.items()})
 if os.environ.get('PROBE'):                              # PROBE=mug_mom: is the object in a hand / at a mouth? (text only, cheap)

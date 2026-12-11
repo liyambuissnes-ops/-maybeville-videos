@@ -26,6 +26,9 @@ STORY = dict(
 def extra(ctx):
     G, MT = ctx['G'], ctx['MT']                            # a second pillow behind his back
     G.box(None, 'pillow_back', (0.6, 0.15, 0.4), MT.weave('#f4efe4'), (-1.3, 1.28, 0.90), rot=(-0.5, 0, 0), bevel=0.06, seg=3)
+    # what the flashlight finds under the bed: a lost sock and a toy block (nothing scary)
+    G.box(None, 'lost_sock', (0.07, 0.17, 0.018), MT.matte('#e07a5f', 0.9), (-1.3, 0.2, 0.009), rot=(0, 0, 0.5), bevel=0.008, seg=2)
+    G.box(None, 'toy_block', (0.07, 0.07, 0.07), MT.matte('#e9c46a', 0.8), (-1.52, 0.36, 0.035), rot=(0, 0, 0.3), bevel=0.006)
 
 
 def per_frame(ctx, f):

@@ -15,6 +15,7 @@ import bedtime as BT
 W, D, H, WY = 3.6, 4.6, 2.55, 1.6
 BED = dict(x=-1.3, w=0.9, L=1.8, lift=0.18, foot_y=-0.44)
 BED.update(top=0.52 + BED['lift'], head_y=BED['foot_y'] + BED['L'], gap=0.16 + BED['lift'])
+LAMP_W, MOON_W = 40.0, 9.0                                     # bedside lamp is the key light; the moon is a cool rim
 QUILT = {5: ('#e9c46a', '#f4efe4'), 7: ('#e08a4a', '#f4efe4'), 10: ('#4f7fa8', '#e9dcc2'), 14: ('#5a5f6e', '#8a8f9a'),
          18: ('#8fa08a', '#efe6d2')}
 CURTAIN = {5: '#d9a441', 7: '#d9a441', 10: '#c46a3a', 14: '#5a5f6e', 18: '#5a5f6e'}
@@ -134,12 +135,14 @@ def build_grow_bedroom(variant='age5'):
         G.box(bpy.data.objects['door_hinge'], 'poster_ghost', (0.4, 0.002, 0.54), m('#f7efdc', 0.8), (-0.36, -0.036, 1.4))   # paler: a poster hung here
         rk.cardboard_box('moving_box', (0.6, 0.55, 0), 14, label='MY ROOM')
     # ---- light: moon from the window side, hall light through the door, a warm moon lamp on the closet
+    # Liyams (Dec 11): the room dark, one warm bedside lamp is the light; the moon only rims it
     nl = r.F['back']
     if age != 18:
-        G.ball(nl, 'moon_lamp', 0.085, MT.emission('#ffe2a0', 4.0), (0.55, -0.42, 1.86), seg=20, rings=12)
-        G.point_light(nl, 'moon_lamp_light', (0.49, -0.72, 1.95), 16, (1.0, 0.75, 0.42), 0.08)
-        r.lamps.append(r.world('back', 0.49, 0.72, 1.95))
-    G.area_light(None, 'moon_key', (-0.5, -1.9, 2.1), 34, 1.0, (0.55, 0.70, 1.0), rot=(math.radians(48), 0, math.radians(8)))
+        G.ball(nl, 'moon_lamp', 0.085, MT.emission('#ffe2a0', 1.6), (0.55, -0.42, 1.86), seg=20, rings=12)
+        G.point_light(nl, 'moon_lamp_light', (0.49, -0.72, 1.95), 1, (1.0, 0.75, 0.42), 0.08)
+    P2.nightstand2('nightstand', (-0.58, 1.18, 0), 0, None, wood='#8a5530', lamp=True, on=age != 18, power=LAMP_W)
+    r.lamps.append((-0.5, 1.23, 0.8))
+    G.area_light(None, 'moon_key', (-0.5, -1.9, 2.1), MOON_W, 1.0, (0.55, 0.70, 1.0), rot=(math.radians(48), 0, math.radians(8)))
     cam = ((0.42, -1.85, 0.72), (-0.15, 0.6, 0.79), 25)
-    return dict(L=dict(c=(0, WY - D / 2, 1.2), size=(W, D, H), cam=cam[0], window=r.window_info, lamps=r.lamps, fill_k=0.7,
-                       fill_col=(0.62, 0.74, 1.0), exposure=-0.45), cam=cam, focus=(-0.4, 0.4, 0.8), fstop=8.0, bed=dict(BED))
+    return dict(L=dict(c=(0, WY - D / 2, 1.2), size=(W, D, H), cam=cam[0], window=r.window_info, lamps=r.lamps, fill_k=0.35, window_w=22,
+                       fill_col=(0.62, 0.74, 1.0), exposure=-1.45), cam=cam, focus=(-0.4, 0.4, 0.8), fstop=8.0, bed=dict(BED))
