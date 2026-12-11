@@ -816,9 +816,27 @@ def hug(a, b, f0, dur=14, hold=30, a_kneels=False):
         for k in range(6):
             _hug_pose(a, b, f0, dur, f, spread=0.035 * k)
             d = max(_part_depth(a, b, f, ('upperarm', 'lowerarm'))[0], _part_depth(b, a, f, ('upperarm', 'lowerarm'))[0])
-            if d < 0.03:
+            if d < 0.02:                                     # 2 cm: idle arm sway adds ~1 cm after the hold
                 break
-    expr(a, f0 + dur, 'eyes_closed'); expr(b, f0 + dur, 'joy')
+    # Dec 11: a real release: the arms open out wide first, then drop to rest (unwrapping straight back to the rest
+    # pose crossed the two pairs of forearms, 4.2 cm, f57-79)
+    fr_ = f0 + dur + hold
+    for p, lag in ((a, 6), (b, 0)):
+        PO.key(p, ARM_BONES, fr_ + lag)
+    for p, o, lag in ((a, b, 6), (b, a, 0)):              # hands slide round to the partner's sides, out in front, down
+        bpy.context.scene.frame_set(fr_ + lag); PO.upd()      # (the LOW arms let go first, then the high ones come down)
+        P3 = p.arm.matrix_world.to_3x3(); pfw = P3 @ Vector((0, -1, 0))
+        oc = o.arm.matrix_world @ PO.pb(o, 'spine_02').head
+        for s, sx in (('l', 1), ('r', -1)):
+            ps = P3 @ Vector((sx, 0, 0)); sh = p.arm.matrix_world @ PO.pb(p, 'upperarm_' + s).head
+            flank = _skin_pt(o, oc + ps * 0.12, ps, gap=0.05)
+            pole = sh + ps * 0.8 - Vector((0, 0, 0.3))
+            PO.hand_to(p, s, flank, pole_world=pole, frame=fr_ + lag + 6)
+            PO.hand_to(p, s, sh + ps * 0.28 + pfw * 0.22 - Vector((0, 0, 0.32)), pole_world=pole, frame=fr_ + lag + 12)
+    for p, lag in ((a, 6), (b, 0)):
+        rest(p, fr_ + lag + 22, ARM_BONES)
+        PO.setr(p, 'spine_02', x=0, frame=fr_ + 14); PO.setr(p, 'Head', x=0, y=0, z=0, frame=fr_ + 14)
+    expr(a, f0 + dur, 'eyes_closed'); expr(b, f0 + dur, 'joy'); expr(a, fr_ + 8, 'smile')
 
 
 def lie_asleep(per, f0, f1, bed_top_world, yaw=0, breath=1.0):
