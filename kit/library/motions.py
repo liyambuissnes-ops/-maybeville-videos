@@ -1293,14 +1293,40 @@ def _clear_loc_keys(per, fa, fb):
             fc.keyframe_points.remove(kp)
 
 
-def _head_gap(a, b, f):
-    """mesh gap (m) between two people's heads at frame f, hair and ears included, measured the way the bug scan does
-    (scene_check.head_gap). 9.0 = far apart."""
+def _sck():
+    """the bug scanner module (kit/library/checks/scene_check.py), so a move can measure itself the way the scan does"""
     import os, sys
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'checks')
     if d not in sys.path:
         sys.path.append(d)
     import scene_check as SCK
+    return SCK
+
+
+def _part_depth(a, b, f, parts=None, other=None):
+    """how deep (m) a's skin is inside b's body at frame f, as the bug scan measures it. parts = bone name prefixes of a
+    to test (e.g. ('lowerarm', 'hand')); None = all. other = list of b's objects (default b's whole body).
+    Returns (depth, worst bone name)."""
+    SCK = _sck()
+    sc = bpy.context.scene; sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    va = SCK._mesh(SCK.person_objs(a), dg)[0]; tb = SCK._mesh(other or SCK.person_objs(b), dg)[1]
+    if tb is None:
+        return 0.0, None
+    bc = SCK._bone_cache(a); worst = (0.0, None)
+    for v in va[::2]:
+        bn = SCK._part(a, v, bc)
+        if parts and not bn.startswith(tuple(parts)):
+            continue
+        r = SCK._inside(tb, v, 0.0)
+        if r and r[1] > worst[0]:
+            worst = (r[1], bn)
+    return worst
+
+
+def _head_gap(a, b, f):
+    """mesh gap (m) between two people's heads at frame f, hair and ears included, measured the way the bug scan does
+    (scene_check.head_gap). 9.0 = far apart."""
+    SCK = _sck()
     sc = bpy.context.scene; sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     data = {p.name: SCK._mesh(SCK.person_objs(p), dg) for p in (a, b)}
     bc = {p.name: SCK._bone_cache(p) for p in (a, b)}
@@ -1733,21 +1759,29 @@ def hug_from_behind(a, b, f0, dur=14, hold=30):
     B3 = b.arm.matrix_world.to_3x3()
     bfwd = (B3 @ Vector((0, -1, 0))).normalized(); bside = (B3 @ Vector((1, 0, 0))).normalized()
     PO.key(a, ARM_BONES + ['spine_02', 'Head'], f0); PO.key(b, ARM_BONES, f0)
+    # Dec 11: measured, not guessed: the forearm chord cut b's rib corner 4.6 cm. Pose, measure a's arms inside b
+    # (same test as the bug scan), move the palms out + wider until the arms rest ON b (< 2.5 cm skin squash).
     for f in (f0 + dur, f0 + dur + hold):
-        bpy.context.scene.frame_set(f); PO.upd()
-        for s_, sg in (('l', 1), ('r', -1)):
-            palm = _skin_pt(b, chest + bside * sg * 0.11 + Vector((0, 0, 0.02)), bfwd, gap=0.06)   # palm on b's front, wide apart
-            sh = a.arm.matrix_world @ PO.pb(a, 'upperarm_' + s_).head
-            pole = sh + bside * sg * 0.9 + bfwd * 0.45 - Vector((0, 0, 0.15))                     # elbow forward round b's flank (forearm hugs the side, no chord through the belly)
-            PO.hand_to(a, s_, palm - bfwd * 0.05, pole_world=pole, frame=f)
-            PO.curl(a, s_, 0.25, frame=f)
-        PO.setr(a, 'spine_02', x=8, frame=f); PO.setr(a, 'Head', x=10, z=10, frame=f)
-        bpy.context.scene.frame_set(f); PO.upd()
-        for s_, sg in (('l', 1), ('r', -1)):
-            fa = a.arm.matrix_world @ PO.pb(a, 'lowerarm_' + s_).tail                             # a's wrist on b's front
-            tgt = _skin_pt(a, fa + bside * sg * 0.03, bfwd, gap=0.03)
-            PO.hand_to(b, s_, tgt, frame=f)
-            PO.curl(b, s_, 0.35, frame=f)
+        for k in range(8):
+            out, wide, el = 0.015 + 0.02 * k, 0.11 + 0.012 * k, 0.35 + 0.08 * k
+            bpy.context.scene.frame_set(f); PO.upd()
+            for s_, sg in (('l', 1), ('r', -1)):
+                palm = _skin_pt(b, chest + bside * sg * wide + Vector((0, 0, 0.02)), bfwd, gap=out)   # palm on b's front, wide apart
+                sh = a.arm.matrix_world @ PO.pb(a, 'upperarm_' + s_).head
+                pole = sh + bside * sg * 0.9 + bfwd * 0.45 - Vector((0, 0, 0.15))                 # elbow forward round b's flank
+                PO.hand_to(a, s_, palm, pole_world=pole, frame=f)
+                PO.curl(a, s_, 0.25, frame=f)
+            PO.setr(a, 'spine_02', x=8, frame=f); PO.setr(a, 'Head', x=4, y=-14, z=12, frame=f)   # cheek beside b's head, not on it
+            bpy.context.scene.frame_set(f); PO.upd()
+            for s_, sg in (('l', 1), ('r', -1)):                                                     # b holds a's forearms;
+                fa = a.arm.matrix_world @ PO.pb(a, 'lowerarm_' + s_).tail                             # her elbows lift out so
+                tgt = _skin_pt(a, fa + bside * sg * 0.03, bfwd, gap=0.035)                            # his arms pass between
+                bsh = b.arm.matrix_world @ PO.pb(b, 'upperarm_' + s_).head                            # her arms and her ribs
+                PO.hand_to(b, s_, tgt, pole_world=bsh + bside * sg * el - bfwd * 0.15 - Vector((0, 0, 0.25)), frame=f)
+                PO.curl(b, s_, 0.35, frame=f)
+            if max(_part_depth(a, b, f, ('upperarm', 'lowerarm', 'hand'))[0],
+                   _part_depth(b, a, f, ('upperarm', 'lowerarm', 'hand'))[0]) < 0.025:
+                break
     expr(a, f0 + dur, 'eyes_closed'); expr(b, f0 + dur, 'joy')
 
 
