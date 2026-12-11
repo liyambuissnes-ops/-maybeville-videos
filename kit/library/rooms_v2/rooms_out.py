@@ -110,7 +110,7 @@ def _yard(variant, snow=False):
     pv = P2.concrete('#b9b0a2')
     for i in range(5):
         for j in range(3):
-            G.box(None, 'paver', (0.78, 0.78, 0.05), pv, (-1.6 + i * 0.8, -4.6 + j * 0.8, 0.025), bevel=0.01)
+            G.box(None, 'paver', (0.78, 0.78, 0.05), pv, (-1.6 + i * 0.8, -4.6 + j * 0.8, -0.013), bevel=0.01)   # Dec 11: near flush (1.2 cm up): feet stood 2.5 cm in
     if not snow:
         gr = G.root('grill', (3.1, -0.6, 0))
         for a in range(3):
@@ -167,7 +167,7 @@ def build_backyard(variant='sun'):
     bk.rotation_euler = (math.radians(82), 0, math.radians(20))
     G.cyl(None, 'hose_reel', 0.22, 0.12, m('#3f7a46', 0.6), (3.2, 2.6, 0.3), rot=(0, math.radians(90), 0), seg=18)
     for k in range(6):
-        G.cyl(None, 'stepping_stone', 0.22, 0.04, P2.concrete('#b9b2a4'), (0.4 - k * 0.15, -0.8 + k * 0.55, 0.01), seg=14)
+        G.cyl(None, 'stepping_stone', 0.22, 0.04, P2.concrete('#b9b2a4'), (0.4 - k * 0.15, -0.8 + k * 0.55, -0.018), seg=14)   # Dec 11: 1.2 cm up
     G.ball(None, 'ball', 0.11, MT.stripes('#e9573f', '#f6e7c8', freq=10.0), (-0.9, 0.8, 0.11), seg=14, rings=8)
     cam = ((2.3, -6.2, 1.75), (-0.2, 3.5, 1.45), 20)
     return dict(L=_Lout(cam[0], c=(0.5, 2.5, 1.0), sun_az=200, sun_el=42 if variant == 'sun' else 9), cam=cam, focus=(0.6, 1.8, 0.8), fstop=7.0)
