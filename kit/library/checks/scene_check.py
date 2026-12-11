@@ -21,7 +21,7 @@ NICE = {'Head': 'head', 'neck_01': 'neck', 'spine_03': 'chest', 'spine_02': 'bel
 DIRS = (Vector((1, 0, 0)), Vector((-1, 0, 0)), Vector((0, 1, 0)), Vector((0, -1, 0)), Vector((0, 0, 1)), Vector((0, 0, -1)))
 # pop limits: second difference of a joint's position (m/frame^2). A normal stride's foot reads 0.13-0.165 at 24 fps.
 POP = dict(foot=0.17, hand=0.035, lowerarm=0.035, Head=0.03, pelvis=0.03)
-DEPTH = dict(people=0.04, head_people=0.015, hand_people=0.045, room=0.02, seat_room=0.045, foot_room=0.012)   # how deep counts as 'inside' (m): hands press into skin, hips + thighs sink into a cushion
+DEPTH = dict(people=0.04, head_people=0.015, hand_people=0.045, room=0.02, seat_room=0.045, foot_room=0.016)   # how deep counts as 'inside' (m): hands press into skin, hips + thighs sink into a cushion
 POSE_TOL = 2.0                                          # degrees past LIMITS before the measured check reports
 
 

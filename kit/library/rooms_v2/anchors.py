@@ -196,14 +196,15 @@ def collect(spec):
             if not near(best[1], ('bed',), 0.4):
                 add('bed', best[1], yaw_of(best[2]), 'bed', base(R.name))
         elif k == 'step':
-            steps.setdefault(R.name, []).append((hi.z, c, face))
+            steps.setdefault(R.name, []).append((hi.z, c, face, lo, hi))
         elif k == 'swing':
             if not near(c, ('swing',), 0.3):
                 add('swing', (c.x, c.y, hi.z), yaw_of(face if face.dot(to_cam(c)) > 0 else -face), 'swing', base(R.name))
     for rn, lst in steps.items():
-        for z, c, face in sorted(lst, key=lambda t: t[0])[:3]:
+        for z, c, face, lo, hi in sorted(lst, key=lambda t: t[0])[:3]:
             f = face if face.dot(to_cam(c)) > 0 else -face
-            add('step', (c.x, c.y, z), yaw_of(f), 'step', base(rn))
+            w = abs((hi.x - lo.x) * f.y) + abs((hi.y - lo.y) * f.x)        # tread width across the climb = the lane
+            add('step', (c.x, c.y, z), yaw_of(f), 'step', base(rn), lane=round(w, 2))
     # 3 people the builders stood up (skip the ones that then sat down)
     for e in log:
         if e['kind'] == 'stand' and not near(e['p'], ('seat', 'floor', 'bed', 'stand'), 0.4):
@@ -269,6 +270,9 @@ def collect(spec):
     return A
 
 
+LANE_TWO = 1.25          # m of tread width two people (adult + kid) need side by side, rail clearance included
+
+
 def fmt(A):
     out = []
     for n, a in A.items():
@@ -276,6 +280,8 @@ def fmt(A):
         extra = ''
         if 'out' in a:
             extra = '  out (%.2f, %.2f)' % tuple(a['out'][:2])
+        if 'lane' in a:                              # stairs: the lane width and how many people fit side by side
+            extra = '  lane %.2f m (%s)' % (a['lane'], '2 side by side' if a['lane'] >= LANE_TWO else 'single file')
         if 'aim' in a:
             extra = '  aim (%.2f, %.2f, %.2f)' % tuple(a['aim'])
         out.append('%-9s (%5.2f, %5.2f, %4.2f)  yaw %6.1f  %s%s' % (n, x, y, z, a['yaw'], a.get('label', ''), extra))

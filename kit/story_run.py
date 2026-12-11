@@ -184,6 +184,36 @@ def resolve(v):
 
 # expr / gaze / blinks are face timeline entries; everything else is a motions.py call: fn(person(s), f0=frame, **kw)
 beats = sorted(S.get('beats', ()), key=lambda b: (b['f'], 0 if b['do'] in ('sit_chair', 'sit_floor', 'lie_asleep') else 1))
+
+
+def _stair_lanes(beats):
+    """bug guard: two people climbing the same stair at the same time on a single-file lane -> the second one walks
+    one step behind instead of side by side (009: a girl beside dad went through the rail and balusters)"""
+    import anchors as ANm
+    lanes = [a['lane'] for a in ANCH.values() if a.get('lane')]
+    if not lanes:
+        return beats
+    lane = min(lanes); out = [dict(b) for b in beats]
+    climbs = [b for b in out if b['do'] == 'stair_climb' and isinstance(b['who'], str)]
+    for i, a in enumerate(climbs):
+        for b in climbs[i + 1:]:
+            ea, eb = a.get('until', a['f'] + 120), b.get('until', b['f'] + 120)
+            same = a.get('lane_x') == b.get('lane_x') or abs((a.get('lane_x') or 0) - (b.get('lane_x') or 0)) < 0.5
+            if a['who'] != b['who'] and b['f'] < ea and a['f'] < eb and (lane < ANm.LANE_TWO or same) and abs(b['f'] - a['f']) < b.get('frames_per_step', 20):
+                if b.get('climb'):                       # same timing, two treads lower (0.5 m: an adult's body depth)
+                    c = list(b['climb']); c[0] -= 2; c[1] -= 2; b['climb'] = tuple(c)
+                    print('STAIRS: lane %.2f m is single file: %s walks 2 treads behind %s in the same lane' % (lane, b['who'], a['who']))
+                else:                                    # a hand-made plan: start two steps later instead
+                    d = 2 * b.get('frames_per_step', 20) - (b['f'] - a['f'])
+                    print('STAIRS: lane %.2f m is single file: %s now starts %d frames later (behind %s)' % (lane, b['who'], d, a['who']))
+                    b['f'] += d
+                    if 'until' in b:
+                        b['until'] = min(NF, b['until'] + d)
+                b['lane_x'] = a.get('lane_x')
+    return out
+
+
+beats = _stair_lanes(beats)
 blinked = set()
 for b in beats:
     b = dict(b); f = b.pop('f'); do = b.pop('do'); who = b.pop('who')

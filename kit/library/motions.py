@@ -2890,7 +2890,7 @@ def stair_climb(per, f0, f1, plan=None, lane_x=None, up=True, lean=6.0, frames_p
         ft = {}
         for side in ('l', 'r'):
             p, k = cur[side]; sx = -1 if side == 'l' else 1
-            ft[side] = Vector((lane_x + rt.x * sx * hx * 1.05, p.y, p.z + Ah))
+            ft[side] = Vector((lane_x + rt.x * sx * hx * 1.05, p.y, p.z + Ah + 0.012))       # +12 mm: kid soles reach below the ankle height and sank into the treads
         feet_t[f] = ft
         pl, pr = ft['l'], ft['r']
         wl = 0.5 + 0.2 * math.tanh((pl.z - pr.z) / 0.12)          # weight drifts onto the higher foot

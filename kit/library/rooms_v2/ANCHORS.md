@@ -91,9 +91,9 @@ trio_c    (-0.02,  1.40, 0.00)  yaw    2.5  3 people
 
 ## 7 stairs (Stairs + upstairs landing; variants day, night)
 ```
-step_1    (-0.90, -1.65, 0.22)  yaw    0.0  stair
-step_2    (-0.90, -1.40, 0.42)  yaw    0.0  stair
-step_3    (-0.90, -1.15, 0.62)  yaw    0.0  stair
+step_1    (-0.90, -1.65, 0.22)  yaw    0.0  stair  lane 1.04 m (single file)
+step_2    (-0.90, -1.40, 0.42)  yaw    0.0  stair  lane 1.04 m (single file)
+step_3    (-0.90, -1.15, 0.62)  yaw    0.0  stair  lane 1.04 m (single file)
 door_1    ( 0.75,  1.25, 0.00)  yaw  180.0    out (0.75, 2.40)
 window_1  (-0.75,  1.25, 0.00)  yaw  180.0  z 3.85
 centre    (-0.40,  0.00, 0.00)  yaw   22.0  room focus
