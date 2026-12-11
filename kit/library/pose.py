@@ -1,7 +1,7 @@
 """Posing helpers for library people (people.py). Euler XYZ per bone, degrees.
 Bone rolls: +X = flex (bend forward / curl / knee bend), arms: abduct() raises the arm sideways.
 Every helper can key the result (key=frame) so motions are plain keyframes."""
-import math
+import math, os
 import bpy
 from mathutils import Vector, Matrix
 
@@ -281,6 +281,7 @@ def hand_aim(per, side, dir_world, w=1.0, frame=None):
 # neck_01 + Head ADD UP: the limits are on the sum. Axes on the neck/head bones: Y = turn, X = nod (+ = down), Z = side roll.
 LIMITS = dict(turn=70.0, nod=(-35.0, 40.0), roll=15.0, roll_rate=3.0, spine=(-30.0, 75.0), hinge_min=-5.0)
 CLAMPS = []          # (person, frame, what, degrees over the limit): scene_check reports the big ones
+MEASURE_ONLY = os.environ.get('LIMITS') == '0'   # LIMITS=0: record what WOULD be clamped, change nothing (proofs on old videos)
 NECK = ('neck_01', 'Head')
 SPINE = ('spine_01', 'spine_02', 'spine_03')
 HINGES = ('lowerarm_l', 'lowerarm_r', 'calf_l', 'calf_r')
@@ -329,7 +330,7 @@ def _clamp_neck(per, bone, x, y, z, frame):
         if c != s:
             _note(per, f, 'neck %s %.0f' % (nm, s), abs(s - c))
         out.append(c - o)
-    return out
+    return [x, y, z] if MEASURE_ONLY else out
 
 
 def setr(per, bone, x=None, y=None, z=None, frame=None):
@@ -338,7 +339,7 @@ def setr(per, bone, x=None, y=None, z=None, frame=None):
         x, y, z = _clamp_neck(per, bone, x, y, z, frame)
     elif bone in HINGES and x is not None and x < LIMITS['hinge_min']:
         _note(per, frame if frame is not None else bpy.context.scene.frame_current, bone + ' bends backwards', LIMITS['hinge_min'] - x)
-        x = LIMITS['hinge_min']
+        x = x if MEASURE_ONLY else LIMITS['hinge_min']
     p = pb(per, bone); e = p.rotation_euler
     p.rotation_euler = (math.radians(x) if x is not None else e.x, math.radians(y) if y is not None else e.y, math.radians(z) if z is not None else e.z)
     if frame is not None:                       # key ONLY the axes this call sets, so moves layer instead of fighting
@@ -378,7 +379,7 @@ def limit_pass(people, f0, f1):
                 hit = True; _note(per, f, 'spine bend %.0f' % sp, abs(c - sp))
                 for b in SPINE:
                     s[b][0] *= c / sp
-        if not hit:
+        if not hit or MEASURE_ONLY:
             continue
         for f, s in zip(fr, S):
             for b in NECK + SPINE:

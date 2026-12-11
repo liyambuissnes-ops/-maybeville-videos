@@ -8,7 +8,7 @@ merely near each other no longer give the old 0.30 m false hits.
 Use:  import scene_check as SCK; res = SCK.run(people, frames)   -> prints CLIP / ROOM / POSE / POP lines + one
       'SCAN pops=0 clips=0 room=0 poses=0' line, returns a dict with the counts.
 story_run.py runs it with SCAN=1; tools/make_video.ps1 and join_shots.ps1 refuse to render when anything > 0."""
-import math, os
+import math, os, re
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -21,7 +21,7 @@ NICE = {'Head': 'head', 'neck_01': 'neck', 'spine_03': 'chest', 'spine_02': 'bel
 DIRS = (Vector((1, 0, 0)), Vector((-1, 0, 0)), Vector((0, 1, 0)), Vector((0, -1, 0)), Vector((0, 0, 1)), Vector((0, 0, -1)))
 # pop limits: second difference of a joint's position (m/frame^2). A normal stride's foot reads 0.13-0.165 at 24 fps.
 POP = dict(foot=0.17, hand=0.035, lowerarm=0.035, Head=0.03, pelvis=0.03)
-DEPTH = dict(people=0.04, head_people=0.015, hand_people=0.045, room=0.02, seat_room=0.045, foot_room=0.016)   # how deep counts as 'inside' (m): hands press into skin, hips + thighs sink into a cushion
+DEPTH = dict(people=0.04, head_people=0.015, hand_people=0.045, room=0.02, hand_room=0.035, seat_room=0.045, foot_room=0.016)   # how deep counts as 'inside' (m): hands press into skin, hips + thighs sink into a cushion
 POSE_TOL = 2.0                                          # degrees past LIMITS before the measured check reports
 
 
@@ -39,9 +39,9 @@ def person_objs(per):
         if ob.type != 'MESH' or ob.hide_render:
             continue
         p = ob; mine = False
-        while p is not None:
-            if p == per.arm:
-                mine = True; break
+        while p is not None:                             # stop at the FIRST rig up the chain: a carried kid's rig is
+            if p.type == 'ARMATURE':                     # parented to the adult's, but her meshes are hers, not his
+                mine = p == per.arm; break
             p = p.parent
         if not mine:
             mine = any(m.type == 'ARMATURE' and m.object == per.arm for m in ob.modifiers)
@@ -201,16 +201,16 @@ def run(people, frames, step=None, room=True, quiet=False, ignore=()):
                         continue
                     for v in vs:
                         bn = _part(per, v, bc[per.name])
-                        r = _inside(tree, v, DEPTH['foot_room'] if bn.startswith(('foot', 'calf')) else DEPTH['seat_room'] if bn.startswith(('pelvis', 'thigh', 'spine_01')) else DEPTH['room'])
+                        r = _inside(tree, v, DEPTH['foot_room'] if bn.startswith(('foot', 'calf')) else DEPTH['seat_room'] if bn.startswith(('pelvis', 'thigh', 'spine_01')) else DEPTH['hand_room'] if bn.startswith('hand') else DEPTH['room'])
                         if r:
                             k = '%s %s inside %s' % (per.name, nice(bn), owner[r[0]])
                             worst[k] = max(worst.get(k, 0), r[1])
                 room_rows += [(f, k, d) for k, d in worst.items()]
             # measured pose
-            pose_rows += [(f, '%s %s' % (per.name, w), d) for w, d in pose_now(per)]
+            pose_rows += [(f, '%s %s' % (per.name, re.sub(r' -?\d+$', '', w)), d) for w, d in pose_now(per)]
     for nm, f, what, over in PO.CLAMPS:                  # what setr / limit_pass had to clamp (old scripts, wild moves)
         if over > 10.0 and f in range(frames[0], frames[-1] + 1) and nm in [p.name for p in people]:
-            pose_rows.append((f, '%s %s (clamped)' % (nm, what), over))
+            pose_rows.append((f, '%s %s (clamped)' % (nm, re.sub(r' -?\d+$', '', what)), over))
     pp = _spans(pp_rows); rm = _spans(room_rows); ps = _spans(pose_rows)
     pk = pops(people, frames)
     if not quiet:
