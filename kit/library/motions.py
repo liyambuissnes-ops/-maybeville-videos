@@ -1387,7 +1387,10 @@ def _part_depth(a, b, f, parts=None, other=None, b_parts=None):
     to test (e.g. ('lowerarm', 'hand')); None = all. other = list of b's objects (default b's whole body).
     Returns (depth, worst bone name)."""
     SCK = _sck()
-    sc = bpy.context.scene; sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    sc = bpy.context.scene
+    if f is not None:
+        sc.frame_set(f)
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     va = SCK._mesh(SCK.person_objs(a), dg)[0]; tb = SCK._mesh(other or SCK.person_objs(b), dg)[1]
     if tb is None:
         return 0.0, None
@@ -1400,6 +1403,30 @@ def _part_depth(a, b, f, parts=None, other=None, b_parts=None):
         if r and r[1] > worst[0] and (not b_parts or SCK._part(b, v, bcb).startswith(tuple(b_parts))):
             worst = (r[1], bn)
     return worst
+
+
+def _push_clear(mover, other, frames, dirv, tol=0.03, b_parts=None, parts=None, step=0.02, maxd=0.3, smooth=5):
+    """Dec 11 bug guard: per frame, how far must `mover` (its root location keys) slide along dirv so its skin is
+    out of `other` (< tol, the scan's own test)? The offsets are widened + smoothed over +-smooth frames (no pop) and
+    added to the root location keys (which must exist on those frames). Returns the max offset used."""
+    sc = bpy.context.scene; a = mover.arm; dirv = Vector(dirv).normalized(); frames = list(frames); need = {}
+    for f in frames:
+        sc.frame_set(f); base = a.location.copy(); d = 0.0
+        while _part_depth(mover, other, None, parts=parts, b_parts=b_parts)[0] > tol and d < maxd:
+            d += step; a.location = base + dirv * d
+        need[f] = d; a.location = base
+    if not any(need.values()):
+        return 0.0
+    wide = {f: max(need.get(g, 0.0) for g in range(f - smooth, f + smooth + 1)) for f in frames}
+    off = {f: sum(wide.get(g, 0.0) for g in range(f - smooth, f + smooth + 1)) / (2 * smooth + 1) for f in frames}
+    for fc in [c for c in PO._fcs(a) if c.data_path == 'location' and c.array_index < 3]:
+        for kp in fc.keyframe_points:
+            o = off.get(int(round(kp.co.x)))
+            if o:
+                dv = dirv[fc.array_index] * o; kp.co.y += dv; kp.handle_left.y += dv; kp.handle_right.y += dv
+        fc.update()
+    sc.frame_set(frames[0])
+    return max(off.values())
 
 
 def _head_gap(a, b, f):

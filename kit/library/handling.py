@@ -532,7 +532,7 @@ def sit_on_lap(adult, kid, f0, f1=None, every=12, hug=True):
     expr(kid, f0, 'smile'); expr(adult, f0, 'soft')
 
 
-def lift_overhead(adult, kid, f0, dur=26, hold=40, down=True, wobble=8.0):
+def lift_overhead(adult, kid, f0, dur=30, hold=40, down=True, wobble=8.0):
     """'airplane': the kid stands right in front of the adult, FACING AWAY (same way, ~0.35 m); hands at the kid's ribs, the
     kid swings up overhead, lying flat face down, arms out, legs back; a little flying wobble; then back down."""
     _reg(adult, kid); sc = bpy.context.scene
@@ -570,6 +570,8 @@ def lift_overhead(adult, kid, f0, dur=26, hold=40, down=True, wobble=8.0):
     for f, k in ((fl, 0.0), (lu, 0.0), (f_up + 4, 1.0), (f_hold, 1.0), (ld, 0.0)):   # adult, then the knees bend up
         for s in ('l', 'r'):
             PO.setr(kid, 'thigh_' + s, x=-12 * k, frame=f); PO.setr(kid, 'calf_' + s, x=55 * k, frame=f)
+    # Dec 11: on the way up/down the kid's legs swung through his belly (11 cm): slide the kid out along his front
+    MO._push_clear(kid, adult, range(fl, f_end + 1), fw, b_parts=('pelvis', 'spine', 'neck', 'thigh', 'clavicle', 'Head'))
     PO.key(adult, ARMS + ['Head', 'neck_01'], f0)
     f_last = f_end + (RCH if down else 0)
     for f in range(f0 + RCH // 2, f_last - 1, 2):                    # hands reach in, stay on the ribs, let go again
@@ -580,7 +582,7 @@ def lift_overhead(adult, kid, f0, dur=26, hold=40, down=True, wobble=8.0):
         for s, sx in (('l', 1), ('r', -1)):
             ad = _bw(adult, 'upperarm_' + s)
             sx_ = kx if kx.dot(lf if s == 'l' else -lf) > 0 else -kx
-            tgt = kc + sx_ * 0.1
+            tgt = MO._skin_pt(kid, kc, sx_, gap=0.042)                     # Dec 11: ON the kid's side skin (bone+10 cm sank 5.5 cm)
             PO.hand_to(adult, s, hand0[s].lerp(tgt, w), pole_world=ad + lf * sx * 0.4 - up * 0.3, frame=f)
             PO.curl(adult, s, 0.55 * w, frame=f)
         lk = ss(0, 1, (f - fl) / dur) * (1 - ss(0, 1, (f - f_hold) / max(1, dur)))
