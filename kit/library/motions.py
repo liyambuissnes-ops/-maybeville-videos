@@ -484,7 +484,7 @@ def walk_hand_in_hand(adult, kid, f0, f1, path, side='r', step=1):
     for i, p in enumerate(pts):
         d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
         right = Vector((-d.y, d.x, 0)) * -1        # walker's right when facing d
-        off.append(p + right * (0.4 * (-sx)))     # kid on the SAME side as the holding hand, close enough that both arms reach
+        off.append(p + right * (0.5 * (-sx)))     # kid on the SAME side as the holding hand (Dec 11: 0.5 m, at 0.4 the kid's head rubbed her upper arm)
     sp = walk(adult, f0, f1, path, arms=0.4)
     walk(kid, f0, f1, [(q.x, q.y) for q in off], speed=sp, amp=30, arms=0.3)
     ah = 'hand_' + side; kh = 'hand_' + ('l' if side == 'r' else 'r')
