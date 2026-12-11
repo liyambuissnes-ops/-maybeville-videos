@@ -757,14 +757,13 @@ def _skin_pt(per, pt, out, gap=0.0):
     from mathutils.bvhtree import BVHTree
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     out = Vector(out).normalized(); best = None
-    for nm in ('_body', '_head', '_hair'):              # hair too: a hand ON a head sits on the hair
-        ob = bpy.data.objects.get(per.name + nm)
-        if not ob:
-            continue
+    # Dec 11: every mesh of the person, as the bug scan sees them (skin, clothes, hair). Looking up '<name>_body/_head/
+    # _hair' missed some characters' meshes and silently returned a point INSIDE them (pat_head hand 8 cm in the head)
+    for ob in _sck().person_objs(per):
         ev = ob.evaluated_get(dg); mi = ev.matrix_world.inverted()
         t = BVHTree.FromObject(ev, dg)
         o = mi @ (pt + out * 0.6); d = (mi.to_3x3() @ -out).normalized()
-        hit = t.ray_cast(o, d, 0.8)[0]
+        hit = t.ray_cast(o, d)[0]                         # Dec 11: no length limit (it is in the mesh's own, scaled units)
         if hit is not None:
             w = ev.matrix_world @ hit
             if best is None or (w - pt).dot(out) > (best - pt).dot(out):
@@ -1355,12 +1354,16 @@ def take_photo(per, f0, phone, dur=16, hold=30, shots=3):
 def pat_head(adult, kid, f0, side='r', pats=3):
     """adult's hand comes down onto the kid's head and pats it"""
     bpy.context.scene.frame_set(f0); PO.upd()
-    top = kid.arm.matrix_world @ PO.pb(kid, 'Head').head + Vector((0, 0, kid.head_r * 2.3))
+    hc = kid.arm.matrix_world @ PO.pb(kid, 'Head').head + Vector((0, 0, kid.head_r))
+    top = _skin_pt(kid, hc, Vector((0, 0, 1)), gap=0.035)                  # Dec 11: ON the hair, not a guessed height
+    sa = adult.arm.matrix_world @ PO.pb(adult, 'upperarm_' + side).head
+    aside = adult.arm.matrix_world.to_3x3() @ Vector((1 if side == 'l' else -1, 0, 0))
+    pole = None
     PO.key(adult, ['upperarm_' + side, 'lowerarm_' + side, 'hand_' + side], f0)
-    PO.hand_to(adult, side, top + Vector((0, 0, 0.06)), frame=f0 + 12); PO.setr(adult, 'hand_' + side, x=35, frame=f0 + 12)
+    PO.hand_to(adult, side, top + Vector((0, 0, 0.06)), pole_world=pole, frame=f0 + 12); PO.setr(adult, 'hand_' + side, x=35, frame=f0 + 12)
     f = f0 + 14
     for k in range(pats):
-        PO.hand_to(adult, side, top, frame=f + 3); PO.hand_to(adult, side, top + Vector((0, 0, 0.05)), frame=f + 7)
+        PO.hand_to(adult, side, top, pole_world=pole, frame=f + 3); PO.hand_to(adult, side, top + Vector((0, 0, 0.05)), pole_world=pole, frame=f + 7)
         PO.setr(kid, 'neck_01', x=4, frame=f + 3); PO.setr(kid, 'neck_01', x=0, frame=f + 7); f += 8
     rest(adult, f + 12, ['upperarm_' + side, 'lowerarm_' + side, 'hand_' + side])
     look_at(adult, f0 - 4, top, dur=8); expr(kid, f0 + 14, 'joy'); expr(adult, f0 + 10, 'soft')
@@ -1849,11 +1852,22 @@ def hand_on_shoulder(a, b, f0, side='r', hold=30):
     bpy.context.scene.frame_set(f0); PO.upd()
     sa = a.arm.matrix_world @ PO.pb(a, 'upperarm_' + side).head
     cands = [b.arm.matrix_world @ PO.pb(b, 'upperarm_' + s).head for s in ('l', 'r')]
-    tgt = min(cands, key=lambda c: (c - sa).length) + Vector((0, 0, 0.04))
+    bback = b.arm.matrix_world.to_3x3() @ Vector((0, 1, 0))
+    # Dec 11: ON the shoulder skin, a little toward the back: the forearm passes behind b's head, not past the cheek
+    shb = min(cands, key=lambda c: (c - sa).length); bc = b.arm.matrix_world @ PO.pb(b, 'spine_03').tail
+    outw = Vector((shb.x - bc.x, shb.y - bc.y, 0)).normalized()          # toward his side: the target stays ON the shoulder top
+    tgt = _skin_pt(b, shb + bback * 0.04 - outw * 0.02, Vector((0, 0, 1)), gap=0.03)
+    A3 = a.arm.matrix_world.to_3x3(); aside = A3 @ Vector((1 if side == 'l' else -1, 0, 0))
     PO.key(a, ['upperarm_' + side, 'lowerarm_' + side, 'hand_' + side], f0)
-    PO.hand_to(a, side, tgt, frame=f0 + 12); PO.setr(a, 'hand_' + side, x=30, frame=f0 + 12); PO.curl(a, side, 0.35, frame=f0 + 12)
+    pole_ = sa + A3 @ Vector((0, 0.45, 0)) - Vector((0, 0, 0.35)) + aside * 0.1          # elbow back + down
+    h0 = a.arm.matrix_world @ PO.pb(a, 'hand_' + side).head; afwd = A3 @ Vector((0, -1, 0))
+    PO.hand_to(a, side, h0 + afwd * 0.14 + outw * 0.06 + Vector((0, 0, 0.12)), frame=f0 + 4)        # up in front of herself
+    PO.hand_to(a, side, tgt + Vector((0, 0, 0.09)) + outw * 0.06, pole_world=pole_, frame=f0 + 8)   # over, then down onto it
+    PO.hand_to(a, side, tgt, pole_world=pole_, frame=f0 + 12)
+    PO.setr(a, 'hand_' + side, x=30, frame=f0 + 12); PO.curl(a, side, 0.35, frame=f0 + 12)
     PO.key(a, ['upperarm_' + side, 'lowerarm_' + side, 'hand_' + side], f0 + 12 + hold)
-    look_at(b, f0 + 10, sa + Vector((0, 0, 0.3)), dur=10); expr(b, f0 + 16, 'soft'); expr(a, f0 + 4, 'soft')
+    look_at(b, f0 + 10, sa + Vector((0, 0, 0.3)), dur=10)
+    expr(b, f0 + 16, 'soft'); expr(a, f0 + 4, 'soft')
 
 
 def hug_from_behind(a, b, f0, dur=14, hold=30):

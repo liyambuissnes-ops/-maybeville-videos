@@ -409,24 +409,10 @@ def _attach(kid, adult, bone, f):
 
 
 def _skin(per, pt, out, gap=0.0):
-    """point on per's skin (body + head mesh as posed now): a ray from outside along -out toward pt; + out * gap.
-    Use it for a hand ON a body (back, cheek, belly) instead of a guessed offset from a bone."""
-    from mathutils.bvhtree import BVHTree
-    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
-    out = Vector(out).normalized(); best = None
-    for nm in ('_body', '_head'):
-        ob = bpy.data.objects.get(per.name + nm)
-        if not ob:
-            continue
-        ev = ob.evaluated_get(dg); mi = ev.matrix_world.inverted()
-        t = BVHTree.FromObject(ev, dg)
-        o = mi @ (pt + out * 0.6); d = (mi.to_3x3() @ -out).normalized()
-        hit = t.ray_cast(o, d, 0.8)[0]
-        if hit is not None:
-            w = ev.matrix_world @ hit
-            if best is None or (w - pt).dot(out) > (best - pt).dot(out):
-                best = w
-    return (best if best is not None else pt) + out * gap
+    """point on per's skin (every mesh of the person as posed now, hair + clothes too): a ray from outside along -out
+    toward pt; + out * gap. Use it for a hand ON a body (back, cheek, belly) instead of a guessed offset from a bone.
+    Dec 11: = motions._skin_pt (the old copy capped the ray at 0.8 mesh units and missed scaled head meshes)."""
+    return MO._skin_pt(per, pt, out, gap)
 
 
 def _clear_range(per, bones, fa, fb):
