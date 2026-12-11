@@ -731,6 +731,38 @@ def _skin_pt(per, pt, out, gap=0.0):
     return (best if best is not None else pt) + out * gap
 
 
+def _hug_pose(a, b, f0, dur, f, spread=0.0):
+    """one try of hug's arms at frame f; spread (m) moves the high arms up and the low arms down, elbows wider"""
+    bpy.context.scene.frame_set(f0 + dur); PO.upd()
+    for p, o in ((a, b), (b, a)):
+        back = o.arm.matrix_world @ PO.pb(o, 'spine_03').head
+        ofwd = o.arm.matrix_world.to_3x3() @ Vector((0, -1, 0)); oside = o.arm.matrix_world.to_3x3() @ Vector((1, 0, 0))
+        gap = (p.arm.location.xy - o.arm.location.xy).length
+        if gap > 0.45:                                       # further apart: lean in so arms reach round, not through
+            PO.setr(p, 'spine_01', x=min(18, (gap - 0.45) * 90), frame=f); PO.upd()
+        psh = (p.arm.matrix_world @ PO.pb(p, 'upperarm_l').head).z; osh = (o.arm.matrix_world @ PO.pb(o, 'upperarm_l').head).z
+        hi = (p is a) if abs(psh - osh) < 0.12 else psh < back.z + 0.05     # same height: one high, one low (arms don't cross)
+        psd = p.arm.matrix_world.to_3x3() @ Vector((1, 0, 0))
+        for s, sx in (('l', 1), ('r', -1)):
+            side = psd * sx                                  # p's own left / right
+            sh = p.arm.matrix_world @ PO.pb(p, 'upperarm_' + s).head
+            dz = Vector((0, 0, ((-0.12 if s == 'l' else 0.02) + spread) if hi else (-0.25 - spread)))
+            palm = _skin_pt(o, back + side * 0.06 + dz, -ofwd, gap=0.04)     # palm centre on the back
+            fing = -side                                     # fingers across the back, toward the spine
+            if (palm - sh).length > _arm_len(p, s) * 0.95:   # short arms (a kid round an adult): hand on the ribs
+                palm = _skin_pt(o, back + side * 0.08 + ofwd * 0.02 + Vector((0, 0, -0.1)), side, gap=0.04)
+                fing = -ofwd
+                pn = -side
+            else:
+                pn = ofwd
+            tgt = palm - fing * 0.05                         # the wrist sits 5 cm back from the palm centre
+            pole = sh + side * (1.0 + spread * 6) - ofwd * 0.15 - Vector((0, 0, 0.3))   # elbow well out, a bit back and down: round the ribs
+            PO.hand_to(p, s, tgt, pole_world=pole, frame=f)
+            PO.hand_orient(p, s, fing, pn, frame=f)
+            PO.curl(p, s, 0.2, frame=f)
+        PO.setr(p, 'spine_02', x=6, frame=f); PO.setr(p, 'Head', y=-20, z=8, x=6, frame=f)   # face turned aside: cheek by cheek, never head in head
+
+
 def hug(a, b, f0, dur=14, hold=30, a_kneels=False):
     """two people hug: they face each other (call after placing them ~0.42 m apart, facing: closer and the heads touch), arms wrap around.
     Bug guard (Dec 10): the hands land ON the other's back (ray onto the posed skin, palm 3.5 cm out) and the
@@ -738,35 +770,14 @@ def hug(a, b, f0, dur=14, hold=30, a_kneels=False):
     bpy.context.scene.frame_set(f0)
     for p in (a, b):
         PO.key(p, ARM_BONES + ['spine_02', 'Head', 'neck_01'], f0)
+    # Dec 11: measured: pose both, test arm-in-arm / arm-in-body depth like the bug scan, spread the high and the low
+    # pair of arms further apart (and elbows wider) until nothing sinks in more than 3 cm
     for f in (f0 + dur, f0 + dur + hold):
-        bpy.context.scene.frame_set(f0 + dur); PO.upd()
-        for p, o in ((a, b), (b, a)):
-            back = o.arm.matrix_world @ PO.pb(o, 'spine_03').head
-            ofwd = o.arm.matrix_world.to_3x3() @ Vector((0, -1, 0)); oside = o.arm.matrix_world.to_3x3() @ Vector((1, 0, 0))
-            gap = (p.arm.location.xy - o.arm.location.xy).length
-            if gap > 0.45:                                       # further apart: lean in so arms reach round, not through
-                PO.setr(p, 'spine_01', x=min(18, (gap - 0.45) * 90), frame=f); PO.upd()
-            psh = (p.arm.matrix_world @ PO.pb(p, 'upperarm_l').head).z; osh = (o.arm.matrix_world @ PO.pb(o, 'upperarm_l').head).z
-            hi = (p is a) if abs(psh - osh) < 0.12 else psh < back.z + 0.05     # same height: one high, one low (arms don't cross)
-            psd = p.arm.matrix_world.to_3x3() @ Vector((1, 0, 0))
-            for s, sx in (('l', 1), ('r', -1)):
-                side = psd * sx                                  # p's own left / right
-                sh = p.arm.matrix_world @ PO.pb(p, 'upperarm_' + s).head
-                dz = Vector((0, 0, (-0.12 if s == 'l' else 0.02) if hi else -0.25))
-                palm = _skin_pt(o, back + side * 0.06 + dz, -ofwd, gap=0.04)     # palm centre on the back
-                fing = -side                                     # fingers across the back, toward the spine
-                if (palm - sh).length > _arm_len(p, s) * 0.95:   # short arms (a kid round an adult): hand on the ribs
-                    palm = _skin_pt(o, back + side * 0.08 + ofwd * 0.02 + Vector((0, 0, -0.1)), side, gap=0.04)
-                    fing = -ofwd
-                    pn = -side
-                else:
-                    pn = ofwd
-                tgt = palm - fing * 0.05                         # the wrist sits 5 cm back from the palm centre
-                pole = sh + side * 1.0 - ofwd * 0.15 - Vector((0, 0, 0.3))   # elbow well out, a bit back and down: round the ribs
-                PO.hand_to(p, s, tgt, pole_world=pole, frame=f)
-                PO.hand_orient(p, s, fing, pn, frame=f)
-                PO.curl(p, s, 0.2, frame=f)
-            PO.setr(p, 'spine_02', x=6, frame=f); PO.setr(p, 'Head', y=-20, z=8, x=6, frame=f)   # face turned aside: cheek by cheek, never head in head
+        for k in range(6):
+            _hug_pose(a, b, f0, dur, f, spread=0.035 * k)
+            d = max(_part_depth(a, b, f, ('upperarm', 'lowerarm'))[0], _part_depth(b, a, f, ('upperarm', 'lowerarm'))[0])
+            if d < 0.03:
+                break
     expr(a, f0 + dur, 'eyes_closed'); expr(b, f0 + dur, 'joy')
 
 
