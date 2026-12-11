@@ -1,7 +1,8 @@
-"""Map 1: Golden Hour Beach (own design). A curved bay with a broad sweep of water: turquoise shallows fading to deep blue,
-a pale sand crescent with a foam line, dunes and palms behind, a boardwalk, a lifeguard hut, umbrellas and towels,
-a few small sailboats on the water. Low warm sun. Camera: high over the water, glides in along the bay and settles
-lower, turning slightly toward the beach (broad water framing)."""
+"""Map 1: Golden Hour Beach. Layout follows the user's reference reel 1 (own models + colours):
+high centred one-point view from above a rooftop pool, straight out to sea between two tall window-grid towers.
+Near to far: rooftop pool deck -> 4-lane beach road with taxis/cars -> palm promenade -> crowded sand with umbrellas
+-> turquoise shallows -> pier with a water-slide tower (right) -> cruise ship mid-sea -> island peak + puffy clouds.
+Camera: slow push forward (silk), 8 s."""
 import math, random
 import bpy
 from mathutils import Vector, noise
@@ -13,116 +14,148 @@ TITLE = 'Golden Hour Beach'
 
 
 def shore(x):
-    """shoreline y as a gentle bay"""
-    return 10.0 * math.cos(x / 34.0) + 2.0 * math.sin(x / 9.0) - 6.0
+    return 1.5 * math.sin(x / 12.0) + 0.8 * math.sin(x / 5.3)
 
 
-def land_h(x, y):
-    d = y - shore(x)                                   # >0 = land side
-    if d < 0:
-        return max(-3.0, d * 0.12)                     # seabed slopes down under the water
-    dune = 1.4 * max(0.0, min(1.0, (d - 10) / 14)) * (0.6 + 0.4 * noise.noise(Vector((x * 0.08, y * 0.08, 1.0))))
-    hills = max(0.0, (d - 40) * 0.12) * (0.7 + 0.5 * noise.noise(Vector((x * 0.03, y * 0.03, 2.0))))
-    return d * 0.035 + dune + hills
-
-
-def land_col(x, y, z):
-    d = y - shore(x)
-    if d < 0:
-        return '#d9c79a'
-    if d < 1.2:
-        return '#cdb88a'                               # wet sand
-    if d < 13 + 3 * noise.noise(Vector((x * 0.1, 0, 0))):
-        return M.jitter('#ecd6a4', x, y, 0.03)          # dry sand
-    if d < 17:
-        return M.jitter('#a9b46a', x, y, 0.05)          # dune grass edge
-    return M.jitter('#8db35a' if z < 6 else '#7aa452', x, y, 0.07)
-
-
-WATER = [(0, '#9fe8da'), (3, '#6fd3cf'), (10, '#45b6c8'), (26, '#2f95c0'), (70, '#2878b0')]
+WATER = [(0, '#a8ecdc'), (4, '#72d8d2'), (14, '#47bfd0'), (40, '#3399c6'), (140, '#2b7fbb'), (400, '#3a86bf')]
 
 
 def water_col(x, y, z):
-    """smooth per-vertex ramp: turquoise shallows -> deep blue"""
-    d = shore(x) - y + 1.5 * noise.noise(Vector((x * 0.05, y * 0.05, 3.0)))
+    d = shore(x) - y + 2.0 * noise.noise(Vector((x * 0.04, y * 0.04, 3.0)))
     return M.mix(WATER, d)
 
 
+def sand_h(x, y):
+    d = y - shore(x)
+    return -0.6 if d < -3 else (d + 3) * 0.04 - 0.6 if d < 30 else 0.6
+
+
+def sand_col(x, y, z):
+    d = y - shore(x)
+    if d < 0:
+        return '#d9c79a'
+    if d < 1.5:
+        return '#d6bf8e'
+    return M.jitter('#f1ddb0', x, y, 0.03)
+
+
 def build():
-    rnd = random.Random(7)
-    M.grid_mesh('land', -120, 120, -60, 120, 140, land_h, land_col)
-    wm = M.vcol_mat('water_m', rough=0.95)
-    M.grid_mesh('water', -160, 160, -200, 40, 220, lambda x, y: 0.0 if y < shore(x) + 2 else -0.5, water_col, mat=wm, smooth_col=True)
-    # foam: two thin white lines hugging the shore
-    xs = [x * 1.5 for x in range(-80, 81)]
-    M.strip('foam', [(x, shore(x) - 0.4) for x in xs], 0.45, 0.03, '#f4f1e6')
-    M.strip('foam2', [(x, shore(x) - 2.6 + 0.4 * math.sin(x / 5)) for x in xs], 0.25, 0.02, '#cdeee8')
-    # boardwalk along the back of the beach
-    bw = [(x, shore(x) + 15.5) for x in [x * 2.0 for x in range(-30, 31)]]
-    wood = MT.solid('#a3784a', rough=0.95, name='boardwalk_m')
-    M.strip('boardwalk', bw, 2.2, lambda x, y: land_h(x, y) + 0.25, '#a3784a', mat=wood)
-    # palms along the dunes
-    for k in range(26):
-        x = -70 + k * 5.5 + rnd.uniform(-1.5, 1.5); y = shore(x) + rnd.uniform(18, 26)
-        M.palm('palm%d' % k, (x, y, land_h(x, y) - 0.1), h=rnd.uniform(4.5, 6.5), lean=rnd.uniform(5, 18), rot=rnd.uniform(0, 6.28), seed=k)
-    # umbrellas + towels on the sand
-    cols = ['#e2574c', '#f2b33d', '#3f8fd2', '#f08fb0', '#ffffff', '#58b46a']
-    for k in range(18):
-        x = -45 + k * 5 + rnd.uniform(-1.5, 1.5); y = shore(x) + rnd.uniform(4, 10); z = land_h(x, y)
-        c = cols[k % len(cols)]
-        R = G.root('umb%d' % k, (x, y, z))
-        G.cyl(R, 'pole', 0.04, 2.2, MT.solid('#f2efe6', name='pole_m'), (0, 0, 0), seg=6)
-        G.cyl(R, 'canopy', 1.2, 0.45, MT.solid(c, rough=0.9, name='umb_%s' % c), (0, 0, 1.85), r2=0.05, seg=10, smooth=False)
-        tc = cols[(k + 2) % len(cols)]
-        G.box(R, 'towel', (0.9, 1.8, 0.02), MT.solid(tc, rough=0.95, name='towel_%s' % tc), (1.1, 0.3, 0.01), rot=(0, 0, rnd.uniform(-0.4, 0.4)))
-    # lifeguard tower (detailed) facing the sea
-    x, y = 8.0, shore(8.0) + 7.0
-    MP.lifeguard_tower('lifeguard', (x, y, land_h(x, y)), rot=0.0)
-    # boats: sailboats + motorboats, varied sizes, heading different ways
-    sails = ['#ffffff', '#f2b33d', '#ffffff', '#e2574c', '#ffffff']
-    stripes = ['#2f6b9a', '#e2574c', '#2f8a6a', '#2f6b9a', '#f2b33d']
-    spots = [(-30, -30), (12, -42), (34, -24), (-8, -62), (55, -55), (-48, -55), (24, -80), (-20, -18)]
-    for k, (bx, by) in enumerate(spots):
-        if k in (2, 7):
-            MP.motorboat('mboat%d' % k, (bx, by, 0.05), rnd.uniform(0, 6.28), L=rnd.uniform(4.0, 5.0), stripe=stripes[k % 5])
-        else:
-            MP.sailboat('sboat%d' % k, (bx, by, 0.05), rnd.uniform(0, 6.28), L=rnd.uniform(5.0, 7.5), sail=sails[k % 5], stripe=stripes[k % 5])
-    # tree clumps on the hills behind
-    tm = [MT.solid(h, rough=0.9, name='hilltree_%s' % h) for h in ('#4f8a3c', '#5d9a44', '#467d36')]
-    trunk = MT.solid('#6e4c2e', name='hilltrunk')
-    for k in range(140):
-        x = rnd.uniform(-110, 110); y = shore(x) + rnd.uniform(30, 110)
-        if abs(noise.noise(Vector((x * 0.04, y * 0.04, 5.0)))) < 0.12:
+    rnd = random.Random(11)
+    sc = bpy.context.scene
+    # ---------- ground layers ----------
+    M.grid_mesh('water', -300, 300, -700, 6, 160, lambda x, y: 0.0, water_col, mat=M.vcol_mat('water_m', 0.95), smooth_col=True)
+    M.grid_mesh('sand', -160, 160, -6, 31, 200, sand_h, sand_col)
+    M.strip('foam', [(x * 1.0, shore(x) - 0.3) for x in range(-160, 161)], 0.5, 0.04, '#f8f6ee')
+    M.strip('foam2', [(x * 1.0, shore(x) - 3.0 + 0.5 * math.sin(x / 4)) for x in range(-160, 161)], 0.3, 0.03, '#d4f2ea')
+    M.flat('promenade', [(-160, 31), (160, 31), (160, 38), (-160, 38)], 0.62, '#e8e1d2')
+    M.flat('road', [(-160, 38), (160, 38), (160, 50), (-160, 50)], 0.6, '#5a5f66')
+    for yl in (41.0, 47.0):
+        for k in range(-40, 40):
+            M.flat('dash', [(k * 4, yl - 0.08), (k * 4 + 2, yl - 0.08), (k * 4 + 2, yl + 0.08), (k * 4, yl + 0.08)], 0.62, '#f4f1e6')
+    M.flat('centerline', [(-160, 43.9), (160, 43.9), (160, 44.1), (-160, 44.1)], 0.62, '#f2c230')
+    M.flat('sidewalk', [(-160, 50), (160, 50), (160, 54), (-160, 54)], 0.62, '#cfc8ba')
+    M.flat('city', [(-300, 54), (300, 54), (300, 200), (-300, 200)], 0.55, '#b9b4aa')
+    for k in range(7):
+        M.flat('zebra', [(-6 + k * 1.8, 38.5), (-5 + k * 1.8, 38.5), (-5 + k * 1.8, 49.5), (-6 + k * 1.8, 49.5)], 0.63, '#f4f1e6')
+    # ---------- foreground: rooftop pool deck under the camera ----------
+    R = G.root('hotel', (0, 76, -5))
+    G.box(R, 'block', (30, 24, 18), MP.window_grid('hotel_win', '#9fc3dc', '#8db3cf', '#f3efe6', cols=2.4, rows=3.0), (0, 0, 9))
+    G.box(R, 'deck', (30.4, 24.4, 0.4), MT.solid('#d9c7a6', rough=0.95, name='pooldeck'), (0, 0, 18.2))
+    G.box(R, 'pool_rim', (12.4, 8.4, 0.5), MT.solid('#f6f1e4', name='poolrim'), (-5, -4, 18.4))
+    G.box(R, 'pool', (11.6, 7.6, 0.52), MT.solid('#5fd0e0', rough=0.7, name='poolwater'), (-5, -4, 18.42))
+    for y in (-5.4, -2.6):
+        G.box(R, 'lane', (11.0, 0.06, 0.53), MT.solid('#f2f6f8', name='lanerope'), (-5, y, 18.43))
+    loung = MT.solid('#f6f1e4', name='lounger'); towel = ['#e2574c', '#3f8fd2', '#f2b33d']
+    for k in range(6):
+        x = 4.5 + (k % 3) * 2.2; y = -8 + (k // 3) * 3.4
+        G.box(R, 'lounger', (0.8, 2.0, 0.35), loung, (x, y, 18.6), bevel=0.05)
+        G.box(R, 'ltowel', (0.6, 1.4, 0.04), MT.solid(towel[k % 3], name='ltowel_%d' % (k % 3)), (x, y + 0.1, 18.8))
+    for x in (6.7, 9.0):
+        G.cyl(R, 'pumb', 1.4, 0.4, MT.solid('#f6f1e4', name='poolumb'), (x, -6.3, 20.6), r2=0.05, seg=10, smooth=False)
+        G.cyl(R, 'ppole', 0.05, 2.4, MT.solid('#8a6a46', name='ppole'), (x, -6.3, 18.4), seg=6)
+    rail = MT.solid('#e9edf0', name='roofrail'); glassr = MT.solid('#a9c9dc', rough=0.4, name='railglass')
+    G.box(R, 'glassrail', (30, 0.06, 1.1), glassr, (0, -12.2, 18.95))
+    G.rod(R, (-15, -12.2, 19.5), (15, -12.2, 19.5), 0.05, rail, name='railtop', seg=6)
+    for k in range(5):
+        MP.person('swim%d' % k, (-9 + k * 2.1 + rnd.uniform(-0.5, 0.5), 72 + rnd.uniform(-2, 2), 13.0), rnd.uniform(0, 6),
+                  shirt=['#e2574c', '#3f8fd2', '#f08fb0'][k % 3], sit=True)
+    # ---------- the two framing towers + skyline along the shore ----------
+    MP.tower('tower_l', (-25, 40, 0.6), 16, 14, 74, glass='#86b6d8', frame='#eef2f4')
+    MP.tower('tower_r', (25, 40, 0.6), 16, 14, 66, glass='#8fbcd9', frame='#f4efe6', sign=('#2f6b9a',))
+    for k, (x, h, g) in enumerate([(-48, 44, '#a6c4d6'), (-66, 58, '#9db9cf'), (-84, 36, '#b6cbd8'), (48, 52, '#a6c4d6'),
+                                   (66, 38, '#b3c8d6'), (84, 60, '#9db9cf'), (-104, 30, '#b6cbd8'), (104, 34, '#a6c4d6')]):
+        MP.tower('sky%d' % k, (x, 44 + (k % 3) * 6, 0.6), rnd.uniform(11, 15), 12, h, glass=g, frame='#eef0ee', setback=k % 2 == 0)
+    # ---------- promenade palms ----------
+    for k in range(-13, 14):
+        x = k * 6.0 + rnd.uniform(-0.6, 0.6)
+        if abs(x) < 8:
             continue
-        z = land_h(x, y); s = rnd.uniform(1.6, 2.8)
-        R = G.root('ht%d' % k, (x, y, z))
-        G.cyl(R, 'trunk', 0.18 * s / 2, s * 0.6, trunk, (0, 0, 0), seg=6)
-        G.ball(R, 'crown', s, tm[k % 3], (0, 0, s * 1.1), scale=(1, 1, 1.15), seg=8, rings=6)
-    # wooden pier into the water
-    px = -14.0; py0 = shore(px) + 3
-    pm = MT.solid('#9a6e42', rough=0.95, name='pier_m')
-    R = G.root('pier', (px, 0, 0))
-    G.box(R, 'deck', (2.4, 34, 0.2), pm, (0, py0 - 17, 1.1))
-    for k in range(12):
-        for sx in (-1.1, 1.1):
-            G.cyl(R, 'post', 0.12, 2.6, MT.solid('#6e4c2e', name='post_m'), (sx, py0 - 1 - k * 3, -1.4), seg=6)
-    # square platform at the pier end, café on it
-    G.box(R, 'platform', (7.0, 7.0, 0.2), pm, (0, py0 - 37, 1.1))
-    for sx in (-3.3, 0, 3.3):
-        for sy in (-3.3, 0, 3.3):
-            G.cyl(R, 'ppost', 0.14, 2.6, MT.solid('#6e4c2e', name='post_m'), (sx, py0 - 37 + sy, -1.4), seg=6)
-    MP.pier_cafe('pier_cafe', (px, py0 - 38.2, 1.2), rot=math.pi)
-    rail = MT.solid('#f2ead8', name='pier_rail')
-    for sx in (-1.15, 1.15):
-        G.rod(R, (sx, py0 - 0.5, 2.05), (sx, py0 - 33, 2.05), 0.04, rail, name='pier_rail', seg=6)
-        for k in range(12):
-            G.rod(R, (sx, py0 - 0.5 - k * 2.85, 1.2), (sx, py0 - 0.5 - k * 2.85, 2.05), 0.035, rail, name='pier_bal', seg=5)
-    for k in range(17):
-        G.box(R, 'plank_gap', (2.4, 0.03, 0.02), MT.solid('#6e4c2e', name='gap_m'), (0, py0 - 1 - k * 2.0, 1.21))
-    # golden hour: low warm sun from the sea side-left, peach-gold sky
-    M.sky([(0.5, '#ffe2a8'), (0.53, '#ffc993'), (0.6, '#f6b3a6'), (0.75, '#b9c6e4'), (0.95, '#8fb0de')], strength=1.6)
-    M.sun(16, 200, 6.0, (1.0, 0.78, 0.55))
-    # silk camera: 8 s @ 24 fps. Starts high over the sea, glides toward the beach and down, easing in and out.
-    return dict(cam=[(1, (-70, -70, 46), (-20, -6, 0)),
-                     (96, (-30, -58, 26), (-4, -4, 0)),
-                     (192, (8, -62, 11), (-13, -30, 2))], lens=24)
+        M.palm('palm%d' % k, (x, 34.5, 0.62), h=rnd.uniform(5.5, 7.0), lean=rnd.uniform(3, 10), rot=rnd.uniform(0, 6.28), seed=k + 50)
+    # ---------- traffic (moving slowly in 4 lanes) ----------
+    cols = ['#f2c230', '#f2c230', '#f6f3ea', '#d8352a', '#3f6fa8', '#f2c230', '#2f3e48', '#e8e4da']
+    for lane, (yl, dirn) in enumerate([(39.5, 1), (42.5, 1), (45.5, -1), (48.5, -1)]):
+        for k in range(9):
+            x0 = -90 + k * 20 + rnd.uniform(-4, 4) + lane * 5
+            c = cols[(k + lane) % len(cols)]
+            ob = MP.car('car%d_%d' % (lane, k), (x0, yl, 0.6), 0 if dirn > 0 else math.pi, col=c, taxi=c == '#f2c230')
+            ob.keyframe_insert('location', frame=1)
+            ob.location.x += dirn * rnd.uniform(14, 22); ob.keyframe_insert('location', frame=192)
+            _linear(ob)
+    MP.bus('bus0', (-30, 45.5, 0.6), math.pi, col='#d8352a', double=True)
+    # ---------- the beach: umbrellas, towels, crowd ----------
+    ucols = ['#e2574c', '#f2b33d', '#3f8fd2', '#f08fb0', '#ffffff', '#58b46a', '#9b6fd0']
+    for k in range(70):
+        x = rnd.uniform(-70, 70); y = rnd.uniform(4, 27); z = sand_h(x, y)
+        c = ucols[k % len(ucols)]
+        U = G.root('umb%d' % k, (x, y, z))
+        G.cyl(U, 'pole', 0.04, 2.2, MT.solid('#f2efe6', name='pole_m'), (0, 0, 0), seg=6)
+        G.cyl(U, 'canopy', 1.2, 0.4, MT.solid(c, rough=0.9, name='umb_%s' % c), (0, 0, 1.9), r2=0.05, seg=10, smooth=False)
+        tc = ucols[(k + 3) % len(ucols)]
+        G.box(U, 'towel', (0.9, 1.8, 0.02), MT.solid(tc, rough=0.95, name='towel_%s' % tc), (1.0, 0.3, 0.01), rot=(0, 0, rnd.uniform(-0.4, 0.4)))
+    shirts = ['#e2574c', '#3f8fd2', '#f2b33d', '#f6f3ea', '#58b46a', '#f08fb0', '#2f3e5a']
+    for k in range(170):
+        x = rnd.uniform(-75, 75); y = rnd.uniform(-6, 28)
+        z = -0.75 if y < shore(x) - 0.5 else sand_h(x, y)     # waist-deep swimmers in the shallows
+        MP.person('p%d' % k, (x, y, z), rnd.uniform(0, 6.28), shirt=shirts[k % len(shirts)], pants=['#2f3e5a', '#e8e4da', '#3f6fa8'][k % 3],
+                  skin=['#e8b896', '#c98e64', '#8a5a3c', '#f1c9a5'][k % 4], sit=(k % 4 == 0 and y > 4))
+    # ---------- pier with water-slide tower (right) ----------
+    P = G.root('pier', (24, 0, 0))
+    deck = MT.solid('#a3784a', rough=0.95, name='pierdeck')
+    G.box(P, 'deck', (4.0, 46, 0.3), deck, (0, -21, 1.2))
+    for k in range(16):
+        for sx in (-1.8, 1.8):
+            G.cyl(P, 'post', 0.15, 3.2, MT.solid('#6e4c2e', name='post_m'), (sx, 1 - k * 3, -2.0), seg=6)
+    for sx in (-2.0, 2.0):
+        G.rod(P, (sx, 2, 2.2), (sx, -44, 2.2), 0.05, MT.solid('#f6f1e4', name='pierrail'), name='pr', seg=6)
+    G.box(P, 'platform', (16, 14, 0.3), deck, (0, -50, 1.2))
+    MP.water_slide('slide', (24, -50, 1.3), h=16)
+    # ---------- boats + cruise ship ----------
+    MP.cruise_ship('cruise', (-6, -120, 0.0), rot=math.radians(8), L=64)
+    for k, (bx, by) in enumerate([(-30, -40), (8, -30), (-14, -70), (40, -90), (-50, -100)]):
+        if k % 2:
+            MP.motorboat('mb%d' % k, (bx, by, 0.05), rnd.uniform(0, 6.28), L=4.5, stripe=['#e2574c', '#2f6b9a'][k % 2])
+        else:
+            MP.sailboat('sb%d' % k, (bx, by, 0.05), rnd.uniform(0, 6.28), L=6.5)
+    # ---------- island peak on the horizon + clouds ----------
+    I = G.root('island', (70, -520, 0))
+    pts = [(math.cos(k * math.pi / 6) * 70 * (1 + 0.15 * math.sin(k * 2.7)), math.sin(k * math.pi / 6) * 35 * (1 + 0.15 * math.sin(k * 2.7)), 0) for k in range(12)]
+    pts += [(10, 0, 42), (-18, 4, 30)]
+    fs = [(k, (k + 1) % 12, 12) for k in range(6)] + [(k, (k + 1) % 12, 13) for k in range(6, 12)]
+    me = bpy.data.meshes.new('peak'); me.from_pydata(pts, [], fs)
+    ob = bpy.data.objects.new('peak', me); ob.parent = I; sc.collection.objects.link(ob)
+    ob.data.materials.append(MT.solid('#6e8f7a', rough=1.0, name='island_m'))
+    for k, (x, y, z, s) in enumerate([(-90, -260, 60, 22), (-20, -320, 75, 28), (60, -280, 66, 20), (120, -360, 80, 30), (-150, -380, 85, 26), (10, -450, 95, 34)]):
+        MP.cloud('cloud%d' % k, (x, y, z), size=s, seed=k)
+    # ---------- light: bright late afternoon, warm, clear ----------
+    M.sky([(0.5, '#eaf2f6'), (0.52, '#c9e0f2'), (0.6, '#9cc8ec'), (0.8, '#6eaee6'), (1.0, '#4f97dc')], strength=1.3)
+    M.sun(38, 200, 5.0, (1.0, 0.9, 0.76))
+    # silk camera: slow push forward over the rooftop, out between the towers
+    return dict(cam=[(1, (-3, 98, 50), (0, -60, 0)),
+                     (96, (-1.5, 93, 47.5), (0, -66, 1)),
+                     (192, (0, 88, 45), (0, -72, 2))], lens=26)
+
+
+def _linear(ob):
+    for fc in M._fcurves(ob.animation_data):
+        for kp in fc.keyframe_points:
+            kp.interpolation = 'LINEAR'
