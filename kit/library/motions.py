@@ -1930,16 +1930,36 @@ def sit_side_by_side(people, f0, seat_pts, yaw=0):
 
 
 def lean_on_shoulder(leaner, other, f0, dur=16, hold=40):
-    """leaner tips the head onto the other's shoulder (sitting or standing side by side), eyes close"""
+    """leaner tips the head onto the other's shoulder (sitting or standing side by side, ~0.52 m apart), eyes close;
+    the near arm goes round the other's back"""
     PO.rest_head(leaner)                                  # bug guard: a resting head may tilt 30 deg, not 15
     bpy.context.scene.frame_set(f0); PO.upd()
     side = (other.arm.matrix_world.translation - leaner.arm.matrix_world.translation)
     loc = leaner.arm.matrix_world.inverted().to_3x3() @ side
     s = 1 if loc.x > 0 else -1
     PO.key(leaner, ['spine_02', 'spine_03', 'neck_01', 'Head'], f0)
-    for f in (f0 + dur, f0 + dur + hold):
-        PO.setr(leaner, 'spine_02', z=-s * 8, frame=f); PO.setr(leaner, 'spine_03', z=-s * 6, frame=f)
-        PO.setr(leaner, 'neck_01', z=-s * 14, frame=f); PO.setr(leaner, 'Head', z=-s * 18, x=6, frame=f)
+    # Dec 11 bug guard: rest ON the shoulder, not in it. Her near arm goes round his back (their upper arms overlapped
+    # 5 cm side by side), then the tilt eases off until her head sinks < 1.2 cm into his shoulder and stays >= 1.7 cm
+    # from his head (the scan's head-gap rule).
+    near = 'l' if s > 0 else 'r'
+    PO.key(leaner, ['upperarm_' + near, 'lowerarm_' + near, 'hand_' + near], f0)
+    bpy.context.scene.frame_set(f0); PO.upd()
+    L3 = leaner.arm.matrix_world.to_3x3(); h0 = leaner.arm.matrix_world @ PO.pb(leaner, 'hand_' + near).head
+    PO.hand_to(leaner, near, h0 + L3 @ Vector((0, 0.16, 0)) + Vector((0, 0, 0.08)), frame=f0 + dur // 2)   # behind her first
+    fm = f0 + dur + hold // 2
+    for amt in (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4):
+        for f in (f0 + dur, f0 + dur + hold):
+            PO.setr(leaner, 'spine_02', z=-s * 8 * amt, frame=f); PO.setr(leaner, 'spine_03', z=-s * 6 * amt, frame=f)
+            PO.setr(leaner, 'neck_01', z=-s * 14 * amt, frame=f); PO.setr(leaner, 'Head', z=-s * 18 * amt, x=6, frame=f)
+            bpy.context.scene.frame_set(f); PO.upd()
+            O3 = other.arm.matrix_world.to_3x3(); oback = O3 @ Vector((0, 1, 0))
+            waist = _skin_pt(other, other.arm.matrix_world @ PO.pb(other, 'spine_01').head + oback * 0.02, oback, gap=0.035)
+            lsh = leaner.arm.matrix_world @ PO.pb(leaner, 'upperarm_' + near).head
+            PO.hand_to(leaner, near, waist, pole_world=lsh + oback * 0.4 - Vector((0, 0, 0.3)), frame=f)
+            PO.curl(leaner, near, 0.3, frame=f)
+        dh = _part_depth(leaner, other, fm, ('Head', 'neck_01'))[0]
+        if dh <= 0.012 and _head_gap(leaner, other, fm) >= 0.017:
+            break
     expr(leaner, f0 + dur, 'eyes_closed'); expr(other, f0 + dur + 4, 'soft')
 
 

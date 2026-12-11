@@ -60,7 +60,7 @@ PAIR = [
     ('give_object', ('kid', 'woman'), ('face', 0.7), 0.4, dict(obj='@P:controller'), 60),
     ('pat_head', ('woman', 'kid'), ('face', 0.42), 0.4, dict(), 50),
     ('kiss_forehead', ('woman', 'kid'), ('face', 0.38), 0.4, dict(), 50),
-    ('lean_on_shoulder', ('woman', 'man'), ('side', 0.45), 0.4, dict(), 70),
+    ('lean_on_shoulder', ('woman', 'man'), ('side', 0.52), 0.4, dict(), 70),        # Dec 11: 0.45 = hanging arms overlap
     ('show_phone', ('woman', 'man'), ('face', 0.8), 0.4, dict(phone='@P:phone'), 70),
     ('tickle', ('man', 'kid'), ('face', 0.42), 0.4, dict(f1='$F1'), 60),
     ('wipe_tears', ('woman', 'kid'), ('face', 0.5), 0.4, dict(), 50),
