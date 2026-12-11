@@ -157,6 +157,9 @@ def pops(people, frames):
     return out
 
 
+SOFT = ('grass_tufts',)     # Dec 11: not solid (grass blades): feet standing in grass are right, not a bug
+
+
 def run(people, frames, step=None, room=True, quiet=False, ignore=()):
     """the full scan. frames = every frame (pops need neighbours); clips + poses are tested every `step` frames.
     ignore = room object name prefixes to skip (e.g. a blanket that is meant to cover someone)."""
@@ -165,7 +168,8 @@ def run(people, frames, step=None, room=True, quiet=False, ignore=()):
     arms = [p.arm for p in people]
     mine = {p.name: person_objs(p) for p in people}
     allmine = set(o.name for v in mine.values() for o in v)
-    ign = tuple(ignore) + tuple(x for x in os.environ.get('SCAN_IGNORE', '').split(',') if x)
+    ign = tuple(ignore) + tuple(x for x in os.environ.get('SCAN_IGNORE', '').split(',') if x) + SOFT
+
     roomobs = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and o.name not in allmine
                and not _held(o, arms) and not o.name.startswith(ign) and o.visible_get()]
     stat = [o for o in roomobs if not _moving(o)]; dyn = [o for o in roomobs if _moving(o)]

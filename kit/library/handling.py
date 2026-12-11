@@ -8,7 +8,7 @@ Phone axes (props.phone): screen faces local -Y, top = local +Z. Style 'phone': 
 """
 import math
 import bpy
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Euler
 import pose as PO
 import motions as MO
 from motions import _fr, _hd, _put, _hold_matrix, hold_item, expr, look_at, ss
@@ -31,8 +31,12 @@ def _snap(per, bones):
 
 
 def _put_back(per, pose, f):
+    fcs = PO._fcs(per.arm)
     for b, v in pose.items():
-        pb_ = PO.pb(per, b); pb_.rotation_euler = v; pb_.keyframe_insert('rotation_euler', frame=f)
+        pb_ = PO.pb(per, b); e = v.copy(); prev = PO._prev_euler(per, b, f, fcs)
+        if prev is not None and len(pb_.rotation_mode) == 3:
+            e = PO.near_euler(Euler(tuple(e), pb_.rotation_mode), prev)                 # Dec 11: back the short way (a flipped euler swung the arm out)
+        pb_.rotation_euler = e; pb_.keyframe_insert('rotation_euler', frame=f)
 
 
 def _sock(per, side):
@@ -320,7 +324,7 @@ def phone_drop_to_lap(per, f0, phone, side='r', face_down=False, dur=16):
     _put_back(per, before, f0 + dur + 20)
 
 
-def phone_call(per, f0, phone, side='r', talk_frames=56, seed=4, dur=18, talk=True):
+def phone_call(per, f0, phone, side='r', talk_frames=56, seed=4, dur=28, talk=True):
     """(replaces motions.phone_call, Dec 9: that one popped at the start and tipped the phone's top forward)
     phone comes up past the chest to the ear: screen on the cheek, top at the ear, bottom toward the mouth; head
     tilts into it, talks; then down the same way and the arm is back where it was."""

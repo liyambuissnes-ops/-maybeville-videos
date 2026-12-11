@@ -3,7 +3,7 @@ Bone rolls: +X = flex (bend forward / curl / knee bend), arms: abduct() raises t
 Every helper can key the result (key=frame) so motions are plain keyframes."""
 import math, os
 import bpy
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Euler
 
 
 def upd():
@@ -14,10 +14,37 @@ def pb(per, bone):
     return per.arm.pose.bones[bone]
 
 
+def _prev_euler(per, bone, frame, fcs):
+    """the bone's euler at its last key before `frame` (None if it has none)"""
+    dp = 'pose.bones["%s"].rotation_euler' % bone; v = [None, None, None]; fr = None
+    for fc in fcs:
+        if fc.data_path == dp and fc.array_index < 3:
+            ks = [k for k in fc.keyframe_points if k.co.x < frame - 0.5]
+            if ks:
+                k = max(ks, key=lambda k: k.co.x); v[fc.array_index] = k.co.y; fr = k.co.x
+    return None if None in v else Euler(v)
+
+
+def near_euler(e, prev):
+    """the XYZ euler for the same rotation as e that lies closest to prev: tries e and its flipped twin
+    (x+180, 180-y, z+180), each made compatible (no 360 deg turns). Dec 11: IK results came back in the flipped form,
+    so blending to a rest pose swung the arm the long way out to the side (phone_call 12 cm hand pop)."""
+    order = getattr(e, 'order', 'XYZ'); mid = 'XYZ'.index(order[1])          # twin: middle axis 180-a, the others +180
+    a = Euler(tuple(e), order); a.make_compatible(prev)
+    b = Euler(tuple((math.pi - e[i]) if i == mid else (e[i] + math.pi) for i in range(3)), order); b.make_compatible(prev)
+    da = sum(abs(a[i] - prev[i]) for i in range(3)); db = sum(abs(b[i] - prev[i]) for i in range(3))
+    return a if da <= db else b
+
+
 def key(per, bones, frame, loc=False):
     bones = list(bones) + ['clavicle_' + b[-1] for b in bones if b.startswith('upperarm_') and ('clavicle_' + b[-1]) not in bones]
+    fcs = _fcs(per.arm)
     for b in bones:
-        p = pb(per, b); p.keyframe_insert('rotation_euler', frame=frame)
+        p = pb(per, b)
+        prev = _prev_euler(per, b, frame, fcs) if fcs else None
+        if prev is not None and len(p.rotation_mode) == 3:
+            p.rotation_euler = near_euler(Euler(tuple(p.rotation_euler), p.rotation_mode), prev)   # Dec 11: never the long way round (swing = pop)
+        p.keyframe_insert('rotation_euler', frame=frame)
         if loc:
             p.keyframe_insert('location', frame=frame)
 
