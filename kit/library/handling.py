@@ -762,20 +762,31 @@ def brush_hair(adult, kid, f0, f1, brush, side='r', stroke=24):
     L = grab(adult, side, brush, f0, 'handle')
     lo, hi = MO._local_bbox(brush); pad = (0, lo.y, hi.z * 0.82)
     C, X, Y, Z, hr = _H(kid)
-    hair = hr * 1.18
-    path = lambda u: C + (Y * math.cos(u) - Z * math.sin(u)) * hair       # u: 0 crown -> ~2.3 nape, behind the head
-    f = f0 + 20
-    while f + stroke + 6 < f1:
-        a, b = 0.35, 2.05
-        for i in range(4):
-            u = a + (b - a) * i / 3; ff = f + stroke * i // 3
-            pt = path(u); P = (C - pt).normalized()
-            Tn = (Y * 0.6 - Z).normalized()                                     # handle up and back (one angle: no wrist flips)
-            place(adult, side, brush, ff, L, pt, T=Tn, P=P, local_pt=pad)
-        pt = path(0.8) + (path(0.8) - C).normalized() * 0.07
-        place(adult, side, brush, f + stroke + 9, L, pt, T=(Y - Z).normalized(), P=(C - pt).normalized(), local_pt=pad)
-        PO.setr(kid, 'Head', x=-5, frame=f + stroke - 2); PO.setr(kid, 'Head', x=0, frame=f + stroke + 6)
-        f += stroke + 18
+
+    def strokes(hair):
+        path = lambda u: C + (Y * math.cos(u) - Z * math.sin(u)) * hair       # u: 0 crown -> ~2.3 nape, behind the head
+        fw_, sd_, up_, S_, _ = _fr(adult, side); pole_ = S_ + sd_ * 0.45 - up_ * 0.25 - fw_ * 0.05   # elbow out to her side (one stroke flipped it)
+        f = f0 + 20; keys = []
+        while f + stroke + 6 < f1:
+            a, b = 0.35, 2.05
+            for i in range(4):
+                u = a + (b - a) * i / 3; ff = f + stroke * i // 3
+                pt = path(u); P = (C - pt).normalized()
+                Tn = -(Y * 0.6 - Z).normalized()                                # handle up and back (Dec 11: sign flipped: the hand sat in the head)
+                place(adult, side, brush, ff, L, pt, T=Tn, P=P, local_pt=pad, pole=pole_); keys.append(ff)
+            pt = path(0.8) + (path(0.8) - C).normalized() * 0.07
+            place(adult, side, brush, f + stroke + 9, L, pt, T=-(Y - Z).normalized(), P=(C - pt).normalized(), local_pt=pad, pole=pole_)
+            PO.setr(kid, 'Head', x=-5, frame=f + stroke - 2); PO.setr(kid, 'Head', x=0, frame=f + stroke + 6)
+            f += stroke + 18
+        return keys
+    # Dec 11: the handle pointed the wrong way (T sign): her hand sat 8.6 cm inside the kid's head, now ~2 cm.
+    # (The move wants a SEATED kid: with a standing kid 0.4 m in front her upper arm still brushes the kid's head.)
+    strokes(hr * 1.18)
+    for lean in (1.0, 0.7, 0.45, 0.25):
+        for fr in (f0 + 14, f1 - 6):
+            PO.setr(adult, 'spine_01', x=16 * lean, frame=fr); PO.setr(adult, 'spine_02', x=8 * lean, frame=fr); PO.setr(adult, 'neck_01', x=8, frame=fr)
+        if MO._head_gap(adult, kid, f0 + 20 + stroke // 2) >= 0.018:
+            break
     sh = _bw(kid, 'upperarm_' + ('l' if (_bw(kid, 'upperarm_l') - _bw(adult, 'upperarm_' + o)).length <
                                  (_bw(kid, 'upperarm_r') - _bw(adult, 'upperarm_' + o)).length else 'r'))
     for ff in (f0 + 10, f1 - 10):
