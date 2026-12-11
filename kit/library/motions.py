@@ -707,7 +707,8 @@ def carry(adult, child, f0, f1=None, cradle=True, step=1, look_down=True):
     M = Matrix.Translation(hips - R @ Vector((0, 0, hip_c))) @ R.to_4x4()
     child.arm.parent = adult.arm; child.arm.parent_type = 'BONE'; child.arm.parent_bone = 'spine_02'
     PO.upd(); child.arm.matrix_world = M
-    _settle_on_arms(adult, child, f0, fwd, up, arms=False)
+    if cradle:
+        _settle_on_arms(adult, child, f0, fwd, up, arms=False)
     if cradle:          # Dec 11: the sleeping child's hands rest on its own tummy (a hanging arm went 10 cm into his belly)
         bpy.context.scene.frame_set(f0); PO.upd()
         C3 = child.arm.matrix_world.to_3x3(); cf = (C3 @ Vector((0, -1, 0))).normalized()
@@ -3193,6 +3194,18 @@ def carry_asleep_shoulder(adult, kid, f0, f1, shift=(0.1, 0.08, 0.06), turn=-40.
         PO.setr(kid, 'spine_01', x=10 + br, frame=f); PO.setr(kid, 'spine_02', x=6, frame=f)
         PO.setr(kid, 'neck_01', x=6, z=turn * 0.4, frame=f); PO.setr(kid, 'Head', x=6, y=-turn * 0.35, z=turn * 0.6, frame=f)
         PO.setr(adult, 'neck_01', x=2, z=-6, frame=f); PO.setr(adult, 'Head', x=4, z=-10, y=-4, frame=f)
+    # Dec 11: his arms hold HER (IK onto her skin): right hand under her bottom, left hand flat on her back. The generic
+    # carry arm pose went 7 cm through her chest once she was moved onto his shoulder.
+    for f in range(f0, f1 + 1):
+        bpy.context.scene.frame_set(f); PO.upd()
+        A3 = adult.arm.matrix_world.to_3x3(); K3 = kid.arm.matrix_world.to_3x3(); upv = Vector((0, 0, 1))
+        kback = (K3 @ Vector((0, 1, 0))).normalized()
+        seat = _skin_pt(kid, kid.arm.matrix_world @ PO.pb(kid, 'pelvis').head - kback * 0.03, -upv, gap=0.05)
+        back = _skin_pt(kid, kid.arm.matrix_world @ PO.pb(kid, 'spine_02').head, kback, gap=0.05)
+        for s, sx, tgt in (('r', -1, seat), ('l', 1, back)):
+            sh = adult.arm.matrix_world @ PO.pb(adult, 'upperarm_' + s).head
+            PO.hand_to(adult, s, tgt, pole_world=sh + A3 @ Vector((sx * 0.5, 0.1, -0.4)), frame=f)
+            PO.curl(adult, s, 0.35, frame=f)
     expr(kid, f0, 'asleep')
 
 
