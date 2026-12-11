@@ -357,6 +357,25 @@ def _path_at(pts, s):
     return pts[-1], (pts[-1] - pts[-2]).normalized()
 
 
+def _round_path(pts, r=0.45, n=24):
+    """round every inner corner of a polyline with a curve (radius ~r, never more than 40% of the next/last segment),
+    so a walker turns over ~half a second instead of snapping 90 deg in one frame (Dec 11 walk smoothness)"""
+    if len(pts) < 3:
+        return pts
+    out = [pts[0]]
+    for a, c, b in zip(pts, pts[1:], pts[2:]):
+        din, dout = (c - a), (b - c)
+        rr = min(r, din.length * 0.4, dout.length * 0.4)
+        if rr < 1e-3 or din.normalized().dot(dout.normalized()) > 0.999:
+            out.append(c); continue
+        p0, p2 = c - din.normalized() * rr, c + dout.normalized() * rr
+        for i in range(n + 1):
+            u = i / n
+            out.append(p0 * (1 - u) ** 2 + c * 2 * u * (1 - u) + p2 * u * u)
+    out.append(pts[-1])
+    return out
+
+
 def _curve(keys, u):
     """piecewise smooth curve through (u, value) keys, u in [0,1) wraps"""
     u %= 1.0
@@ -384,7 +403,7 @@ def walk(per, f0, f1, path, speed=None, amp=15.0, arms=1.0, step=1, settle=8, fa
     Real gait cycle: heel strike -> loading (knee gives) -> flat stance -> heel-off toe push -> knee folds in swing.
     Pelvis drops at each contact and rises at passing, hips twist with the legs and the chest counter-twists,
     slight forward lean, arms swing opposite the legs with a soft elbow that bends more on the forward swing."""
-    pts = [Vector((p[0], p[1], 0)) for p in path]
+    pts = _round_path([Vector((p[0], p[1], 0)) for p in path])
     total = sum((b - a).length for a, b in zip(pts, pts[1:]))
     Lg = leg_len(per)
     reach = Lg * (math.sin(math.radians(amp)) + math.sin(math.radians(0.8 * amp)))   # foot travel during one stance
@@ -397,7 +416,7 @@ def walk(per, f0, f1, path, speed=None, amp=15.0, arms=1.0, step=1, settle=8, fa
     t_arrive = None                                                  # Dec 10: the stride eases out after arriving (was a 1-frame snap)
     for f in range(f0, f1 + 1, step):
         t = (f - f0) / FPS
-        ramp = ss(0, 0.4, t) * (1 - ss(dur - 0.4, dur, t))
+        ramp = ss(0, 0.4, t) * (1 - ss(dur - 0.6, dur, t))
         x = t - 0.1                                                  # Dec 10: eased start + eased arrival (no velocity jumps)
         raw = speed * (0.0 if x <= 0 else (x * x / 0.8 if x < 0.4 else x - 0.2))
         Ld = 0.25
@@ -405,10 +424,16 @@ def walk(per, f0, f1, path, speed=None, amp=15.0, arms=1.0, step=1, settle=8, fa
         moving = raw < total + 3 * Ld
         if not moving and t_arrive is None:
             t_arrive = t
-        g = ramp * (1.0 if t_arrive is None else 1.0 - ss(t_arrive, t_arrive + 0.35, t))   # gait weight 0..1
+        g = ramp * (1.0 if t_arrive is None else 1.0 - ss(t_arrive, t_arrive + 0.6, t))   # gait weight 0..1 (Dec 11: 0.6 s fade, was 0.35: hand pop on stopping)
         A = amp * g
         p, d = _path_at(pts, s)
+        dd = _path_at(pts, min(total, s + 0.12))[0] - _path_at(pts, max(0.0, s - 0.12))[0]   # facing = chord over 24 cm:
+        if dd.length > 1e-4:                                                                # turns ease in/out, no 4-deg steps
+            d = dd.normalized()
         yaw = math.degrees(math.atan2(d.x, -d.y))
+        if f > f0:                                                   # unwrap: no 360 deg spin between keys
+            yaw = prev_yaw + ((yaw - prev_yaw + 180) % 360 - 180)
+        prev_yaw = yaw
         u_l = t / T; u_r = u_l + 0.5
         # pelvis: lowest just after each heel strike (u=0.08 / 0.58), highest at passing (0.33 / 0.83)
         bob = -k_bob * g * (0.5 + 0.5 * math.cos(4 * math.pi * (u_l - 0.08)))
@@ -419,9 +444,12 @@ def walk(per, f0, f1, path, speed=None, amp=15.0, arms=1.0, step=1, settle=8, fa
             PO.setr(per, 'calf_' + side, x=g * _curve(_KNEE, u) * (amp / 15.0) ** 0.5, frame=f)
             PO.setr(per, 'foot_' + side, x=g * _curve(_FOOT, u), frame=f)
             # arm swings opposite its own leg (left arm back when left leg forward), elbow bends on the forward swing
-            sw = -th * 1.45 * arms
+            # Dec 11: own smooth swing (a cosine), not a copy of the thigh curve: that is linear in stance then eased in
+            # swing, so the hand's speed jumped twice a step (3-5 cm/frame hand pops in the bug scan)
+            sw = -(0.1 + 0.9 * math.cos(2 * math.pi * u)) * A * 1.45 * arms
+            r_ = sw / max(amp, 1e-6); fwd_ = 0.5 * (r_ + math.sqrt(r_ * r_ + 0.05))   # smooth max(0, r): no elbow kink
             PO.setr(per, 'upperarm_' + side, x=sw + 3, frame=f)          # side angle stays the natural rest one (no flaring)
-            PO.setr(per, 'lowerarm_' + side, x=16 + g * arms * (8 + 22 * max(0.0, sw / max(amp, 1e-6))), frame=f)
+            PO.setr(per, 'lowerarm_' + side, x=16 + g * arms * (8 + 22 * fwd_), frame=f)
         tw = math.cos(2 * math.pi * u_l)                                  # +1 when left leg is forward
         PO.setr(per, 'pelvis', z=-4 * g * tw, y=1.5 * g * math.sin(2 * math.pi * u_l), frame=f)
         PO.setr(per, 'spine_01', x=3.5 * g, frame=f)
