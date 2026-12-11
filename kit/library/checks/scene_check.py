@@ -224,7 +224,7 @@ def run(people, frames, step=None, room=True, quiet=False, ignore=()):
         for jerk, f, nm, j, lim in pk[:20]:
             print('POP f%d %s %s jerk %.3f (limit %.3f)' % (f, nm, j, jerk, lim))
         for tag, D, unit in (('CLIP', pp, 'm'), ('ROOM', rm, 'm'), ('POSE', ps, 'deg')):
-            lines = sorted(((sp, k) for k, v in D.items() for sp in v), key=lambda x: -x[0][2])
+            lines = sorted(((sp, k) for k, v in D.items() for sp in v), key=lambda x: ('head touches' not in x[1], -x[0][2]))   # head gaps first
             for (a, b, d, n), k in lines[:25]:
                 fr = 'f%d' % a if a == b else 'f%d-%d' % (a, b)
                 if unit == 'm':
