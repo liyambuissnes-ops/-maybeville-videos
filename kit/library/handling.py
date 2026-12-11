@@ -800,9 +800,25 @@ def tie_shoes(adult, kid, f0, f1, foot='r', kneel_dur=32, up=True):
     _reg(adult, kid); sc = bpy.context.scene
     MO.kneel(adult, f0, dur=kneel_dur, down=True)
     MO.ground_lock(adult, f0, f0 + kneel_dur)                         # in-betweens of the kneel sink: lift the root, not the feet
+    fa = f0 + kneel_dur + 4; fb = f1 - (kneel_dur + 6 if up else 4)
+    # Dec 11: placed close (0.58 m) the raised knee went into the kid's legs (5 cm clips): measure the knee once he is
+    # down; if it reaches past ~0.3 m in front of the kid, he steps back while kneeling (eased in, stays back after)
+    sc.frame_set(fa); PO.upd()
+    kr = kid.arm.matrix_world.translation; ar = adult.arm.matrix_world.translation
+    dirv = Vector((kr.x - ar.x, kr.y - ar.y, 0)); dist = dirv.length; dirv = dirv / max(dist, 1e-6)
+    kn = _bw(adult, 'calf_l'); reach = Vector((kn.x - ar.x, kn.y - ar.y, 0)).dot(dirv)
+    back = max(0.0, reach - (dist - 0.3))
+    if back > 0.005:
+        ka = f0 + int(kneel_dur * 0.15); kb = f0 + int(kneel_dur * 0.7)
+        for fc in [c for c in _fcurves(adult.arm) if c.data_path == 'location' and c.array_index < 2]:
+            fc.keyframe_points.insert(ka, fc.evaluate(ka))
+            for kp in fc.keyframe_points:
+                w = MO.ss(ka, kb, kp.co.x)
+                kp.co.y -= dirv[fc.array_index] * back * w; kp.handle_left.y -= dirv[fc.array_index] * back * w
+                kp.handle_right.y -= dirv[fc.array_index] * back * w
+            fc.update()
     sc.frame_set(f0); PO.upd()
     PO.key(adult, ARMS, f0)
-    fa = f0 + kneel_dur + 4; fb = f1 - (kneel_dur + 6 if up else 4)
     SP_ = ['spine_01', 'spine_02', 'neck_01']                          # slight bend over the knee
     PO.key(adult, SP_, f0 + 8)
     for fr in (fa, fb):
@@ -811,22 +827,38 @@ def tie_shoes(adult, kid, f0, f1, foot='r', kneel_dur=32, up=True):
         PO.setr(adult, b, x=0, frame=fb + 14)
     # the kid puts the foot up on the adult's raised (left) knee: on the floor a kneeling adult can't reach a shoe
     KL = ['thigh_' + foot, 'calf_' + foot, 'foot_' + foot]
-    PO.key(kid, KL + ['spine_01'], fa - 30)                             # foot up over ~24 frames, down over ~22
-    for f in range(fa - 6, fb, 3):
+    PO.key(kid, KL + ['spine_01'], fa - 5)                              # Dec 11: foot up only once his knee is down
+    for s_f in (fa + 1, fb + 20):                                       # fold first: shin back + up, foot clear of his knee
+        PO.setr(kid, 'thigh_' + foot, x=60, z=(25 if foot == 'l' else -25), frame=s_f); PO.setr(kid, 'calf_' + foot, x=100, frame=s_f)
+        PO.setr(kid, 'foot_' + foot, x=-15, frame=s_f); PO.setr(kid, 'spine_01', x=-3, frame=s_f)
+    for f in list(range(fa + 11, fb, 3)) + [fb - 1]:
         sc.frame_set(f); PO.upd()
         afw, alf, upv = _axes(adult)
         knee = _bw(adult, 'calf_l').lerp(_bw(adult, 'thigh_l'), 0.22) + upv * 0.13
-        PO.foot_to(kid, foot, knee, frame=f); PO.setr(kid, 'foot_' + foot, x=-10, frame=f)
+        kfw, klf, kup = _axes(kid); khp = _bw(kid, 'thigh_' + foot); kout = klf * (1 if foot == 'l' else -1)
+        # Dec 11: explicit knee pole up + forward: the default pole (straight ahead at hip height) sits in line with a
+        # raised foot, the IK plane flipped and the shin bent 132 deg backwards
+        PO.foot_to(kid, foot, knee, pole_world=khp + kfw * 0.35 + kup * 0.7 + kout * 0.45, frame=f); PO.setr(kid, 'foot_' + foot, x=-10, frame=f)
         PO.setr(kid, 'spine_01', x=-4, frame=f)                          # leans back a little for balance
-    MO.rest(kid, fb + 22, KL + ['spine_01'])
-    for f in range(fa, fb, 3):
+    # Dec 11: the foot travelled in a straight line from the floor to the knee and back, through the adult's shin
+    # (4-5 cm clips): an in-between with the knee lifted high and the foot above + in front of the adult's knee
+    for f, fi in ((fa + 6, fa + 11), (fb + 8, fb - 1), (fb + 14, fb - 1)):
+        sc.frame_set(fi); PO.upd()
+        knee = _bw(adult, 'calf_l').lerp(_bw(adult, 'thigh_l'), 0.22) + Vector((0, 0, 0.13))
+        sc.frame_set(f); PO.upd()
+        kfw, klf, kup = _axes(kid); khp = _bw(kid, 'thigh_' + foot); kout = klf * (1 if foot == 'l' else -1)
+        lift = khp.lerp(knee, 0.4 if f > fb + 12 else 0.7); lift.z = knee.z + (0.08 if f > fb + 12 else 0.18)
+        PO.foot_to(kid, foot, lift, pole_world=khp + kfw * 0.35 + kup * 0.7 + kout * 0.45, frame=f); PO.setr(kid, 'foot_' + foot, x=-10, frame=f)
+        PO.setr(kid, 'spine_01', x=-3, frame=f)
+    MO.rest(kid, fb + 30, KL + ['spine_01'])
+    for f in range(fa + 11, fb, 3):                                    # hands start when the foot is on the knee
         sc.frame_set(f); PO.upd()
         kf, kl, upv = _axes(kid)
         shoe = _bw(kid, 'foot_' + foot) + kf * 0.06 + upv * 0.045
         t = (f - fa) / 10.0
         pull = ss(0, 1, (f - (fb - 18)) / 16)
         for s, ph in (('l', 0.0), ('r', math.pi)):
-            ea = ss(0, 1, (f - fa) / 12.0)                                  # loops ease in (no snap at the start)
+            ea = ss(0, 1, (f - fa - 11) / 12.0)                              # loops ease in (no snap at the start)
             off = (kl * 0.035 * math.cos(t * 2 * math.pi + ph) + upv * 0.025 * math.sin(t * 2 * math.pi + ph)) * ea
             off += kl * (0.09 if s == 'l' else -0.09) * pull * (1 if kl.dot(_axes(adult)[1]) < 0 else -1)
             PO.hand_to(adult, s, shoe + off, frame=f); PO.grip(adult, s, 'pinch', frame=f)
