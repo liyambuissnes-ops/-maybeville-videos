@@ -43,9 +43,9 @@ if (-not $ReportOnly) {
       $cost[$f] = 60 + 0.1 * $fr * [math]::Max(1, $np) * [math]::Max(1, $np / 2)
     }
     $lists = @(); for ($i = 0; $i -lt $Jobs; $i++) { $lists += , (New-Object System.Collections.ArrayList); }
-    $load = @(0) * $Jobs
+    $load = @(0.0) * $Jobs
     foreach ($f in ($files | Sort-Object { - $cost[$_] })) {
-      $k = [array]::IndexOf($load, ($load | Measure-Object -Minimum).Minimum)
+      $k = 0; for ($j = 1; $j -lt $Jobs; $j++) { if ($load[$j] -lt $load[$k]) { $k = $j } }   # (IndexOf int vs double min gave -1: every story went to the last job)
       [void]$lists[$k].Add($f); $load[$k] += $cost[$f]
     }
     Write-Host ("{0} stories, {1} jobs, ~{2:N0} min" -f $files.Count, $Jobs, (($load | Measure-Object -Maximum).Maximum / 60))
