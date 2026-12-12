@@ -83,7 +83,7 @@ PAIR = [
     ('bottle_feed', ('woman', 'baby'), ('face', 0.4), 0.5, dict(f1='$F1', bottle='@P3:baby_bottle'), 60),
     ('pick_up_crying_kid', ('woman', 'toddler'), ('face', 0.38), 0.5, dict(), 90),
 ]
-PAIR_PRE = dict(wipe_tears=[(-30, 0, 'kneel', dict(dur=2))], hold_face=[(-30, 0, 'kneel', dict(dur=2))],
+PAIR_PRE = dict(wipe_tears=[(-30, 0, 'kneel', dict(dur=24))], hold_face=[(-30, 0, 'kneel', dict(dur=24))],   # Dec 12: was dur=2 = a 2-frame drop (head pop)
                 show_phone=[(-2, 0, 'hold_phone', dict(phone='@P:phone'))],
                 pick_up_crying_kid=[(-4, 1, 'look_at', dict(target_world='^A', dur=1))])
 

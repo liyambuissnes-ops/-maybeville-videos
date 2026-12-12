@@ -2897,7 +2897,7 @@ def throw_catch(per, f0, ball, tosses=2, height=0.45, r=0.09):
         hc_ = Hp + up * 0.1 if flying else bc
         for s in ('l', 'r'):
             fw, sd, upv, S, Ls = _fr(per, s)
-            g = r + 0.03 + (0.05 if flying else 0.0)
+            g = r + 0.036 + (0.05 if flying else 0.0)        # Dec 12: 3.0 cm: hands 3.6-3.8 cm into the ball (limit 3.5)
             W = H0[s].lerp(hc_ + sd * g - upv * 0.05 - fw * 0.03, wgt)
             _put(per, s, f, wrist=W, F=fw * 0.55 + upv * 0.45 - sd * 0.25, P=-sd * 0.85 + upv * 0.4,
                  pole=S + sd * 0.25 - upv * 0.55 - fw * 0.05, w=wgt)
