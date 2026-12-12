@@ -255,7 +255,7 @@ def chain(st, pid, x, y, yaw, seq, f=4, props_at=None, ctx_extra=None):
         ctx = dict(A=f, F1=f + w - 12, YAW=round(yaw, 1), YAWL=round(yaw + 90, 1), HERE=V(x, y, 0),
                    AHEAD=V(x + fx[0] * 1.5, y + fx[1] * 1.5, 1.5), SIDE=V(x + rx[0] * 1.2, y + rx[1] * 1.2, 1.4),
                    REACH=V(x + fx[0] * 0.45 - rx[0] * -0.15, y + fx[1] * 0.45 - rx[1] * -0.15, 1.0),
-                   PATH=[V(x, y), V(x + fx[0] * 1.6, y + fx[1] * 1.6)], BACK=[V(x + fx[0] * 1.6, y + fx[1] * 1.6), V(x, y)],
+                   PATH=[V(x, y), V(x + fx[0] * 1.6, y + fx[1] * 1.6)], BACK=[V(x, y), V(x - fx[0] * 1.6, y - fx[1] * 1.6)],   # Dec 12: from HERE back (it started 1.6 m ahead: a 1.6 m slide)
                    LIFT=V(x + fx[0] * 0.3, y + fx[1] * 0.3, 1.05))
         ctx.update(ctx_extra or {})
         a = {}
