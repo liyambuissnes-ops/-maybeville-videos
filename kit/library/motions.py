@@ -695,7 +695,7 @@ def carry(adult, child, f0, f1=None, cradle=True, step=1, look_down=True):
         R = Matrix((xc, yc, zc)).transposed()
         hips = chest + fwd * 0.17 + right * 0.02 - up * 0.17          # centred in the arms
         for s, sx in (('l', 1), ('r', -1)):
-            PO.setr(child, 'thigh_' + s, x=75, z=sx * 6, frame=f0); PO.setr(child, 'calf_' + s, x=80, frame=f0)
+            PO.setr(child, 'thigh_' + s, x=75, z=sx * 6, frame=f0); PO.setr(child, 'calf_' + s, x=98, frame=f0)   # Dec 12: knees more bent: calves fold off his forearm
             PO.setr(child, 'upperarm_' + s, x=4, z=-sx * 4, frame=f0); PO.setr(child, 'lowerarm_' + s, x=75, y=sx * 10, frame=f0)   # asleep: hands on the belly (Dec 11: x=20 reached into his face)
             PO.curl(child, s, 0.45, frame=f0)
         PO.setr(child, 'Head', z=20, frame=f0)
@@ -725,7 +725,7 @@ def carry(adult, child, f0, f1=None, cradle=True, step=1, look_down=True):
                 p = child.arm.matrix_world @ PO.pb(child, bone).head
                 if bone == 'calf_l':
                     p = p.lerp(child.arm.matrix_world @ PO.pb(child, 'calf_r').head, 0.5)
-                tgt = _skin_pt(child, p, -upv, gap=0.035)                    # palm just under the child
+                tgt = _skin_pt(child, p, -upv, gap=0.045 if bone == 'calf_l' else 0.035)   # palm just under the child
                 sh = adult.arm.matrix_world @ PO.pb(adult, 'upperarm_' + s).head
                 side = M @ Vector((sx, 0, 0))
                 PO.hand_to(adult, s, tgt, pole_world=sh + side * 0.5 - upv * 0.6 - (M @ Vector((0, -1, 0))) * 0.1, frame=f)
