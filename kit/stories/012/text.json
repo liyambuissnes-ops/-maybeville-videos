@@ -1,0 +1,31 @@
+{
+ "captions": [
+  {
+   "text": "Whose thumb is in every birthday photo?",
+   "start": 1,
+   "end": 84
+  },
+  {
+   "text": "Seven candles. Ten candles. Same thumb.",
+   "start": 85,
+   "end": 216
+  },
+  {
+   "text": "This year, I looked past the cake.",
+   "start": 217,
+   "end": 368
+  },
+  {
+   "text": "It was Mom. She took every one.",
+   "start": 369,
+   "end": 432
+  },
+  {
+   "text": "Get in the picture, Mom.",
+   "start": 433,
+   "end": 515,
+   "gold": true
+  }
+ ],
+ "brand": "MAYBEVILLE"
+}

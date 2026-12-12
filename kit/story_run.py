@@ -59,7 +59,10 @@ def drop(name):
     """delete a room object and its children (exact name, or 'prefix*')"""
     hits = [o for o in bpy.data.objects if (o.name.startswith(name[:-1]) if name.endswith('*') else o.name == name)]
     for ob in hits:
-        if ob.name not in bpy.data.objects:
+        try:
+            if ob.name not in bpy.data.objects:
+                continue
+        except ReferenceError:                           # already removed as a child of an earlier hit
             continue
         for c in list(ob.children_recursive) + [ob]:
             if c.name in bpy.data.objects:

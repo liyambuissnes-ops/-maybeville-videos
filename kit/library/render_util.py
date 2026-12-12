@@ -10,7 +10,8 @@ def setup(samples=48, w=540, h=960, engine='CYCLES'):
     dev = 'CPU'
     if engine == 'CYCLES':
         pr = bpy.context.preferences.addons['cycles'].preferences
-        for t in ('HIP', 'OPTIX', 'CUDA', 'ONEAPI'):
+        import os as _os
+        for t in (() if _os.environ.get('FORCE_CPU') else ('HIP', 'OPTIX', 'CUDA', 'ONEAPI')):          # FORCE_CPU=1: a CPU job next to GPU jobs
             try:
                 pr.compute_device_type = t; pr.get_devices()
                 if [d for d in pr.devices if d.type == t]:

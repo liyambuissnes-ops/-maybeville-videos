@@ -1,0 +1,6 @@
+012_s1  frames 1-84 -> video 1-84
+012_s2  frames 1-132 -> video 85-216
+012_s3  frames 1-152 -> video 217-368
+012_s4  frames 1-64 -> video 369-432
+012_s5  frames 1-51 -> video 433-483
+012_s5b  frames 52-96 -> video 484-528
