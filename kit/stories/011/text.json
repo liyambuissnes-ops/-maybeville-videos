@@ -1,0 +1,110 @@
+{
+ "captions": [
+  {
+   "text": "you asked her to check for monsters. once.",
+   "start": 1,
+   "end": 120
+  },
+  {
+   "text": "she checked every night after that.",
+   "start": 121,
+   "end": 240
+  },
+  {
+   "text": "even when you stopped asking.",
+   "start": 241,
+   "end": 360
+  },
+  {
+   "text": "then you told her to stop.",
+   "start": 361,
+   "end": 480
+  },
+  {
+   "text": "so she waited until you were asleep.",
+   "start": 481,
+   "end": 600
+  },
+  {
+   "text": "then you moved out. she checked anyway.",
+   "start": 601,
+   "end": 720
+  },
+  {
+   "text": "you knew.",
+   "start": 721,
+   "end": 800,
+   "gold": true
+  },
+  {
+   "text": "send this to the one who checked on you.",
+   "start": 801,
+   "end": 840,
+   "gold": true
+  }
+ ],
+ "label": {
+  "title": "NIGHTS SHE CHECKED",
+  "counts": [
+   [
+    1,
+    "1"
+   ],
+   [
+    121,
+    "730"
+   ],
+   [
+    241,
+    "1,826"
+   ],
+   [
+    361,
+    "3,286"
+   ],
+   [
+    481,
+    "3,286"
+   ],
+   [
+    601,
+    "4,931"
+   ],
+   [
+    721,
+    "4,931"
+   ]
+  ],
+  "subs": [
+   [
+    1,
+    "YOU'RE 5"
+   ],
+   [
+    121,
+    "YOU'RE 7"
+   ],
+   [
+    241,
+    "YOU'RE 10"
+   ],
+   [
+    361,
+    "YOU'RE 14"
+   ],
+   [
+    481,
+    "YOU'RE 14"
+   ],
+   [
+    601,
+    "YOU'RE 18"
+   ],
+   [
+    721,
+    "YOU'RE 18"
+   ]
+  ]
+ },
+ "brand": "MAYBEVILLE"
+}

@@ -110,6 +110,10 @@ if lb:
         add_text(lb['date'], 1, N, LX, 1 - y_ / H, 22, F_SANS, GOLD); y_ += 34
     if lb.get('sub'):
         add_text(lb['sub'], 1, N, LX, 1 - y_ / H, 22, F_SANS, GOLD if lb.get('date') else WHITE)
+    if lb.get('subs'):                       # a sub line that changes: [[frame, "YOU'RE 5"], [121, "YOU'RE 7"], ...]
+        ss = lb['subs'] + [[N + 1, '']]
+        for (fa, va), (fb, _) in zip(ss, ss[1:]):
+            add_text(str(va), fa, fb - 1, LX, 1 - y_ / H, 22, F_SANS, GOLD if lb.get('date') else WHITE)
 
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
 sc.render.fps = 24

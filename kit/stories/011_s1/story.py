@@ -20,6 +20,8 @@ STORY = dict(
         dict(f=-4, who='kid', do='expr', eyes='worried', mouth='frown_blush'), dict(f=88, who='kid', do='expr', name='smile'),
     ],
     light=dict(view_k=4.0),
+    # Liyams Dec 11: a cut to her eyes under the bed (f14-40), then back to the room camera
+    camera=dict(shots=[dict(f=1), dict(f=14, start=(-0.68, 0.42, 0.11), aim=(-1.4, 0.2, 0.04), lens=20, fstop=4.0), dict(f=41)]),
 )
 
 

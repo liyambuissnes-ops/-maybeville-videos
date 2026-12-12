@@ -9,7 +9,7 @@ from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 import geo as G, mats as MT, pose as PO, motions as MO
 
-MOVES_BEDTIME = ['sit_up_in_bed', 'look_under_bed', 'thumbs_up', 'flashlight_on']
+MOVES_BEDTIME = ['shine', 'sit_up_in_bed', 'look_under_bed', 'thumbs_up', 'flashlight_on']
 WARM = (1.0, 0.74, 0.42)
 Z = Vector((0, 0, 1))
 
@@ -202,7 +202,7 @@ def sit_up_in_bed(per, f0, f1, bed_top, yaw=0.0, prop=44.0, look=None, breath=1.
         _face_dir(per, f0, Vector(look) - per.arm.matrix_world @ PO.pb(per, 'Head').head)
 
 
-def hands_on_edge(per, blanket, f0, f1, half=0.07, up=0.012, frame=None):
+def hands_on_edge(per, blanket, f0, f1, half=0.07, up=0.012, frame=None, sides='lr'):
     """both hands lie on the head-end edge of a drape_blanket, fingers over the cloth (call it after the blanket exists)"""
     sc = bpy.context.scene; sc.frame_set(frame or f0); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     ev = blanket.evaluated_get(dg); Mi = ev.matrix_world.inverted(); A, B = Vector(blanket['foot']), Vector(blanket['head'])
@@ -214,6 +214,8 @@ def hands_on_edge(per, blanket, f0, f1, half=0.07, up=0.012, frame=None):
     for f in range(f0, f1 + 1, 3):
         sc.frame_set(f); PO.upd()
         for k, sx in (('l', 1), ('r', -1)):
+            if k not in sides:
+                continue
             out = s * (1 if (pts[k] - B).dot(s) > 0 else -1)
             MO._put(per, k, f, wrist=pts[k], F=(-d * 0.8 - out * 0.35 - Z * 0.45).normalized(), P=-Z - d * 0.4,
                     pole=pts[k] + out * 0.7 - Z * 0.35 - d * 0.25)
@@ -250,7 +252,7 @@ def _knees(per, f, c, yaw, k, foot=-54):
 
 
 def look_under_bed(per, f0, gap, light, f1=None, up_at=None, up_dur=22, down_dur=1, side='l', at=None, look_up=None,
-                   face_k=0.9, sweep=0.12, brace=None, brace_n=None):
+                   face_k=0.9, sweep=0.12, brace=None, brace_n=None, wait=0):
     """she is on both knees, chest low, the free hand on the bed rail, the flashlight (hand `side`) shining into the gap, and
     (up_at) comes back up on her knees and looks at `look_up`. gap = point on the floor under the bed she searches.
     down_dur > 1: starts upright on her knees and goes down first. face_k: how much her face stays turned towards the
@@ -262,8 +264,8 @@ def look_under_bed(per, f0, gap, light, f1=None, up_at=None, up_dur=22, down_dur
     fw = Rz @ Vector((0, -1, 0)); out = Rz @ Vector((sx, 0, 0))                # out = towards the flashlight side
     o = 'r' if side == 'l' else 'l'; gap = Vector(gap); hs = MO._hsc(per, o)
     MO.hold_item(per, side, light, 'bottle')
-    for f in range(min(f0, 1), until + 1):
-        k = 1.0 if down_dur <= 1 else MO.ss(f0, f0 + down_dur, f)
+    for f in range(min(f0, 1) if down_dur <= 1 else f0, until + 1):    # going down: earlier frames belong to other moves
+        k = 1.0 if down_dur <= 1 else MO.ss(f0 + wait, f0 + wait + down_dur, f)   # wait: upright on her knees first
         if up_at:
             k *= 1.0 - MO.ss(up_at, up_at + up_dur, f)
         sc.frame_set(f); _knees(per, f, c, yaw, k); PO.upd()
@@ -275,10 +277,12 @@ def look_under_bed(per, f0, gap, light, f1=None, up_at=None, up_dur=22, down_dur
         # flashlight: low and forward while searching, at her lap when up; it always points into the gap
         S = (c + fw * 0.40 + out * 0.21 + Z * 0.17).lerp(c + fw * 0.22 + out * 0.2 + Z * 0.53, 1 - k)
         sw = math.sin(2 * math.pi * f / 66.0) * sweep * k
-        MO._put(per, side, f, sock=S, T=(gap + out * sw - S).normalized(), P=-out, pole=c - fw * 0.1 + out * 0.75 + Z * 0.55)
+        # Liyams Dec 11: once she is up the torch points at the floor ahead (along the forearm), not back into the gap (bent wrist)
+        T_ = (gap + out * sw - S).normalized().lerp((fw * 0.55 - Z * 0.8 + out * 0.1).normalized(), 1 - k).normalized()
+        MO._put(per, side, f, sock=S, T=T_, P=-out, pole=c - fw * 0.1 + out * 0.75 + Z * 0.55)
         # other hand: palm on the floor -> on her thigh
         hip = (per.arm.matrix_world @ PO.pb(per, 'thigh_' + o).head); kn = (per.arm.matrix_world @ PO.pb(per, 'calf_' + o).head)
-        q1 = hip + fw * 0.13 - out * 0.02 + Z * 0.05; F1 = (fw * 0.35 - Z).normalized(); P1 = -fw                     # on the thigh
+        q1 = hip + fw * 0.13 - out * 0.02 + Z * 0.05; F1 = (fw - Z * 0.3).normalized(); P1 = -Z        # resting flat on the thigh (Dec 11: was bent back)
         if brace is None:
             MO._put(per, o, f, wrist=q1, F=F1, P=P1, pole=c - out * 0.8 + Z * 0.5)
         else:
@@ -288,6 +292,33 @@ def look_under_bed(per, f0, gap, light, f1=None, up_at=None, up_dur=22, down_dur
             MO._put(per, o, f, wrist=q1.lerp(q0, k) + n * 0.06 * math.sin(math.pi * k), F=F, P=Pq, pole=hd - out * 0.6 - Z * 0.5)
         PO.curl(per, o, 0.08 + 0.2 * (1 - k), 0.05, frame=f)
     PO.grip(per, side, 'power', frame=min(f0, 1))
+
+
+def shine(per, f0, f1, light, keys, side='r', look=0.8, look_until=None):
+    """standing: the flashlight in hand `side` at chest height, pointing at keys = [(frame, (x, y, z)), ...] (eased between
+    keys). look = how much her face follows the beam, until look_until (then other moves own the head)."""
+    sc = bpy.context.scene; sx = 1 if side == 'l' else -1; lu = look_until or f1
+    MO.hold_item(per, side, light, 'bottle')
+    ks = sorted((int(f), Vector(p)) for f, p in keys)
+
+    def tgt(f):
+        if f <= ks[0][0]:
+            return ks[0][1]
+        for (fa, pa), (fb, pb) in zip(ks, ks[1:]):
+            if f <= fb:
+                return pa.lerp(pb, MO.ss(fa, fb, f))
+        return ks[-1][1]
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f); PO.upd()
+        M = per.arm.matrix_world.to_3x3(); Sh = per.arm.matrix_world @ PO.pb(per, 'upperarm_' + side).head
+        fw = M @ Vector((0, -1, 0)); sd = M @ Vector((sx, 0, 0)); t = tgt(f)
+        d = t - Sh; d.z = 0; d = d.normalized() if d.length > 1e-4 else fw
+        S = Sh + (fw * 0.6 + d * 0.4).normalized() * 0.30 - Z * 0.17 - sd * 0.03
+        MO._put(per, side, f, sock=S, T=(t - S).normalized(), P=-sd, pole=Sh + sd * 0.45 - Z * 0.6)
+        if look and f <= lu:
+            hd = per.arm.matrix_world @ PO.pb(per, 'Head').head
+            _face_dir(per, f, fw.lerp((t - hd).normalized(), look))
+    PO.grip(per, side, 'power', frame=f0)
 
 
 def thumbs_up(per, f0, side='r', f1=None, dur=10, out=0.34, up=0.02, toward=None):
@@ -315,3 +346,21 @@ def thumbs_up(per, f0, side='r', f1=None, dur=10, out=0.34, up=0.02, toward=None
         for fn in ('index', 'middle', 'ring', 'pinky'):
             PO.setr(per, '%s_01_%s' % (fn, side), x=88 * k, frame=f); PO.setr(per, '%s_02_%s' % (fn, side), x=95 * k, frame=f)
         PO.setr(per, 'thumb_01_' + side, x=6 - 10 * k, z=0, frame=f); PO.setr(per, 'thumb_02_' + side, x=4, frame=f)
+
+
+def tuck_in(ctx, who, mat, fold=None, foot_off=0.06, neck_off=0.15, hands=False):
+    """story helper (call from per_frame at f == 1): drape a blanket over `who` lying / sitting in the grow_bedroom bed"""
+    b = ctx['spec']['bed']; per = ctx['cast'][who]
+    neck = (per.arm.matrix_world @ PO.pb(per, 'neck_01').head).y
+    bl = drape_blanket([per], 1, (b['x'], b['foot_y'] + foot_off), (b['x'], neck - neck_off), b['w'], b['top'], mat=mat,
+                       fold=fold or MT.weave('#f4efe4', 160.0, bump=0.15))
+    if hands:
+        hands_on_edge(per, bl, 1, ctx['NF'])
+    return bl
+
+
+def swing(name, keys):
+    """key a hinge empty's z rotation: keys = [(frame, degrees), ...] (eased by Blender's bezier keys)"""
+    ob = bpy.data.objects[name]
+    for f, d in keys:
+        ob.rotation_euler.z = math.radians(d); ob.keyframe_insert('rotation_euler', index=2, frame=f)

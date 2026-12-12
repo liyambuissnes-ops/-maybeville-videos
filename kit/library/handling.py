@@ -990,7 +990,7 @@ from items import MOVES_ITEMS                              # noqa: E402
 MOVES += MOVES_ITEMS
 
 # bedtime pack (Dec 11, video 011): flashlight, sitting up in bed, looking under the bed
-from bedtime import sit_up_in_bed, look_under_bed, thumbs_up, flashlight_on   # noqa: E402,F401
+from bedtime import shine, sit_up_in_bed, look_under_bed, thumbs_up, flashlight_on   # noqa: E402,F401
 from bedtime import MOVES_BEDTIME                          # noqa: E402
 MOVES += MOVES_BEDTIME
 

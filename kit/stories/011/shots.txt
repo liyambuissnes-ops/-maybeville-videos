@@ -1,0 +1,7 @@
+011_s1  frames 1-120 -> video 1-120
+011_s2  frames 1-120 -> video 121-240
+011_s3  frames 1-120 -> video 241-360
+011_s4  frames 1-120 -> video 361-480
+011_s5  frames 1-120 -> video 481-600
+011_s6  frames 1-120 -> video 601-720
+011_s7  frames 1-120 -> video 721-840
