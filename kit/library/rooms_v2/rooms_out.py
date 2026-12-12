@@ -110,7 +110,7 @@ def _yard(variant, snow=False):
     pv = P2.concrete('#b9b0a2')
     for i in range(5):
         for j in range(3):
-            G.box(None, 'paver', (0.78, 0.78, 0.05), pv, (-1.6 + i * 0.8, -4.6 + j * 0.8, -0.013), bevel=0.01)   # Dec 11: near flush (1.2 cm up): feet stood 2.5 cm in
+            G.box(None, 'paver', (0.78, 0.78, 0.05), pv, (-1.6 + i * 0.8, -4.6 + j * 0.8, -0.021), bevel=0.01)   # Dec 12: 0.4 cm up (1.2: a foot on it = 1.9 cm in)
     if not snow:
         gr = G.root('grill', (3.1, -0.6, 0))
         for a in range(3):

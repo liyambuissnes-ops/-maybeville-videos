@@ -176,6 +176,9 @@ def collect(spec):
             t = min(tops, key=lambda t: ((t[1] - c).to_2d()).length, default=None)
             if t and ((t[1] - c).to_2d()).length < 0.9 and face.dot(((t[1] - c).to_2d().normalized()).to_3d()) < -0.5:
                 lab += ' BACK TO TABLE?'                       # a room bug worth fixing in the builder
+            if t and ((t[1] - c).to_2d()).length < 0.9 and face.dot(((t[1] - c).to_2d().normalized()).to_3d()) > 0.5:
+                p = p - face * 0.16                            # Dec 12: chair pulled out a little: hands / knees under the
+                lab += ' (16 cm off the table)'                 # table apron otherwise (4.5 cm into it in the kitchen)
             if not near(p, ('seat',), 0.32):
                 add('seat', p, yaw_of(face), 'seat', lab)
         elif k == 'bed':
@@ -186,8 +189,9 @@ def collect(spec):
             sides = ([((l1.x, lc.y), (1, 0)), ((l0.x, lc.y), (-1, 0))] if (l1.y - l0.y) >= (l1.x - l0.x)
                      else [((lc.x, l1.y), (0, 1)), ((lc.x, l0.y), (0, -1))])
             best = None
-            for (sx, sy), (nx, ny) in sides:
-                n_w = rot @ Vector((nx, ny, 0)); n_w.z = 0; n_w.normalize()
+            rot_b = R.matrix_world.to_3x3().normalized()             # Dec 12: was `rot` left over from the scan loop above
+            for (sx, sy), (nx, ny) in sides:                           # (another object's rotation: sitters landed past the wrong edge)
+                n_w = rot_b @ Vector((nx, ny, 0)); n_w.z = 0; n_w.normalize()
                 pw = R.matrix_world @ Vector((sx, sy, 0))
                 pw = Vector((pw.x, pw.y, hi.z)) - n_w * 0.14
                 score = n_w.dot(to_cam(pw)) - (2.0 if blocked(pw + n_w * 0.45, 0.12) else 0)

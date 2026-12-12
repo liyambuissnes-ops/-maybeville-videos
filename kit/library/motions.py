@@ -600,20 +600,35 @@ def sit_chair(per, f0, seat_world, yaw=None, dur=18):
     rest(per, f0, LEG_BONES + SPINE + ARM_BONES)
     _root_key(per, f0, loc=p0, yaw=yaw)
     mid = f0 + dur // 2
-    _root_key(per, mid, loc=p0.lerp(end, 0.55) + Vector((0, 0, 0.02)))
+    _root_key(per, mid, loc=p0.lerp(end, 0.55) + Vector((0, 0, 0.04)))      # Dec 12: +4 cm (2: feet 1.9 cm into the ground mid-sit)
     PO.setr(per, 'spine_01', x=14, frame=mid); PO.setr(per, 'spine_02', x=10, frame=mid)
     for s in ('l', 'r'):
         PO.setr(per, 'thigh_' + s, x=45, frame=mid); PO.setr(per, 'calf_' + s, x=55, frame=mid)
     _root_key(per, f0 + dur, loc=end)
+    # Dec 12: measured feet: a desk pedestal / table apron / bed frame in front of the seat took the feet (5 cm). Try a few
+    # leg shapes (wider, narrower, tucked under, forward) and keep the first whose legs clear the room (scan's own test)
+    best = None
+    for tz, cx in ((4, 88), (12, 88), (-2, 88), (4, 100), (12, 100), (4, 72), (16, 76), (20, 100)):
+        for s, sx in (('l', 1), ('r', -1)):
+            PO.setr(per, 'thigh_' + s, x=88, z=sx * tz, frame=f0 + dur); PO.setr(per, 'calf_' + s, x=cx, frame=f0 + dur)
+            PO.setr(per, 'foot_' + s, x=-4, frame=f0 + dur)
+        d = _room_depth(per, f0 + dur, ('calf', 'foot'))[0] + (abs(tz - 4) + abs(cx - 88)) * 0.0002
+        if best is None or d < best[0]:
+            best = (d, tz, cx)
+        if d < 0.012:
+            break
     for s, sx in (('l', 1), ('r', -1)):
-        PO.setr(per, 'thigh_' + s, x=88, z=sx * 4, frame=f0 + dur); PO.setr(per, 'calf_' + s, x=88, frame=f0 + dur)
+        PO.setr(per, 'thigh_' + s, x=88, z=sx * best[1], frame=f0 + dur); PO.setr(per, 'calf_' + s, x=best[2], frame=f0 + dur)
         PO.setr(per, 'foot_' + s, x=-4, frame=f0 + dur)
     PO.setr(per, 'spine_01', x=-3, frame=f0 + dur); PO.setr(per, 'spine_02', x=2, frame=f0 + dur)
     bpy.context.scene.frame_set(f0 + dur); PO.upd()                 # hands come to rest ON the thighs
-    for s, sx in (('l', 1), ('r', -1)):
-        kn = a.matrix_world @ PO.pb(per, 'calf_' + s).head; hp = a.matrix_world @ PO.pb(per, 'thigh_' + s).head
-        tgt = hp.lerp(kn, 0.62) + Vector((0, 0, 0.07)) + (a.matrix_world.to_3x3() @ Vector((-sx * 0.02, 0, 0)))
-        PO.hand_to(per, s, tgt, frame=f0 + dur); PO.setr(per, 'hand_' + s, x=18, frame=f0 + dur); PO.curl(per, s, 0.4, frame=f0 + dur)
+    for along, hz in ((0.62, 0.07), (0.45, 0.07), (0.3, 0.07), (0.45, 0.035), (0.3, 0.03), (0.15, 0.03)):   # Dec 12: nearer the
+        for s, sx in (('l', 1), ('r', -1)):                                                                # hips / lower if a
+            kn = a.matrix_world @ PO.pb(per, 'calf_' + s).head; hp = a.matrix_world @ PO.pb(per, 'thigh_' + s).head   # table apron
+            tgt = hp.lerp(kn, along) + Vector((0, 0, hz)) + (a.matrix_world.to_3x3() @ Vector((-sx * 0.02, 0, 0)))  # is over the knees
+            PO.hand_to(per, s, tgt, frame=f0 + dur); PO.setr(per, 'hand_' + s, x=18, frame=f0 + dur); PO.curl(per, s, 0.4, frame=f0 + dur)
+        if _room_depth(per, f0 + dur, ('hand', 'lowerarm'))[0] < 0.02:
+            break
 
 
 def sit_floor(per, f0, spot_world, yaw=0, dur=24, style='knees'):
@@ -638,11 +653,24 @@ def sit_floor(per, f0, spot_world, yaw=0, dur=24, style='knees'):
 
 
 def stand_up(per, f0, stand_world, dur=18):
-    p_end = Vector(stand_world)
-    PO.key(per, LEG_BONES + SPINE, f0); _root_key(per, f0, loc=per.arm.location.copy())
+    p_end = Vector(stand_world); p_seat = per.arm.location.copy()
+    PO.key(per, LEG_BONES + SPINE, f0); _root_key(per, f0, loc=p_seat)
     PO.setr(per, 'spine_01', x=22, frame=f0 + dur // 2)
-    _root_key(per, f0 + dur, loc=p_end)
     rest(per, f0 + dur, LEG_BONES + SPINE)
+    # Dec 12: measured: the spot in front of a desk chair is inside the desk (legs 5 cm in the pedestal). Keep the
+    # first end spot (asked, nearer the seat, either side) where the standing legs clear the room
+    yaw = math.radians(math.degrees(per.arm.rotation_euler.z)); side = Vector((math.cos(yaw), math.sin(yaw), 0))
+    to = Vector((p_end.x - p_seat.x, p_end.y - p_seat.y, 0))
+    cands = [p_end, p_end - to * 0.4, p_end + side * 0.3, p_end - side * 0.3, p_end - to * 0.4 + side * 0.3, p_end - to * 0.4 - side * 0.3]
+    best = None
+    for c in cands:
+        _root_key(per, f0 + dur, loc=c)
+        d = _room_depth(per, f0 + dur, ('calf', 'foot', 'thigh'))[0]
+        if best is None or d < best[0] - 1e-4:
+            best = (d, c)
+        if d < 0.012:
+            break
+    _root_key(per, f0 + dur, loc=best[1])
 
 
 def lean_over(per, f0, amount=1.0, dur=16, hold=24, back=True, hands=True):
@@ -1462,6 +1490,32 @@ def _push_clear(mover, other, frames, dirv, tol=0.03, b_parts=None, parts=None, 
         fc.update()
     sc.frame_set(frames[0])
     return max(off.values())
+
+
+def _room_depth(per, f, parts):
+    """Dec 12: deepest skin point of per's `parts` inside room furniture at frame f (the scan's own test, static room
+    meshes only, people / held props skipped). -> (depth, room object name)"""
+    SCK = _sck()
+    sc = bpy.context.scene
+    if f is not None:
+        sc.frame_set(f)
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    people = set()
+    for o in bpy.data.objects:
+        if o.type == 'ARMATURE':
+            people |= {x.name for x in o.children_recursive}
+    obs = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and o.name not in people and o.visible_get()
+           and not o.name.startswith(SCK.SOFT)]
+    _, tree, owner = SCK._mesh(obs, dg)
+    vs, _, _ = SCK._mesh(SCK.person_objs(per), dg)
+    bc = SCK._bone_cache(per); best = (0.0, '')
+    for v in vs[::2]:
+        bn = SCK._part(per, v, bc)
+        if bn.startswith(parts):
+            r = SCK._inside(tree, v, 0.0)
+            if r and r[1] > best[0]:
+                best = (r[1], owner[r[0]])
+    return best
 
 
 def _head_gap(a, b, f):
