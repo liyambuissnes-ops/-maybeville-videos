@@ -1921,6 +1921,8 @@ def hug_from_behind(a, b, f0, dur=14, hold=30):
     B3 = b.arm.matrix_world.to_3x3()
     bfwd = (B3 @ Vector((0, -1, 0))).normalized(); bside = (B3 @ Vector((1, 0, 0))).normalized()
     PO.key(a, ARM_BONES + ['spine_02', 'Head'], f0); PO.key(b, ARM_BONES, f0)
+    for s_, sx_ in (('l', 1), ('r', -1)):                # Dec 12: her arms lift a little out mid-wrap: his forearms go UNDER them
+        PO.setr(b, 'upperarm_' + s_, x=15, z=sx_ * 30, frame=f0 + dur // 2); PO.setr(b, 'lowerarm_' + s_, x=25, frame=f0 + dur // 2)
     # Dec 11: measured, not guessed: the forearm chord cut b's rib corner 4.6 cm. Pose, measure a's arms inside b
     # (same test as the bug scan), move the palms out + wider until the arms rest ON b (< 2.5 cm skin squash).
     for f in (f0 + dur, f0 + dur + hold):
