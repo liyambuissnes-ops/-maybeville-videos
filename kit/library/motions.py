@@ -821,9 +821,9 @@ def hug(a, b, f0, dur=14, hold=30, a_kneels=False):
     # Dec 11: a real release: the arms open out wide first, then drop to rest (unwrapping straight back to the rest
     # pose crossed the two pairs of forearms, 4.2 cm, f57-79)
     fr_ = f0 + dur + hold
-    for p, lag in ((a, 9), (b, 0)):
+    for p, lag in ((a, 7), (b, 0)):
         PO.key(p, ARM_BONES, fr_ + lag)
-    for p, o, lag in ((a, b, 9), (b, a, 0)):              # hands slide round to the partner's sides, out in front, down
+    for p, o, lag in ((a, b, 7), (b, a, 0)):              # hands slide round to the partner's sides, out in front, down
         bpy.context.scene.frame_set(fr_ + lag); PO.upd()      # (the LOW arms let go first, then the high ones come down)
         P3 = p.arm.matrix_world.to_3x3(); pfw = P3 @ Vector((0, -1, 0))
         oc = o.arm.matrix_world @ PO.pb(o, 'spine_02').head
@@ -833,7 +833,7 @@ def hug(a, b, f0, dur=14, hold=30, a_kneels=False):
             pole = sh + ps * 0.8 - Vector((0, 0, 0.3))
             PO.hand_to(p, s, flank, pole_world=pole, frame=fr_ + lag + 6)
             PO.hand_to(p, s, sh + ps * 0.28 + pfw * 0.22 - Vector((0, 0, 0.32)), pole_world=pole, frame=fr_ + lag + 12)
-    for p, lag in ((a, 9), (b, 0)):
+    for p, lag in ((a, 7), (b, 0)):
         rest(p, fr_ + lag + 22, ARM_BONES)
         PO.setr(p, 'spine_02', x=0, frame=fr_ + 14); PO.setr(p, 'Head', x=0, y=0, z=0, frame=fr_ + 14)
     expr(a, f0 + dur, 'eyes_closed'); expr(b, f0 + dur, 'joy'); expr(a, fr_ + 8, 'smile')
@@ -1601,9 +1601,10 @@ def run(per, f0, f1, path, speed=None):
     """a run: bigger stride, arms bent and pumping, body leaning forward, both feet off the ground"""
     sp = walk(per, f0, f1, path, speed=speed, amp=34.0, arms=1.6, step=2)
     for f in range(f0, f1 + 1, 2):
-        PO.setr(per, 'spine_01', x=10, frame=f)
+        e = ss(0, 1, (f - f0) / 14.0)                    # Dec 12: lean + pumping elbows ease in (snapped on at the first frame:
+        PO.setr(per, 'spine_01', x=10 * e, frame=f)       #  walk -> run popped the arms, head and pelvis)
         for s in ('l', 'r'):
-            PO.setr(per, 'lowerarm_' + s, x=80, frame=f)
+            PO.setr(per, 'lowerarm_' + s, x=20 + 60 * e, frame=f)
     return sp
 
 
