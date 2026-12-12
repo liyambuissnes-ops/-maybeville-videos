@@ -1874,6 +1874,14 @@ def hold_hands(a, b, f0, f1, aside='r', bside='l', swing=True):
 def kneel_hug(adult, kid, f0):
     """adult goes down on one knee to the kid's height, then they hug"""
     kneel(adult, f0, dur=16, down=True)
+    # Dec 11: his raised knee / shin went 4.1 cm into her thigh: key his root every frame, then slide him back (measured,
+    # smoothed) only as far as his legs need to clear her
+    sc_ = bpy.context.scene; fr = list(range(f0, f0 + 18 + 12 + 30 + 40 + 1))      # through the release + stand-up
+    for f in fr:
+        sc_.frame_set(f); adult.arm.keyframe_insert('location', frame=f)
+    sc_.frame_set(f0); PO.upd()
+    ar, kr = adult.arm.matrix_world.translation, kid.arm.matrix_world.translation
+    _push_clear(adult, kid, fr, (ar.x - kr.x, ar.y - kr.y, 0), parts=('thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r'))
     hug(adult, kid, f0 + 18, dur=12, hold=30)
 
 
@@ -2164,20 +2172,44 @@ def piggyback(adult, kid, f0, f1=None, step=2):
     PO.upd()
     back = A.matrix_world @ PO.pb(adult, 'spine_02').head
     Bk = kid.arm.data.bones; hip_k = Bk['thigh_l'].head_local.z
-    hips = back - fw * 0.2 - up * 0.02
-    M = Matrix.Translation(hips - A3 @ Vector((0, 0, hip_k))) @ A3.to_4x4()
     kid.arm.parent = A; kid.arm.parent_type = 'BONE'; kid.arm.parent_bone = 'spine_02'
-    PO.upd(); kid.arm.matrix_world = M; PO.upd()
-    for s, sx in (('l', 1), ('r', -1)):
-        PO.setr(kid, 'thigh_' + s, x=30, z=sx * 44, frame=f0); PO.setr(kid, 'calf_' + s, x=95, frame=f0)   # knees round the waist, not through it
-    PO.setr(kid, 'spine_01', x=10, frame=f0); PO.setr(kid, 'Head', y=-14, x=6, frame=f0)
-    bpy.context.scene.frame_set(f0); PO.upd()
-    neck = A.matrix_world @ PO.pb(adult, 'neck_01').head
-    for s, sx in (('l', 1), ('r', -1)):
-        PO.hand_to(kid, s, neck + fw * 0.09 - up * 0.07 + rt * -sx * 0.04, frame=f0); PO.curl(kid, s, 0.6, frame=f0)
-    knees = {s: kid.arm.matrix_world @ PO.pb(kid, 'calf_' + s).head for s in ('l', 'r')}
+    # Dec 11: measured. Her hands went to a point IN FRONT of his neck (arms 7 cm through his chest + shoulders) and his
+    # hands to her calf BONES. Now: her hands clasp on his chest skin, elbows over his shoulders; his hands cup under
+    # her knees; she sits further back off his spine until her arms clear him.
+    best_ = None
+    for bd in (0.2, 0.22, 0.24, 0.26, None):                # close on his back (0.35 floated her behind him)
+        if bd is None:
+            bd = best_[1]
+        hips = back - fw * bd - up * 0.02
+        M = Matrix.Translation(hips - A3 @ Vector((0, 0, hip_k))) @ A3.to_4x4()
+        PO.upd(); kid.arm.matrix_world = M; PO.upd()
+        for s, sx in (('l', 1), ('r', -1)):
+            PO.setr(kid, 'thigh_' + s, x=30, z=sx * 52, frame=f0); PO.setr(kid, 'calf_' + s, x=95, frame=f0)   # knees round the waist, not through it
+        PO.setr(kid, 'spine_01', x=0, frame=f0); PO.setr(kid, 'Head', y=-20, x=-4, frame=f0)   # upright, looks over his right shoulder (y = turn)
+        bpy.context.scene.frame_set(f0); PO.upd()
+        for s, sx in (('l', 1), ('r', -1)):                          # her hands hold the tops of his shoulders
+            ks = kid.arm.matrix_world @ PO.pb(kid, 'upperarm_' + s).head
+            sa = A.matrix_world @ PO.pb(adult, 'upperarm_' + s).head
+            tgt = _skin_pt(adult, sa + up * 0.02 - fw * 0.02 + rt * sx * 0.03, up, gap=0.04)
+            PO.hand_to(kid, s, tgt, pole_world=ks + rt * -sx * 0.3 - up * 0.4 - fw * 0.1, frame=f0); PO.curl(kid, s, 0.6, frame=f0)
+        bpy.context.scene.frame_set(f0); PO.upd()
+        d = max(_part_depth(kid, adult, f0, ('upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'))[0],
+                _part_depth(adult, kid, f0, ('upperarm_l', 'upperarm_r'))[0])
+        d += max(0.0, 0.02 - _head_gap(kid, adult, f0)) * 2         # heads keep 2 cm
+        if best_ is not None and bd == best_[1] and d >= best_[0]:
+            break                                                    # (the re-pose of the best try)
+        if best_ is None or d < best_[0]:
+            best_ = (d, bd)
+        if d < 0.035:
+            break
     for s in ('l', 'r'):
-        PO.hand_to(adult, s, knees[s] - up * 0.04, frame=f0); PO.curl(adult, s, 0.6, frame=f0)
+        kn = kid.arm.matrix_world @ PO.pb(kid, 'calf_' + s).head
+        sh = A.matrix_world @ PO.pb(adult, 'upperarm_' + s).head
+        sx = 1 if s == 'l' else -1
+        side_ = rt * -sx                                             # his hands hold the OUTSIDE of her knees
+        PO.hand_to(adult, s, _skin_pt(kid, kn + side_ * 0.03, (side_ - up * 0.4).normalized(), gap=0.045),
+                   pole_world=sh + side_ * 0.5 - up * 0.5 - fw * 0.35, frame=f0)
+        PO.curl(adult, s, 0.6, frame=f0)
     for f in range(f0, f1 + 1, step):
         PO.key(adult, ARM_BONES + ['spine_01', 'spine_02', 'Head'], f)
     expr(kid, f0, 'laugh'); expr(adult, f0, 'grin')
@@ -3258,17 +3290,43 @@ def carry_asleep_shoulder(adult, kid, f0, f1, shift=(0.1, 0.08, 0.06), turn=-40.
         PO.setr(kid, 'spine_01', x=10 + br, frame=f); PO.setr(kid, 'spine_02', x=6, frame=f)
         PO.setr(kid, 'neck_01', x=6, z=turn * 0.4, frame=f); PO.setr(kid, 'Head', x=6, y=-turn * 0.35, z=turn * 0.6, frame=f)
         PO.setr(adult, 'neck_01', x=2, z=-6, frame=f); PO.setr(adult, 'Head', x=4, z=-10, y=-4, frame=f)
+    # Dec 11: measured seat: she sat ~10 cm too low (calves + thigh through his waist / hip). Lift her (and a touch
+    # forward) until her legs clear him, checked with the scan's own inside test on a few frames of the carry.
+    legs_ = ('thigh_l', 'thigh_r', 'calf_l', 'calf_r')
+    chk = sorted(set([f0, (f0 + f1) // 2, f1]))
+    bpy.context.scene.frame_set(f0); PO.upd()
+    A3 = adult.arm.matrix_world.to_3x3(); fwd = A3 @ Vector((0, -1, 0))
+    M0 = kid.arm.matrix_world.copy(); best = None
+
+    def _try(dz, fo, up_):
+        kid.arm.matrix_world = Matrix.Translation(Vector((0, 0, up_)) + fwd * fo) @ M0; PO.upd()
+        for ff in chk:
+            for s, sx in (('l', 1), ('r', -1)):
+                PO.setr(kid, 'thigh_' + s, x=th, y=0, z=sx * (tz + dz), frame=ff)
+        return max(_part_depth(kid, adult, ff, legs_)[0] for ff in chk)
+    for dz in (-40, -32, -24, -16):
+        for fo in (0.0, 0.03, 0.06, 0.09):
+            for up_ in (0.0, 0.03, 0.06):
+                d_ = _try(dz, fo, up_) + 0.15 * (fo + up_)      # small cost on moving her: the least move that clears
+                if best is None or d_ < best[0]:
+                    best = (d_, dz, fo, up_)
+    _, dz, fo, up_ = best
+    kid.arm.matrix_world = Matrix.Translation(Vector((0, 0, up_)) + fwd * fo) @ M0; PO.upd()
+    for f in range(f0, f1 + 1):
+        for s, sx in (('l', 1), ('r', -1)):
+            PO.setr(kid, 'thigh_' + s, x=th, y=0, z=sx * (tz + dz), frame=f)
     # Dec 11: his arms hold HER (IK onto her skin): right hand under her bottom, left hand flat on her back. The generic
     # carry arm pose went 7 cm through her chest once she was moved onto his shoulder.
     for f in range(f0, f1 + 1):
         bpy.context.scene.frame_set(f); PO.upd()
         A3 = adult.arm.matrix_world.to_3x3(); K3 = kid.arm.matrix_world.to_3x3(); upv = Vector((0, 0, 1))
         kback = (K3 @ Vector((0, 1, 0))).normalized()
-        seat = _skin_pt(kid, kid.arm.matrix_world @ PO.pb(kid, 'pelvis').head - kback * 0.03, -upv, gap=0.05)
+        seat = _skin_pt(kid, kid.arm.matrix_world @ PO.pb(kid, 'pelvis').head - kback * 0.03, -upv, gap=0.075)   # under her seat
         back = _skin_pt(kid, kid.arm.matrix_world @ PO.pb(kid, 'spine_02').head, kback, gap=0.05)
         for s, sx, tgt in (('r', -1, seat), ('l', 1, back)):
             sh = adult.arm.matrix_world @ PO.pb(adult, 'upperarm_' + s).head
-            PO.hand_to(adult, s, tgt, pole_world=sh + A3 @ Vector((sx * 0.5, 0.1, -0.4)), frame=f)
+            pv = Vector((sx * 0.5, 0.1, -0.4))
+            PO.hand_to(adult, s, tgt, pole_world=sh + A3 @ pv, frame=f)
             PO.curl(adult, s, 0.35, frame=f)
     expr(kid, f0, 'asleep')
 

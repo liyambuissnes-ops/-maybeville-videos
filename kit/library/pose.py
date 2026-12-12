@@ -193,8 +193,50 @@ def two_bone(per, upper, lower, end, target_world, pole_world, soft=False):
     a = (L1 * L1 - L2 * L2 + d * d) / (2 * d); h = math.sqrt(max(L1 * L1 - a * a, 0))
     pv = (P - S); pv = (pv - dr * pv.dot(dr)).normalized()
     aim_bone(per, upper, S + dr * a + pv * h)
+    if upper.startswith('thigh'):                    # legs only: arms are steered by their elbow poles (a roll popped lean_on_shoulder)
+        _hinge_roll(per, upper, lower, S + dr * d)
     aim_bone(per, lower, S + dr * d)
     return (T - S).length - d
+
+
+def _hinge_bend(per, upper, lower, end_arm):
+    """where the lower bone would point (towards end_arm) in its own rest frame under the posed upper bone:
+    flex = +Z (forward-bending hinge), backwards = -Z, sideways = +-X"""
+    B = per.arm.data.bones; pu = pb(per, upper)
+    R = pu.matrix.to_3x3() @ (B[upper].matrix_local.inverted() @ B[lower].matrix_local).to_3x3()
+    K = pu.matrix.translation + pu.matrix.to_3x3() @ Vector((0, (B[lower].head_local - B[upper].head_local).length, 0))
+    return R.inverted() @ (Vector(end_arm) - K)
+
+
+def _hinge_roll(per, upper, lower, end_arm):
+    """Dec 11: aim_bone leaves the upper bone's twist free, so a knee / elbow could hinge the wrong way
+    (tie_shoes: the kid's calf 160-174 deg backwards). Roll the upper bone about its own length until the bend
+    lies on the hinge's flex side, faded in from 45 to 75 deg off (and only once the joint is really bent)."""
+    upd()
+    d = _hinge_bend(per, upper, lower, end_arm)
+    if d.length < 1e-6:
+        return
+    def _ss(e0, e1, x):
+        t = max(0.0, min(1.0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t)
+    w = _ss(20.0, 35.0, math.degrees(math.atan2(math.hypot(d.x, d.z), d.y))) * \
+        _ss(45.0, 75.0, math.degrees(math.atan2(abs(d.x), d.z)))             # fades in: no snap when it switches on
+    if w < 1e-3:                                                             # (straight: the side is noise; good bends untouched)
+        return
+    pu = pb(per, upper); M = pu.matrix.copy(); ax = (M.to_3x3() @ Vector((0, 1, 0))).normalized()
+    old = pu.rotation_euler.copy(); best = None
+    for sg in (1, -1):
+        ang = sg * math.atan2(d.x, d.z)
+        pu.matrix = Matrix.Translation(M.translation) @ (Matrix.Rotation(ang, 3, ax) @ M.to_3x3()).to_4x4()
+        upd()
+        dd = _hinge_bend(per, upper, lower, end_arm)
+        sc = math.atan2(abs(dd.x), dd.z)
+        if best is None or sc < best[0]:
+            best = (sc, ang)
+    best = (best[0], best[1] * w)
+    pu.matrix = Matrix.Translation(M.translation) @ (Matrix.Rotation(best[1], 3, ax) @ M.to_3x3()).to_4x4()
+    upd()
+    if pu.rotation_mode in ('XYZ', 'XZY', 'YXZ', 'YZX', 'ZXY', 'ZYX'):
+        pu.rotation_euler = pu.rotation_euler.to_matrix().to_euler(pu.rotation_mode, old)
 
 
 def shoulder_for(per, side, target_world, frame=None):

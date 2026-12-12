@@ -438,22 +438,27 @@ def _hip_M(adult, kid, side):
     return Matrix.Translation(kp - M.to_3x3() @ Vector((0, 0, _hipz(kid)))) @ M, kp, kf
 
 
-def _hip_pose(adult, kid, side, f):
+def _hip_pose(adult, kid, side, f, hroll=0.0):
     """kid limbs straddling the hip + adult arms holding: keyed at f (positions measured at f)"""
     sc = bpy.context.scene; sc.frame_set(f); PO.upd()
     fw, lf, up = _axes(adult); sd = lf if side == 'l' else -lf; o = 'r' if side == 'l' else 'l'
     for s, sx in (('l', 1), ('r', -1)):
         PO.setr(kid, 'thigh_' + s, x=62, y=0, z=sx * 42, frame=f); PO.setr(kid, 'calf_' + s, x=78, frame=f)
         PO.setr(kid, 'foot_' + s, x=-20, frame=f)
-    PO.setr(kid, 'spine_01', x=8, frame=f)
+    PO.setr(kid, 'spine_01', x=8, frame=f); PO.setr(kid, 'Head', x=4, z=hroll, frame=f)   # Dec 11: head tips off his
     PO.upd()
     sh = _bw(adult, 'upperarm_' + side); chest = _bw(adult, 'spine_03') + fw * 0.11
     kfw, klf, _ = _axes(kid)
-    PO.hand_to(kid, 'l', sh - up * 0.02 + fw * 0.03, frame=f); PO.curl(kid, 'l', 0.5, frame=f)
+    ksl = _bw(kid, 'upperarm_l')
+    PO.hand_to(kid, 'l', sh - up * 0.02 + fw * 0.03, pole_world=ksl - up * 0.4 - kfw * 0.2, frame=f); PO.curl(kid, 'l', 0.5, frame=f)
     co = (sd + fw * 0.5).normalized()                                    # adult's chest on the kid's side
-    PO.hand_to(kid, 'r', _skin(adult, chest - fw * 0.11 + up * 0.02, co, gap=0.03), frame=f); PO.curl(kid, 'r', 0.4, frame=f)
+    ksr = _bw(kid, 'upperarm_r')
+    PO.hand_to(kid, 'r', _skin(adult, chest - fw * 0.11 + up * 0.02, co, gap=0.03), pole_world=ksr - up * 0.45 + kfw * 0.1, frame=f)
+    PO.curl(kid, 'r', 0.4, frame=f)
     kh = _bw(kid, 'thigh_l').lerp(_bw(kid, 'thigh_r'), 0.5)
-    PO.hand_to(adult, side, kh - up * 0.085 + fw * 0.02, frame=f); PO.palm_to(adult, side, up, frame=f)
+    # Dec 11: the holding hand went to a guessed point under her thighs (forearm 5.4 cm in her waist): cup her on the skin
+    PO.hand_to(adult, side, _skin(kid, kh + fw * 0.02, -up, gap=0.05), pole_world=sh + sd * 0.25 - up * 0.9 - fw * 0.15, frame=f)   # elbow down by his hip
+    PO.palm_to(adult, side, up, frame=f)
     PO.curl(adult, side, 0.35, frame=f)
     # free hand rests on the kid's leg that crosses the adult's front (reaching round the back goes through the kid)
     kn = max(('l', 'r'), key=lambda s: _bw(kid, 'calf_' + s).dot(fw))
@@ -470,11 +475,21 @@ def carry_on_hip(adult, kid, f0, f1=None, side='l', every=6):
     f1 = f1 or f0
     sc.frame_set(f0); PO.upd()
     M, _, _ = _hip_M(adult, kid, side)
-    _key_root(kid, f0, M)
+    # Dec 11: measured: try her a little further out on his hip, keep the clearest (bodies + 2 cm between heads)
+    fw_, lf_, _ = _axes(adult); sd = lf_ if side == 'l' else -lf_; best = None
+    for hr in (0, 8, -8, 15, -15):                  # her head tips away (neck roll limit 15) from his (Head z = roll; their cheeks met)
+        for out in (0.0, 0.04, 0.08, 0.12):
+            _key_root(kid, f0, Matrix.Translation(sd * out) @ M)
+            _hip_pose(adult, kid, side, f0, hroll=hr)
+            d = max(MO._part_depth(adult, kid, f0)[0], MO._part_depth(kid, adult, f0)[0])
+            d += max(0.0, 0.025 - MO._head_gap(kid, adult, f0)) * 4 + out * 0.1 + abs(hr) * 0.0003
+            if best is None or d < best[0]:
+                best = (d, out, hr)
+    _key_root(kid, f0, Matrix.Translation(sd * best[1]) @ M)
     _attach(kid, adult, 'pelvis', f0)
     _clear_range(adult, ARMS, f0, f1)
     for f in list(range(f0, f1, every)) + [f1]:
-        _hip_pose(adult, kid, side, f)
+        _hip_pose(adult, kid, side, f, hroll=best[2])
     expr(kid, f0, 'soft')
 
 
@@ -500,19 +515,33 @@ def sit_on_lap(adult, kid, f0, f1=None, every=12, hug=True):
     M = _yawM(fw, Vector((0, 0, 0)))
     M = Matrix.Translation(kp - M.to_3x3() @ Vector((0, 0, _hipz(kid)))) @ M
     _key_root(kid, f0, M)
+    # Dec 11: measured legs + seat (before she is attached). Her shins hung straight down through his (6.6 cm): bend
+    # her knees less / sit her legs a little wider until they clear his; then lift her until her thighs sit ON his.
+    legs_ = ('calf_l', 'calf_r', 'foot_l', 'foot_r')
+    leg = (8, 72)
+    for cz, cx in ((8, 72), (8, 56), (14, 56), (8, 42), (14, 42), (20, 42), (14, 30), (20, 30), (24, 20)):
+        for s, sx in (('l', 1), ('r', -1)):
+            PO.setr(kid, 'thigh_' + s, x=84, y=0, z=sx * cz, frame=f0); PO.setr(kid, 'calf_' + s, x=cx, frame=f0)
+        leg = (cz, cx)
+        if MO._part_depth(kid, adult, f0, legs_)[0] < 0.03:
+            break
+    for lift in (0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06):
+        _key_root(kid, f0, Matrix.Translation(up * lift) @ M)
+        if MO._part_depth(kid, adult, f0, ('thigh_l', 'thigh_r', 'pelvis'))[0] < 0.03:
+            break
     _attach(kid, adult, 'pelvis', f0)
     _clear_range(adult, ARMS + ['Head', 'neck_01'], f0, f1)
     for f in list(range(f0, f1, every)) + [f1]:
         sc.frame_set(f); PO.upd()
         for s, sx in (('l', 1), ('r', -1)):
-            PO.setr(kid, 'thigh_' + s, x=84, y=0, z=sx * 8, frame=f); PO.setr(kid, 'calf_' + s, x=72, frame=f)
+            PO.setr(kid, 'thigh_' + s, x=84, y=0, z=sx * leg[0], frame=f); PO.setr(kid, 'calf_' + s, x=leg[1], frame=f)
             PO.setr(kid, 'upperarm_' + s, x=12, z=-sx * 12, frame=f); PO.setr(kid, 'lowerarm_' + s, x=40, frame=f)
         PO.setr(kid, 'spine_01', x=3, frame=f)
         PO.upd()
         if hug:
-            kfw, klf, _ = _axes(kid); belly = _bw(kid, 'spine_01') + kfw * 0.08
+            kfw, klf, _ = _axes(kid); belly = _bw(kid, 'spine_01')
             for s, sx in (('l', 1), ('r', -1)):
-                PO.hand_to(adult, s, belly + klf * sx * 0.05 + up * 0.03 * sx, frame=f)
+                PO.hand_to(adult, s, MO._skin_pt(kid, belly + klf * sx * 0.05 + up * 0.03 * sx, kfw, gap=0.045), frame=f)
                 PO.palm_to(adult, s, -kfw, frame=f); PO.curl(adult, s, 0.3, frame=f)
         PO.setr(adult, 'Head', z=10, x=6, frame=f); PO.setr(adult, 'neck_01', z=4, frame=f)
     expr(kid, f0, 'smile'); expr(adult, f0, 'soft')
@@ -605,27 +634,36 @@ def bottle_feed(adult, baby, f0, f1, bottle, side='r', every=6):
     Yb = -front; Xb = Yb.cross(Zb)
     R = Matrix((Xb, Yb, Zb)).transposed()
     sp = baby.arm.data.bones['spine_02'].head_local.z * baby.arm.matrix_world.to_scale().z
-    centre = chest + fw * 0.2 - up * 0.2
-    _key_root(baby, f0, Matrix.Translation(centre - R @ Vector((0, 0, sp))) @ R.to_4x4())
-    _attach(baby, adult, 'spine_02', f0)
     for s, sx in (('l', 1), ('r', -1)):
         PO.setr(baby, 'thigh_' + s, x=55, z=sx * 10, frame=f0); PO.setr(baby, 'calf_' + s, x=55, frame=f0)
         PO.setr(baby, 'upperarm_' + s, x=35, z=-sx * 8, frame=f0); PO.setr(baby, 'lowerarm_' + s, x=80, frame=f0)
         PO.curl(baby, s, 0.5, frame=f0)
+    # Dec 11: measured cradle: the forearm ran 5 cm through her back. Try her a little further out / up from his chest
+    # (scan's own inside test on the cradling arm), first spot that clears wins; then attach.
+    centre = chest + fw * 0.2 - up * 0.2
+    _key_root(baby, f0, Matrix.Translation(centre - R @ Vector((0, 0, sp))) @ R.to_4x4())
+    under = 0.07                                   # how far under her back his cradling hand / forearm sits
+    for under in (0.07, 0.085, 0.1, 0.115, 0.13):
+        sc.frame_set(f0); PO.upd()
+        head = _bw(baby, 'Head'); bottom = _bw(baby, 'pelvis')
+        PO.hand_to(adult, o, bottom - front * under - Zb * 0.02, pole_world=head + so * 0.25 - up * 0.15 - front * 0.1, frame=f0)
+        if MO._part_depth(adult, baby, f0, ('lowerarm_' + o, 'hand_' + o))[0] < 0.03:
+            break
+    _attach(baby, adult, 'spine_02', f0)
     bones = _bones(adult, o) + _bones(adult, side); _clear_range(adult, bones, f0, f1)
     L = grab(adult, side, bottle, f0, 'bottle')
     lo, hi = MO._local_bbox(bottle); tip = (0, 0, hi.z)
     for k, f in enumerate(list(range(f0, f1, every)) + [f1]):
         sc.frame_set(f); PO.upd()
         head = _bw(baby, 'Head'); bottom = _bw(baby, 'pelvis')
-        PO.hand_to(adult, o, bottom - front * 0.07 - Zb * 0.02, pole_world=head + so * 0.25 - up * 0.15 - fw * 0.05, frame=f)
+        PO.hand_to(adult, o, bottom - front * under - Zb * 0.02, pole_world=head + so * 0.25 - up * 0.15 - front * 0.1, frame=f)
         PO.palm_to(adult, o, front, frame=f); PO.curl(adult, o, 0.35, frame=f)
         C, X, Y, Z, hr = _H(baby)
         mouth = C + Z * hr * 0.98 - Y * hr * 0.42 + Z * (0.004 if k % 2 else 0.0)
         T = -(Z * 0.6 + up * 0.8).normalized()                         # bottle base up and out, teat down into the mouth
         place(adult, side, bottle, f, L, mouth, T=T, local_pt=tip)
     sc.frame_set(f0); PO.upd()
-    look_at(adult, f0 - 8, _H(baby)[0], dur=2)
+    look_at(adult, f0 - 8, _H(baby)[0] + up * 0.16, dur=2)                # a touch above her head: his neck stays in range
     expr(baby, f0, 'eyes_closed'); expr(adult, f0, 'smile')
 
 
@@ -810,7 +848,7 @@ def tie_shoes(adult, kid, f0, f1, foot='r', kneel_dur=32, up=True):
     kr = kid.arm.matrix_world.translation; ar = adult.arm.matrix_world.translation
     dirv = Vector((kr.x - ar.x, kr.y - ar.y, 0)); dist = dirv.length; dirv = dirv / max(dist, 1e-6)
     kn = _bw(adult, 'calf_l'); reach = Vector((kn.x - ar.x, kn.y - ar.y, 0)).dot(dirv)
-    back = max(0.0, reach - (dist - 0.3))
+    back = max(0.0, reach - (dist - 0.36))
     if back > 0.005:
         ka = f0 + int(kneel_dur * 0.15); kb = f0 + int(kneel_dur * 0.7)
         for fc in [c for c in _fcurves(adult.arm) if c.data_path == 'location' and c.array_index < 2]:
@@ -867,7 +905,7 @@ def tie_shoes(adult, kid, f0, f1, foot='r', kneel_dur=32, up=True):
             PO.hand_to(adult, s, shoe + off, frame=f); PO.grip(adult, s, 'pinch', frame=f)
     PO.key(adult, ARMS, fb)
     sc.frame_set(fa); PO.upd()
-    look_at(kid, f0 + 4, _bw(kid, 'foot_' + foot), dur=10); look_at(adult, fa - 4, _bw(kid, 'foot_' + foot), dur=8)
+    look_at(kid, f0 + 4, _bw(adult, 'Head'), dur=10); look_at(adult, fa - 4, _bw(kid, 'foot_' + foot), dur=8)   # kid watches him (down at own foot = neck past its limit)
     if up:
         MO.rest(adult, fb + 14, ARMS)
         MO.kneel(adult, fb + 2, dur=kneel_dur, down=False)
