@@ -821,19 +821,19 @@ def hug(a, b, f0, dur=14, hold=30, a_kneels=False):
     # Dec 11: a real release: the arms open out wide first, then drop to rest (unwrapping straight back to the rest
     # pose crossed the two pairs of forearms, 4.2 cm, f57-79)
     fr_ = f0 + dur + hold
-    for p, lag in ((a, 6), (b, 0)):
+    for p, lag in ((a, 9), (b, 0)):
         PO.key(p, ARM_BONES, fr_ + lag)
-    for p, o, lag in ((a, b, 6), (b, a, 0)):              # hands slide round to the partner's sides, out in front, down
+    for p, o, lag in ((a, b, 9), (b, a, 0)):              # hands slide round to the partner's sides, out in front, down
         bpy.context.scene.frame_set(fr_ + lag); PO.upd()      # (the LOW arms let go first, then the high ones come down)
         P3 = p.arm.matrix_world.to_3x3(); pfw = P3 @ Vector((0, -1, 0))
         oc = o.arm.matrix_world @ PO.pb(o, 'spine_02').head
         for s, sx in (('l', 1), ('r', -1)):
             ps = P3 @ Vector((sx, 0, 0)); sh = p.arm.matrix_world @ PO.pb(p, 'upperarm_' + s).head
-            flank = _skin_pt(o, oc + ps * 0.12, ps, gap=0.05)
+            flank = _skin_pt(o, oc + ps * 0.12, ps, gap=0.07)
             pole = sh + ps * 0.8 - Vector((0, 0, 0.3))
             PO.hand_to(p, s, flank, pole_world=pole, frame=fr_ + lag + 6)
             PO.hand_to(p, s, sh + ps * 0.28 + pfw * 0.22 - Vector((0, 0, 0.32)), pole_world=pole, frame=fr_ + lag + 12)
-    for p, lag in ((a, 6), (b, 0)):
+    for p, lag in ((a, 9), (b, 0)):
         rest(p, fr_ + lag + 22, ARM_BONES)
         PO.setr(p, 'spine_02', x=0, frame=fr_ + 14); PO.setr(p, 'Head', x=0, y=0, z=0, frame=fr_ + 14)
     expr(a, f0 + dur, 'eyes_closed'); expr(b, f0 + dur, 'joy'); expr(a, fr_ + 8, 'smile')
@@ -1439,14 +1439,15 @@ def _part_depth(a, b, f, parts=None, other=None, b_parts=None):
     return worst
 
 
-def _push_clear(mover, other, frames, dirv, tol=0.03, b_parts=None, parts=None, step=0.02, maxd=0.3, smooth=5):
+def _push_clear(mover, other, frames, dirv, tol=0.03, b_parts=None, parts=None, step=0.02, maxd=0.3, smooth=5, both=False):
     """Dec 11 bug guard: per frame, how far must `mover` (its root location keys) slide along dirv so its skin is
     out of `other` (< tol, the scan's own test)? The offsets are widened + smoothed over +-smooth frames (no pop) and
     added to the root location keys (which must exist on those frames). Returns the max offset used."""
     sc = bpy.context.scene; a = mover.arm; dirv = Vector(dirv).normalized(); frames = list(frames); need = {}
     for f in frames:
         sc.frame_set(f); base = a.location.copy(); d = 0.0
-        while _part_depth(mover, other, None, parts=parts, b_parts=b_parts)[0] > tol and d < maxd:
+        while d < maxd and max(_part_depth(mover, other, None, parts=parts, b_parts=b_parts)[0],
+                               _part_depth(other, mover, None, b_parts=parts)[0] if both else 0.0) > tol:   # both: small limb inside a big one
             d += step; a.location = base + dirv * d
         need[f] = d; a.location = base
     if not any(need.values()):
@@ -1592,7 +1593,8 @@ def crawl(per, f0, f1, path, speed=0.25):
             PO.setr(per, 'upperarm_' + sd, x=al - sw, z=(-6 if sd == 'l' else 6), frame=f)
             PO.setr(per, 'lowerarm_' + sd, x=4 + 18 * max(0.0, -math.cos(q)) * amp, frame=f)
             PO.setr(per, 'hand_' + sd, x=-(al - 6), frame=f)
-        PO.setr(per, 'spine_01', x=0, frame=f); PO.setr(per, 'neck_01', x=-al * 0.45, frame=f); PO.setr(per, 'Head', x=-al * 0.35, frame=f)
+        hk = min(1.0, 34.0 / max(1e-6, 0.8 * abs(al)))      # Dec 11: head-up stays inside the neck's 35 deg back-nod limit
+        PO.setr(per, 'spine_01', x=0, frame=f); PO.setr(per, 'neck_01', x=-al * 0.45 * hk, frame=f); PO.setr(per, 'Head', x=-al * 0.35 * hk, frame=f)
     blinks(per, f0, f1, 7)
 
 def run(per, f0, f1, path, speed=None):
@@ -1794,12 +1796,12 @@ def stretch_yawn(per, f0, dur=40):
         PO.setr(per, 'clavicle_' + s, x=5, frame=f0 + 12)
         PO.setr(per, 'upperarm_' + s, x=95, z=-sx * 8, frame=f0 + 12); PO.setr(per, 'lowerarm_' + s, x=75, frame=f0 + 12)
         PO.curl(per, s, 0.55, frame=f0 + 12)
-        PO.setr(per, 'clavicle_' + s, x=6, frame=m + 15)
-        PO.setr(per, 'upperarm_' + s, x=35, z=sx * 48, frame=m + 15); PO.setr(per, 'lowerarm_' + s, x=34, frame=m + 15)
-        PO.setr(per, 'hand_' + s, x=10, frame=m + 15); PO.curl(per, s, 0.2, frame=m + 15)
+        PO.setr(per, 'clavicle_' + s, x=6, frame=m + 24)
+        PO.setr(per, 'upperarm_' + s, x=35, z=sx * 48, frame=m + 24); PO.setr(per, 'lowerarm_' + s, x=34, frame=m + 24)
+        PO.setr(per, 'hand_' + s, x=10, frame=m + 24); PO.curl(per, s, 0.2, frame=m + 24)
     PO.setr(per, 'spine_02', x=-4, frame=f0 + 12); PO.setr(per, 'spine_02', x=-11, frame=m); PO.setr(per, 'spine_03', x=-5, frame=m)
     PO.setr(per, 'Head', x=-18, frame=m); PO.setr(per, 'spine_02', x=-12, frame=m + 7)
-    PO.setr(per, 'spine_02', x=0, frame=m + 15); PO.setr(per, 'spine_03', x=0, frame=m + 15); PO.setr(per, 'Head', x=0, frame=m + 15)
+    PO.setr(per, 'spine_02', x=0, frame=m + 24); PO.setr(per, 'spine_03', x=0, frame=m + 24); PO.setr(per, 'Head', x=0, frame=m + 24)
     for fk, hi, wide in ((m, 0.5, 0.16), (m + 7, 0.56, 0.2)):          # overhead by aiming the hands (euler mixes go sideways)
         bpy.context.scene.frame_set(fk); PO.upd()
         A3 = per.arm.matrix_world.to_3x3()
@@ -1810,7 +1812,7 @@ def stretch_yawn(per, f0, dur=40):
             PO.hand_to(per, s, tgt, pole_world=sh + A3 @ Vector((sx * 0.6, 0.1, 0.1)), frame=fk, shoulder=False)
             PO.setr(per, 'hand_' + s, x=-20, frame=fk); PO.curl(per, s, 0.45, frame=fk)
     expr(per, f0 + 6, eyes='blink', mouth='O'); expr(per, m + 10, 'sleepy')
-    rest(per, f0 + dur + 6, ARM_BONES + SPINE)
+    rest(per, f0 + dur + 14, ARM_BONES + SPINE)   # Dec 11: arms float down over 17 f (8 f = hand pops)
 
 
 def peek(per, f0, side='l', dur=12, hold=20):
@@ -1930,7 +1932,7 @@ def hug_from_behind(a, b, f0, dur=14, hold=30):
                 pole = sh + bside * sg * 0.9 + bfwd * 0.45 - Vector((0, 0, 0.15))                 # elbow forward round b's flank
                 PO.hand_to(a, s_, palm, pole_world=pole, frame=f)
                 PO.curl(a, s_, 0.25, frame=f)
-            PO.setr(a, 'spine_02', x=8, frame=f); PO.setr(a, 'Head', x=4, y=-14, z=12, frame=f)   # cheek beside b's head, not on it
+            PO.setr(a, 'spine_02', x=5, frame=f); PO.setr(a, 'Head', x=4, y=-24, z=12, frame=f)   # cheek beside b's head, not on it
             bpy.context.scene.frame_set(f); PO.upd()
             for s_, sg in (('l', 1), ('r', -1)):                                                     # b holds a's forearms;
                 fa = a.arm.matrix_world @ PO.pb(a, 'lowerarm_' + s_).tail                             # her elbows lift out so
@@ -2054,22 +2056,23 @@ def open_door(per, f0, hinge, knob_local=(0.8, -0.06, 1.0), side='r', swing=-80,
     walk(per, reach + 2, reach + dur + (14 if through else 4), [(p0.x, p0.y), (end.x, end.y)], arms=0.0, settle=6)
     PO.key(per, ARM_BONES + SPINE, f0)
     last = reach + dur
-    for f in [reach] + list(range(reach + 1, last + 5)):          # every frame: walk keys arms every frame too
+    for f in [reach] + list(range(reach + 1, last + 1)):          # every frame: walk keys arms every frame too
         sc.frame_set(f); PO.upd()
-        k = min(1.0, (f - reach) / dur)
+        k = ss(0, 1, min(1.0, (f - reach) / dur))       # Dec 11: eased: a linear lean that reverses at the open = upper-body pop
         PO.setr(per, 'spine_01', x=4 + 5 * k, frame=f); PO.setr(per, 'spine_02', z=(-6 if side == 'r' else 6) * k, frame=f)
         PO.hand_to(per, side, hinge.matrix_world @ Vector(knob_local) + Vector((0, 0, -0.02)), frame=f)
         PO.curl(per, side, 0.75, frame=f)
-    look_at(per, f0, hinge.matrix_world @ Vector(knob_local), dur=8, hold=reach + dur - f0)
+    look_at(per, f0, hinge.matrix_world @ Vector(knob_local), dur=8, hold=reach + dur - f0 - 8)   # Dec 11: hold ENDS at the open
+    # (it ran to f0+8+hold, past the look-ahead below, which pulled the head back to the knob for a frame: 3.9x pop)
     if let_go:                                   # let go: clear the walk's arm keys so the arm EASES down (no snap)
-        for f in range(last + 5, last + 14):
-            for b in ARM_BONES:
+        for f in range(last + 1, last + 14):     # Dec 11: from the open (the door stops at `last`); the spine too: the walk's
+            for b in ARM_BONES + ['spine_01', 'spine_02']:   # own 3 deg lean took over in one frame from the 9 deg push (head pop)
                 try:
                     PO.pb(per, b).keyframe_delete('rotation_euler', frame=f)
                 except RuntimeError:
                     pass
         rest(per, last + 14, ARM_BONES + ['spine_01', 'spine_02'])
-        look_at(per, last + 4, a.matrix_world.translation + fw * 3 + Vector((0, 0, 1.5)), dur=8)
+        look_at(per, last, a.matrix_world.translation + fw * 3 + Vector((0, 0, 1.5)), dur=10)
     expr(per, last, 'smile')
 
 
@@ -3023,7 +3026,9 @@ def facepalm(per, f0, hold=26, side='r'):
         elif f <= h1:
             _put(per, side, f, wrist=Wend, F=F, P=P, pole=pole)
         else:
-            t = ss(0, 1, (f - h1) / (e1 - h1)); _put(per, side, f, wrist=_bez(Wend - hu * 0.04, Mid, H0, t), F=F, P=P, pole=pole, w=1 - ss(0.1, 0.7, t))
+            t = ss(0, 1, (f - h1) / (e1 - h1))
+            pole_d = S + sd * 0.15 - up * 0.6 + fwd * (0.15 - 0.4 * t)      # Dec 11: lowering, the elbow swings down + back
+            _put(per, side, f, wrist=_bez(Wend - hu * 0.04, Mid, H0, t), F=F, P=P, pole=pole_d, w=1 - ss(0.1, 0.7, t))   # (forward pole: 19 deg backwards)
     PO.curl(per, side, 0.3, 0.2, frame=f0); PO.curl(per, side, 0.12, 0.1, frame=r1); PO.curl(per, side, 0.12, 0.1, frame=h1); PO.curl(per, side, 0.34, 0.25, frame=e1)
     expr(per, f0, eyes='worried', mouth='flat'); expr(per, r1, eyes='blink', mouth='frown'); expr(per, h1 + 2, eyes='sad', mouth='flat')
     expr(per, e1 + 6, 'soft')

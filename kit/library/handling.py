@@ -468,6 +468,23 @@ def _hip_pose(adult, kid, side, f, hroll=0.0):
     PO.palm_to(adult, o, -lo, frame=f); PO.curl(adult, o, 0.35, frame=f)
 
 
+def _hip_search(adult, kid, side, M, f):
+    """Dec 11: measured hip seat: try her a little further out on his hip and her head rolled away (cheeks met), keep
+    the clearest (bodies + 2.5 cm between heads, scan's own tests). Leaves her root keyed at f. Returns (M, hroll)."""
+    fw_, lf_, _ = _axes(adult); sd = lf_ if side == 'l' else -lf_; best = None
+    for hr in (0, 8, -8, 15, -15):                  # her head tips away (neck roll limit 15)
+        for out in (0.0, 0.04, 0.08, 0.12):
+            _key_root(kid, f, Matrix.Translation(sd * out) @ M)
+            _hip_pose(adult, kid, side, f, hroll=hr)
+            d = max(MO._part_depth(adult, kid, f)[0], MO._part_depth(kid, adult, f)[0])
+            d += max(0.0, 0.025 - MO._head_gap(kid, adult, f)) * 4 + out * 0.1 + abs(hr) * 0.0003
+            if best is None or d < best[0]:
+                best = (d, out, hr)
+    Mb = Matrix.Translation(sd * best[1]) @ M
+    _key_root(kid, f, Mb)
+    return Mb, best[2]
+
+
 def carry_on_hip(adult, kid, f0, f1=None, side='l', every=6):
     """kid on the adult's hip: straddling it, chest against the adult's side, one arm round the adult's shoulder;
     the adult's arm under the kid's bottom, the other hand on the kid's back. Follows a walk (call after the walk)."""
@@ -475,21 +492,11 @@ def carry_on_hip(adult, kid, f0, f1=None, side='l', every=6):
     f1 = f1 or f0
     sc.frame_set(f0); PO.upd()
     M, _, _ = _hip_M(adult, kid, side)
-    # Dec 11: measured: try her a little further out on his hip, keep the clearest (bodies + 2 cm between heads)
-    fw_, lf_, _ = _axes(adult); sd = lf_ if side == 'l' else -lf_; best = None
-    for hr in (0, 8, -8, 15, -15):                  # her head tips away (neck roll limit 15) from his (Head z = roll; their cheeks met)
-        for out in (0.0, 0.04, 0.08, 0.12):
-            _key_root(kid, f0, Matrix.Translation(sd * out) @ M)
-            _hip_pose(adult, kid, side, f0, hroll=hr)
-            d = max(MO._part_depth(adult, kid, f0)[0], MO._part_depth(kid, adult, f0)[0])
-            d += max(0.0, 0.025 - MO._head_gap(kid, adult, f0)) * 4 + out * 0.1 + abs(hr) * 0.0003
-            if best is None or d < best[0]:
-                best = (d, out, hr)
-    _key_root(kid, f0, Matrix.Translation(sd * best[1]) @ M)
+    M, hroll = _hip_search(adult, kid, side, M, f0)
     _attach(kid, adult, 'pelvis', f0)
     _clear_range(adult, ARMS, f0, f1)
     for f in list(range(f0, f1, every)) + [f1]:
-        _hip_pose(adult, kid, side, f, hroll=best[2])
+        _hip_pose(adult, kid, side, f, hroll=hroll)
     expr(kid, f0, 'soft')
 
 
@@ -683,9 +690,12 @@ def pick_up_crying_kid(adult, kid, f0, dur=42, side='l', hold=40, reach=18):
     MO._crouch(adult, f_reach, base, 75, 125); MO._crouch(adult, f_grip, base, 75, 125)
     MO._crouch(adult, f_lift, base, 0, 0)
     MO.ground_lock(adult, f0, f_lift, both=True, xy=True)
+    LEGS_ = ['thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r']
+    PO.key(kid, LEGS_, f0); PO.key(kid, LEGS_, f_grip)               # standing legs held until the grip (the hip-seat search
     M0 = kid.arm.matrix_world.copy()
     sc.frame_set(f_lift); PO.upd()
     M1, _, _ = _hip_M(adult, kid, side)
+    M1, hroll = _hip_search(adult, kid, side, M1, f_lift)              # Dec 11: the measured hip seat (as carry_on_hip)
     q0, q1 = M0.to_quaternion(), M1.to_quaternion(); p0, p1 = M0.translation, M1.translation
     mid = p0.lerp(p1, 0.5) + up * 0.18
     prev = None
@@ -702,6 +712,8 @@ def pick_up_crying_kid(adult, kid, f0, dur=42, side='l', hold=40, reach=18):
         k = ss(0, 1, (f - f0) / reach)
         for s, sx in (('l', 1), ('r', -1)):
             ks = _bw(kid, 'upperarm_' + ('l' if kx.dot(lf) * sx > 0 else 'r')) - up * 0.06
+            kc = _bw(kid, 'spine_03'); dsd = Vector((ks.x - kc.x, ks.y - kc.y, 0)).normalized()
+            ks = _skin(kid, ks - up * 0.02, dsd, gap=0.04)                     # Dec 11: ON her sides (armpit bone = inside her)
             here = hand0[s]
             PO.hand_to(adult, s, here.lerp(ks, k), frame=f); PO.curl(adult, s, 0.5 * k, frame=f)
     PO.key(kid, ARMS, f0)                                              # "up, up": the kid lifts both arms to be
@@ -709,12 +721,13 @@ def pick_up_crying_kid(adult, kid, f0, dur=42, side='l', hold=40, reach=18):
         for s, sx in (('l', 1), ('r', -1)):                            # under them, not through them
             PO.setr(kid, 'upperarm_' + s, x=95, z=-sx * 35, frame=fr); PO.setr(kid, 'lowerarm_' + s, x=25, frame=fr)
             PO.curl(kid, s, 0.3, frame=fr)
-    for s in ('l', 'r'):                                               # kid's legs fold for the hip while lifted
-        PO.key(kid, ['thigh_' + s, 'calf_' + s], f_grip)
+    for s, sx in (('l', 1), ('r', -1)):                                # Dec 11: her arms open out wide as she comes in
+        PO.setr(kid, 'upperarm_' + s, x=50, z=-sx * 85, frame=f_lift - 4)  # (raised arms went 9 cm into his chest)
+        PO.setr(kid, 'lowerarm_' + s, x=30, frame=f_lift - 4)
     _attach(kid, adult, 'pelvis', f_lift)
-    _hip_pose(adult, kid, side, f_lift + 10)                          # hands slide from the armpits to the hold
+    _hip_pose(adult, kid, side, f_lift + 10, hroll=hroll)             # hands slide from the armpits to the hold
     for f in range(f_lift + 16, f_lift + hold + 1, 6):
-        _hip_pose(adult, kid, side, f)
+        _hip_pose(adult, kid, side, f, hroll=hroll)
     expr(kid, f0, 'cry'); expr(kid, f_lift + 6, 'sad'); expr(kid, f_lift + 26, 'soft')
     expr(adult, f0, 'worried'); expr(adult, f_lift, 'soft')
     sc.frame_set(f_lift); PO.upd()
