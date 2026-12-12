@@ -438,14 +438,14 @@ def _hip_M(adult, kid, side):
     return Matrix.Translation(kp - M.to_3x3() @ Vector((0, 0, _hipz(kid)))) @ M, kp, kf
 
 
-def _hip_pose(adult, kid, side, f, hroll=0.0):
+def _hip_pose(adult, kid, side, f, hroll=0.0, lean=0.0):
     """kid limbs straddling the hip + adult arms holding: keyed at f (positions measured at f)"""
     sc = bpy.context.scene; sc.frame_set(f); PO.upd()
     fw, lf, up = _axes(adult); sd = lf if side == 'l' else -lf; o = 'r' if side == 'l' else 'l'
     for s, sx in (('l', 1), ('r', -1)):
         PO.setr(kid, 'thigh_' + s, x=62, y=0, z=sx * 42, frame=f); PO.setr(kid, 'calf_' + s, x=78, frame=f)
         PO.setr(kid, 'foot_' + s, x=-20, frame=f)
-    PO.setr(kid, 'spine_01', x=8, frame=f); PO.setr(kid, 'Head', x=4, z=hroll, frame=f)   # Dec 11: head tips off his
+    PO.setr(kid, 'spine_01', x=8, frame=f); PO.setr(kid, 'Head', x=4, z=hroll, frame=f); PO.setr(kid, 'spine_03', z=lean, frame=f)   # Dec 11: head tips off his
     PO.upd()
     sh = _bw(adult, 'upperarm_' + side); chest = _bw(adult, 'spine_03') + fw * 0.11
     kfw, klf, _ = _axes(kid)
@@ -472,17 +472,18 @@ def _hip_search(adult, kid, side, M, f):
     """Dec 11: measured hip seat: try her a little further out on his hip and her head rolled away (cheeks met), keep
     the clearest (bodies + 2.5 cm between heads, scan's own tests). Leaves her root keyed at f. Returns (M, hroll)."""
     fw_, lf_, _ = _axes(adult); sd = lf_ if side == 'l' else -lf_; best = None
-    for hr in (0, 8, -8, 15, -15):                  # her head tips away (neck roll limit 15)
-        for out in (0.0, 0.04, 0.08, 0.12):
-            _key_root(kid, f, Matrix.Translation(sd * out) @ M)
-            _hip_pose(adult, kid, side, f, hroll=hr)
-            d = max(MO._part_depth(adult, kid, f)[0], MO._part_depth(kid, adult, f)[0])
-            d += max(0.0, 0.025 - MO._head_gap(kid, adult, f)) * 4 + out * 0.1 + abs(hr) * 0.0003
-            if best is None or d < best[0]:
-                best = (d, out, hr)
+    for ln in (0, 10, -10, 18, -18, 26, -26):       # her upper back leans away too (the neck alone stops at 15 deg)
+        for hr in (0, 15, -15):                     # her head tips away (neck roll limit 15)
+            for out in (0.0, 0.04, 0.08, 0.12, 0.16):
+                _key_root(kid, f, Matrix.Translation(sd * out) @ M)
+                _hip_pose(adult, kid, side, f, hroll=hr, lean=ln)
+                d = max(MO._part_depth(adult, kid, f)[0], MO._part_depth(kid, adult, f)[0])
+                d += max(0.0, 0.025 - MO._head_gap(kid, adult, f)) * 4 + out * 0.1 + (abs(hr) + abs(ln)) * 0.0003
+                if best is None or d < best[0]:
+                    best = (d, out, hr, ln)
     Mb = Matrix.Translation(sd * best[1]) @ M
     _key_root(kid, f, Mb)
-    return Mb, best[2]
+    return Mb, (best[2], best[3])
 
 
 def carry_on_hip(adult, kid, f0, f1=None, side='l', every=6):
@@ -496,7 +497,7 @@ def carry_on_hip(adult, kid, f0, f1=None, side='l', every=6):
     _attach(kid, adult, 'pelvis', f0)
     _clear_range(adult, ARMS, f0, f1)
     for f in list(range(f0, f1, every)) + [f1]:
-        _hip_pose(adult, kid, side, f, hroll=hroll)
+        _hip_pose(adult, kid, side, f, hroll=hroll[0], lean=hroll[1])
     expr(kid, f0, 'soft')
 
 
@@ -725,13 +726,13 @@ def pick_up_crying_kid(adult, kid, f0, dur=42, side='l', hold=40, reach=18):
         PO.setr(kid, 'upperarm_' + s, x=50, z=-sx * 85, frame=f_lift - 4)  # (raised arms went 9 cm into his chest)
         PO.setr(kid, 'lowerarm_' + s, x=30, frame=f_lift - 4)
     _attach(kid, adult, 'pelvis', f_lift)
-    _hip_pose(adult, kid, side, f_lift + 10, hroll=hroll)             # hands slide from the armpits to the hold
+    _hip_pose(adult, kid, side, f_lift + 10, hroll=hroll[0], lean=hroll[1])             # hands slide from the armpits to the hold
     for f in range(f_lift + 16, f_lift + hold + 1, 6):
-        _hip_pose(adult, kid, side, f, hroll=hroll)
+        _hip_pose(adult, kid, side, f, hroll=hroll[0], lean=hroll[1])
     expr(kid, f0, 'cry'); expr(kid, f_lift + 6, 'sad'); expr(kid, f_lift + 26, 'soft')
     expr(adult, f0, 'worried'); expr(adult, f_lift, 'soft')
     sc.frame_set(f_lift); PO.upd()
-    C, _, _, _, _ = _H(kid); look_at(adult, f_lift, C, dur=10)
+    C, _, _, _, _ = _H(kid); look_at(adult, f_lift, C, dur=10, amount=0.6)   # Dec 12: a full turn brought their heads together
 
 
 def tickle(adult, kid, f0, f1, wiggle=3):
