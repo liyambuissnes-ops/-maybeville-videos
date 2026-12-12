@@ -830,7 +830,7 @@ def hug(a, b, f0, dur=14, hold=30, a_kneels=False):
         for s, sx in (('l', 1), ('r', -1)):
             ps = P3 @ Vector((sx, 0, 0)); sh = p.arm.matrix_world @ PO.pb(p, 'upperarm_' + s).head
             flank = _skin_pt(o, oc + ps * 0.12, ps, gap=0.07)
-            pole = sh + ps * 0.8 - Vector((0, 0, 0.3))
+            pole = sh + ps * (0.35 if lag == 0 else 0.8) - Vector((0, 0, 0.8 if lag == 0 else 0.3))   # low arms: elbows DOWN (out = through the high forearms)
             PO.hand_to(p, s, flank, pole_world=pole, frame=fr_ + lag + 6)
             PO.hand_to(p, s, sh + ps * 0.28 + pfw * 0.22 - Vector((0, 0, 0.32)), pole_world=pole, frame=fr_ + lag + 12)
     for p, lag in ((a, 7), (b, 0)):
