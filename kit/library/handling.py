@@ -834,10 +834,19 @@ def brush_hair(adult, kid, f0, f1, brush, side='r', stroke=24):
     # Dec 11: the handle pointed the wrong way (T sign): her hand sat 8.6 cm inside the kid's head, now ~2 cm.
     # (The move wants a SEATED kid: with a standing kid 0.4 m in front her upper arm still brushes the kid's head.)
     strokes(hr * 1.18)
+    # Dec 12: the reach from the grab to the first stroke cut through her head (f15-17): nudge the in-between out of
+    # the head along the line from its centre (the least change: a far-out waypoint made the hand pop)
+    fw_, sd_, up_, S_, _ = _fr(adult, side); pole_ = S_ + sd_ * 0.45 - up_ * 0.25 - fw_ * 0.05
+    for ff in (f0 + 13, f0 + 16):
+        sc.frame_set(ff); PO.upd()
+        bp = brush.matrix_world @ Vector(pad)
+        if (bp - C).length < hr * 1.45:
+            pt = C + (bp - C).normalized() * hr * 1.45
+            place(adult, side, brush, ff, L, pt, T=-(Y * 0.6 - Z).normalized(), P=(C - pt).normalized(), local_pt=pad, pole=pole_)
     for lean in (1.0, 0.7, 0.45, 0.25):
         for fr in (f0 + 14, f1 - 6):
             PO.setr(adult, 'spine_01', x=16 * lean, frame=fr); PO.setr(adult, 'spine_02', x=8 * lean, frame=fr); PO.setr(adult, 'neck_01', x=8, frame=fr)
-        if MO._head_gap(adult, kid, f0 + 20 + stroke // 2) >= 0.018:
+        if min(MO._head_gap(adult, kid, ff) for ff in (f0 + 19, f0 + 23, f0 + 20 + stroke // 2)) >= 0.018:
             break
     sh = _bw(kid, 'upperarm_' + ('l' if (_bw(kid, 'upperarm_l') - _bw(adult, 'upperarm_' + o)).length <
                                  (_bw(kid, 'upperarm_r') - _bw(adult, 'upperarm_' + o)).length else 'r'))
