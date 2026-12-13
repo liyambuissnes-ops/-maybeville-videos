@@ -1,0 +1,12 @@
+== test_bandage
+POPS 0
+MISS dad r max 0.060 at f40 (19 frames)
+MISS dad l max 0.079 at f26 (19 frames)
+CLIP >=3cm: 43 lines, worst 0.057 | misfires (>=15cm): 0
+  worst: CLIP f15 boy inside dad: 4 verts, deepest 0.057 m  calf_r>calf_l:0.06 calf_r>thigh_l:0.04
+== test_keys_door
+POPS 1
+POP dad foot_r frame 56 jerk 0.131
+MISS dad r max 0.524 at f126 (6 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+DONE

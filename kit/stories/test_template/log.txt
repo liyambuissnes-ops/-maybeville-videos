@@ -1,0 +1,8 @@
+﻿== test_template  12/09/2026 01:23:48
+00:05.812  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SKIN heat
+POPS 0
+00:04.890  cycles           | WARNING CUEW initialization failed: Error opening the library

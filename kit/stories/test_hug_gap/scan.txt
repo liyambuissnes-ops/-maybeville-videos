@@ -1,0 +1,6 @@
+﻿CLIP f17 mom forearm l inside dad forearm r deepest 0.044 m (1 checks)
+CLIP f39-43 mom upper arm l inside dad forearm r deepest 0.043 m (3 checks)
+CLIP f17 mom forearm r inside dad forearm l deepest 0.042 m (1 checks)
+CLIP f69-71 mom forearm r inside dad upper arm l deepest 0.041 m (2 checks)
+CLIP f21 mom upper arm l inside dad forearm r deepest 0.041 m (1 checks)
+SCAN pops=0 clips=5 room=0 poses=0

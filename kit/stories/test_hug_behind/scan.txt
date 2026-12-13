@@ -1,0 +1,6 @@
+﻿CLIP f13-71 m3 head touches w4 head deepest 0.015 m (30 checks)
+CLIP f25-45 m3 forearm l inside w4 chest deepest 0.046 m (11 checks)
+CLIP f25-45 m3 forearm r inside w4 chest deepest 0.045 m (11 checks)
+CLIP f23 m3 forearm l inside w4 belly deepest 0.041 m (1 checks)
+CLIP f23-25 w4 upper arm r inside m3 forearm r deepest 0.041 m (2 checks)
+SCAN pops=0 clips=5 room=0 poses=0

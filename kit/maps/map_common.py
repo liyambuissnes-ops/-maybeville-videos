@@ -120,6 +120,19 @@ def sky(stops, strength=1.0):
     bg.inputs['Strength'].default_value = strength
 
 
+SHADE_SKY = [(0.5, '#f2dcc0'), (0.508, '#cfdbe6'), (0.54, '#93bbe0'), (0.6, '#6199d4'), (1.0, '#3f78c6')]
+
+
+def light(sky_stops, sun_el, sun_az, energy=5.0, col=(1.0, 0.92, 0.8), shade_az=None, strength=1.2):
+    """day light, or the 'shade' variant when MAP_LIGHT=shade (render_map --light shade):
+    low warm late-afternoon sun, long building shadows across streets and beach, softer sky."""
+    if os.environ.get('MAP_LIGHT') == 'shade':
+        sky(SHADE_SKY, strength=1.35)
+        return sun(20, sun_az if shade_az is None else shade_az, 6.0, (1.0, 0.82, 0.64), angle=3.0)
+    sky(sky_stops, strength=strength)
+    return sun(sun_el, sun_az, energy, col)
+
+
 def sun(el, az, energy, col, angle=2.0):
     d = bpy.data.lights.new('sun', 'SUN'); d.energy = energy; d.color = col; d.angle = math.radians(angle)
     o = bpy.data.objects.new('sun', d); bpy.context.scene.collection.objects.link(o)

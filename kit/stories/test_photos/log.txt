@@ -1,0 +1,65 @@
+﻿== test_photos  12/09/2026 12:17:54
+00:02.937  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SHOT 1 f1-24 cam (-0.55, -0.55, 1.32) lens 28
+POPS 0
+00:02.562  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:08.531  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0001.png'
+DEVICE HIP
+SHOT 1 f1-24 cam (-0.55, -0.55, 1.32) lens 28
+FRAME 1 4.4s
+00:11.984  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0002.png'
+FRAME 2 7.8s
+00:15.406  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0003.png'
+FRAME 3 11.2s
+00:18.797  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0004.png'
+FRAME 4 14.6s
+00:22.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0005.png'
+FRAME 5 18.0s
+00:25.578  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0006.png'
+FRAME 6 21.4s
+00:28.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0007.png'
+FRAME 7 24.8s
+00:32.359  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0008.png'
+FRAME 8 28.2s
+00:35.766  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0009.png'
+FRAME 9 31.6s
+00:39.141  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0010.png'
+FRAME 10 35.0s
+00:42.516  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0011.png'
+FRAME 11 38.4s
+00:45.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0012.png'
+FRAME 12 41.8s
+00:49.359  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0013.png'
+FRAME 13 45.2s
+00:52.734  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0014.png'
+FRAME 14 48.6s
+00:56.109  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0015.png'
+FRAME 15 51.9s
+00:59.500  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0016.png'
+FRAME 16 55.3s
+01:02.875  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0017.png'
+FRAME 17 58.7s
+01:06.297  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0018.png'
+FRAME 18 62.1s
+01:09.672  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0019.png'
+FRAME 19 65.5s
+01:13.031  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0020.png'
+FRAME 20 68.9s
+01:16.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0021.png'
+FRAME 21 72.3s
+01:19.797  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0022.png'
+FRAME 22 75.6s
+01:23.156  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0023.png'
+FRAME 23 79.0s
+01:26.562  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_photos\frames\f_0024.png'
+FRAME 24 82.4s
+DONE build 2.0s render 82.4s  (3.4 s/frame)
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit
+SHEET C:\Users\sisso\maybeville-videos\kit\stories\test_photos\test_photos_sheet.png 10 frames
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

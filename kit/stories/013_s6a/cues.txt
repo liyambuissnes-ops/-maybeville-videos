@@ -1,0 +1,4 @@
+# 013_s6a sound cues: shot frame, video frame (24 fps, video f1 = 0.00 s), what
+   1   457   19.00s  tiptoe starts
+  11   467   19.42s  FOOTSTEP (right, soft)
+  22   478   19.88s  FOOTSTEP (left, soft) + FLOOR CREAK

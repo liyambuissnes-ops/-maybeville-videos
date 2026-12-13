@@ -1,0 +1,51 @@
+== test_gift
+POPS ? (scan failed)
+Traceback (most recent call last):
+  File "C:\Users\sisso\maybeville-videos\kit\story_run.py", line 143, in <module>
+    p_ = tuple(anch(at_))
+               ~~~~^^^^^
+--
+KeyError: "no anchor 'pair_a' in room living; have: seat_1, seat_2, seat_3, front_3, table, door_1, window_1, centre, cam"
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_letter_photo
+POPS 0
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_push_swing
+POPS 0
+MISS dad r max 0.123 at f13 (10 frames)
+MISS dad l max 0.123 at f13 (10 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_seatbelt
+POPS 0
+MISS mom l max 0.067 at f42 (6 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_sled
+POPS 1
+POP dad foot_l frame 106 jerk 0.151
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_slide
+POPS 0
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_care2
+POPS 0
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_chores
+POPS 0
+MISS mom r max 0.391 at f18 (5 frames)
+MISS dad l max 0.140 at f35 (42 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_kitchen_chores
+POPS 0
+MISS gma r max 0.601 at f24 (26 frames)
+MISS gma l max 0.584 at f24 (13 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_teach_bike
+POPS 46
+POP dad Head frame 62 jerk 0.201
+POP dad hand_l frame 73 jerk 0.174
+POP dad foot_r frame 89 jerk 0.165
+POP dad foot_l frame 73 jerk 0.162
+MISS dad r max 0.057 at f119 (1 frames)
+MISS dad l max 0.128 at f1 (60 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+DONE

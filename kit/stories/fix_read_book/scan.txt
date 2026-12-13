@@ -1,0 +1,1 @@
+﻿SCAN pops=0 clips=0 room=0 poses=0

@@ -1,0 +1,12 @@
+﻿ROOM f39-51 dad foot r inside ball deepest 0.036 m (13 checks)
+ROOM f57-61 kid calf r inside a_leg.002 deepest 0.034 m (4 checks)
+ROOM f40-51 dad calf r inside ball deepest 0.030 m (12 checks)
+ROOM f50-51 dad foot l inside ball deepest 0.024 m (2 checks)
+ROOM f51 dad calf l inside ball deepest 0.024 m (1 checks)
+ROOM f1-29 kid calf l inside chute deepest 0.020 m (23 checks)
+ROOM f11-18 kid calf r inside chute_side deepest 0.020 m (7 checks)
+ROOM f20-27 kid foot l inside chute deepest 0.020 m (8 checks)
+ROOM f1-37 kid calf r inside chute deepest 0.020 m (34 checks)
+ROOM f16 kid foot r inside chute_side deepest 0.020 m (1 checks)
+ROOM f1-11 dad foot l inside woodchips deepest 0.019 m (7 checks)
+SCAN pops=0 clips=0 room=11 poses=0

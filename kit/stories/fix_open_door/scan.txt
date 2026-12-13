@@ -1,0 +1,3 @@
+﻿ROOM f29-33 w4 foot l inside tire.001 deepest 0.017 m (3 checks)
+ROOM f25-29 w4 foot r inside tire.001 deepest 0.016 m (2 checks)
+SCAN pops=0 clips=0 room=2 poses=0

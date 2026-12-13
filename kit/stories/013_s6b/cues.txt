@@ -1,0 +1,3 @@
+# 013_s6b sound cues: shot frame, video frame (24 fps, video f1 = 0.00 s), what
+   1   486   20.21s  BED CREAK: he lands in bed (small bounce to f18)
+  42   527   21.92s  her hand touches the lamp (the click is video f8 after the loop)

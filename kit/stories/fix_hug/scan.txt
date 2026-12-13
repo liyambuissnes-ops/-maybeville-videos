@@ -1,0 +1,4 @@
+﻿CLIP f51-53 w1 forearm l inside m2 upper arm r deepest 0.046 m (2 checks)
+CLIP f53 w1 forearm l inside m2 forearm r deepest 0.043 m (1 checks)
+CLIP f53 w1 forearm r inside m2 forearm l deepest 0.042 m (1 checks)
+SCAN pops=0 clips=3 room=0 poses=0

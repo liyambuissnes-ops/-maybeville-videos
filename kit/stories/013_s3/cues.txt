@@ -1,0 +1,8 @@
+# 013_s3 sound cues: shot frame, video frame (24 fps, video f1 = 0.00 s), what
+  16   184    7.62s  crayons into bag
+  18   186    7.71s  jacket into bag
+  46   214    8.88s  zip start
+  58   226    9.38s  zip end
+  89   257   10.67s  tag: L
+  91   259   10.75s  tag: E
+  93   261   10.83s  tag: O

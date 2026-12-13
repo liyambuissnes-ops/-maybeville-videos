@@ -1,0 +1,15 @@
+== test_plates
+POPS 0
+MISS mom r max 0.162 at f90 (62 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_keys_door
+POPS 1
+POP dad foot_r frame 56 jerk 0.132
+MISS dad r max 0.614 at f126 (6 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_bandage
+POPS 0
+MISS dad l max 0.259 at f26 (19 frames)
+CLIP >=3cm: 86 lines, worst 0.056 | misfires (>=15cm): 0
+  worst: CLIP f21 boy inside dad: 10 verts, deepest 0.056 m  calf_r>thigh_l:0.06 thigh_r>thigh_l:0.05 calf_r>hand_r:0.03
+DONE

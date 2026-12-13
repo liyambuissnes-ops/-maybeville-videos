@@ -1,0 +1,6 @@
+﻿ROOM f409-411 w1 forearm l inside leg.010 deepest 0.024 m (2 checks)
+ROOM f433-437 w1 forearm l inside leg.010 deepest 0.024 m (3 checks)
+ROOM f403-409 w1 calf l inside leg.008 deepest 0.024 m (3 checks)
+ROOM f437-441 w1 calf l inside leg.008 deepest 0.021 m (2 checks)
+ROOM f417-429 w1 calf l inside leg.008 deepest 0.016 m (7 checks)
+SCAN pops=0 clips=0 room=5 poses=0

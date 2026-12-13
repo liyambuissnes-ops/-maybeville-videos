@@ -1,0 +1,6 @@
+﻿CLIP f75-131 w5 head touches t6 head deepest 0.015 m (29 checks)
+CLIP f61 t6 thigh r inside w5 thigh l deepest 0.049 m (1 checks)
+CLIP f61 t6 calf r inside w5 calf l deepest 0.046 m (1 checks)
+CLIP f107-109 w5 hand r inside t6 waist deepest 0.045 m (2 checks)
+CLIP f63 t6 calf r inside w5 thigh l deepest 0.044 m (1 checks)
+SCAN pops=0 clips=5 room=0 poses=0

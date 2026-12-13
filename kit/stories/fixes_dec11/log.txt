@@ -1,0 +1,201 @@
+﻿== join fixes_dec11  12/11/2026 05:45:39
+00:02.797  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SHOT 1 f1-96 cam (2.40, -5.20, 1.70) lens 20
+SCAN pops=0 clips=0 room=0 poses=0
+00:02.938  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SKIN heat
+HANDMISS k6 l 0.053 frame 12
+HANDMISS k6 l 0.084 frame 13
+HANDMISS k6 l 0.084 frame 14
+HANDMISS k6 l 0.086 frame 15
+HANDMISS k6 l 0.090 frame 16
+HANDMISS k6 l 0.100 frame 17
+HANDMISS k6 l 0.118 frame 18
+HANDMISS k6 l 0.116 frame 19
+HANDMISS k6 l 0.111 frame 20
+HANDMISS k6 l 0.107 frame 21
+HANDMISS k6 l 0.104 frame 22
+HANDMISS k6 l 0.103 frame 23
+HANDMISS k6 l 0.103 frame 24
+HANDMISS k6 l 0.103 frame 25
+HANDMISS k6 l 0.103 frame 26
+HANDMISS k6 l 0.082 frame 27
+SHOT 1 f1-59 cam (0.21, 0.53, 1.36) lens 32
+SCAN pops=0 clips=0 room=0 poses=0
+00:02.656  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SKIN heat
+SHOT 1 f1-71 cam (0.98, 0.20, 1.31) lens 27
+SCAN pops=0 clips=0 room=0 poses=0
+00:02.656  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SKIN heat
+SHOT 1 f1-65 cam (0.39, -2.69, 1.31) lens 32
+SCAN pops=0 clips=0 room=0 poses=0
+00:02.641  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SKIN heat
+SHOT 1 f1-82 cam (-0.21, -1.55, 1.26) lens 32
+SCAN pops=0 clips=0 room=0 poses=0
+00:02.562  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SKIN heat
+SHOT 1 f1-82 cam (-0.71, -3.49, 1.54) lens 32
+SCAN pops=0 clips=0 room=0 poses=0
+00:02.594  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SKIN heat
+HANDMISS m7 l 0.065 frame 12
+HANDMISS m7 r 0.065 frame 12
+HANDMISS m7 l 0.088 frame 14
+HANDMISS m7 r 0.088 frame 14
+HANDMISS m7 l 0.111 frame 16
+HANDMISS m7 r 0.111 frame 16
+HANDMISS m7 l 0.129 frame 18
+HANDMISS m7 r 0.129 frame 18
+HANDMISS m7 l 0.136 frame 20
+HANDMISS m7 r 0.136 frame 20
+HANDMISS m7 l 0.129 frame 22
+HANDMISS m7 r 0.129 frame 22
+HANDMISS m7 l 0.114 frame 24
+HANDMISS m7 r 0.114 frame 24
+HANDMISS m7 l 0.111 frame 26
+HANDMISS m7 r 0.111 frame 26
+HANDMISS m7 l 0.130 frame 28
+HANDMISS m7 r 0.130 frame 28
+HANDMISS m7 l 0.164 frame 30
+HANDMISS m7 r 0.164 frame 30
+HANDMISS m7 l 0.219 frame 32
+HANDMISS m7 r 0.219 frame 32
+HANDMISS m7 l 0.275 frame 34
+HANDMISS m7 r 0.275 frame 34
+HANDMISS m7 l 0.314 frame 36
+HANDMISS m7 r 0.314 frame 36
+HANDMISS m7 l 0.324 frame 38
+HANDMISS m7 r 0.324 frame 38
+HANDMISS m7 l 0.323 frame 40
+HANDMISS m7 r 0.323 frame 40
+HANDMISS m7 l 0.318 frame 42
+HANDMISS m7 r 0.318 frame 42
+HANDMISS m7 l 0.287 frame 44
+HANDMISS m7 r 0.287 frame 44
+HANDMISS m7 l 0.242 frame 46
+HANDMISS m7 r 0.242 frame 46
+HANDMISS m7 l 0.204 frame 48
+HANDMISS m7 r 0.204 frame 48
+HANDMISS m7 l 0.170 frame 50
+HANDMISS m7 r 0.170 frame 50
+HANDMISS m7 l 0.139 frame 52
+HANDMISS m7 r 0.138 frame 52
+HANDMISS m7 l 0.115 frame 54
+HANDMISS m7 r 0.110 frame 54
+HANDMISS m7 l 0.124 frame 56
+HANDMISS m7 r 0.113 frame 56
+HANDMISS m7 l 0.137 frame 58
+HANDMISS m7 r 0.116 frame 58
+HANDMISS m7 l 0.142 frame 60
+HANDMISS m7 r 0.117 frame 60
+HANDMISS m7 l 0.146 frame 62
+HANDMISS m7 r 0.117 frame 62
+HANDMISS m7 l 0.148 frame 64
+HANDMISS m7 r 0.116 frame 64
+HANDMISS m7 l 0.149 frame 66
+HANDMISS m7 r 0.114 frame 66
+HANDMISS m7 l 0.148 frame 68
+HANDMISS m7 r 0.111 frame 68
+HANDMISS m7 l 0.146 frame 70
+HANDMISS m7 r 0.108 frame 70
+HANDMISS m7 l 0.142 frame 72
+HANDMISS m7 r 0.104 frame 72
+HANDMISS m7 l 0.137 frame 74
+HANDMISS m7 r 0.100 frame 74
+HANDMISS m7 l 0.132 frame 76
+HANDMISS m7 r 0.096 frame 76
+HANDMISS m7 l 0.125 frame 78
+HANDMISS m7 r 0.092 frame 78
+HANDMISS m7 l 0.119 frame 80
+HANDMISS m7 r 0.088 frame 80
+HANDMISS m7 l 0.112 frame 82
+HANDMISS m7 r 0.085 frame 82
+HANDMISS m7 l 0.106 frame 84
+HANDMISS m7 r 0.088 frame 84
+HANDMISS m7 l 0.104 frame 86
+HANDMISS m7 r 0.094 frame 86
+HANDMISS m7 l 0.107 frame 88
+HANDMISS m7 r 0.103 frame 88
+HANDMISS m7 l 0.140 frame 90
+HANDMISS m7 r 0.140 frame 90
+HANDMISS m7 l 0.171 frame 92
+HANDMISS m7 r 0.171 frame 92
+HANDMISS m7 l 0.204 frame 94
+HANDMISS m7 r 0.204 frame 94
+HANDMISS m7 l 0.245 frame 96
+HANDMISS m7 r 0.245 frame 96
+HANDMISS m7 l 0.299 frame 98
+HANDMISS m7 r 0.299 frame 98
+HANDMISS m7 l 0.328 frame 100
+HANDMISS m7 r 0.328 frame 100
+HANDMISS m7 l 0.333 frame 102
+HANDMISS m7 r 0.333 frame 102
+HANDMISS m7 l 0.332 frame 104
+HANDMISS m7 r 0.332 frame 104
+HANDMISS m7 l 0.311 frame 106
+HANDMISS m7 r 0.311 frame 106
+HANDMISS m7 l 0.266 frame 108
+HANDMISS m7 r 0.266 frame 108
+HANDMISS m7 l 0.209 frame 110
+HANDMISS m7 r 0.209 frame 110
+HANDMISS m7 l 0.164 frame 112
+HANDMISS m7 r 0.164 frame 112
+HANDMISS m7 l 0.137 frame 114
+HANDMISS m7 r 0.137 frame 114
+HANDMISS m7 l 0.125 frame 116
+HANDMISS m7 r 0.125 frame 116
+HANDMISS m7 l 0.131 frame 118
+HANDMISS m7 r 0.131 frame 118
+HANDMISS m7 l 0.136 frame 120
+HANDMISS m7 r 0.136 frame 120
+HANDMISS m7 l 0.129 frame 122
+HANDMISS m7 r 0.129 frame 122
+HANDMISS m7 l 0.111 frame 124
+HANDMISS m7 r 0.111 frame 124
+HANDMISS m7 l 0.088 frame 126
+HANDMISS m7 r 0.088 frame 126
+HANDMISS m7 l 0.065 frame 128
+HANDMISS m7 r 0.065 frame 128
+HANDMISS m7 l 0.049 frame 130
+HANDMISS m7 r 0.049 frame 130
+SHOT 1 f1-102 cam (1.32, -1.61, 1.78) lens 32
+SCAN pops=0 clips=0 room=0 poses=0
+00:02.688  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+HANDMISS k2 l 0.184 frame 464
+HANDMISS k2 r 0.184 frame 464
+HANDMISS k2 l 0.253 frame 471
+HANDMISS k2 r 0.253 frame 471
+SHOT 1 f1-65 cam (2.28, 1.88, 1.19) lens 40
+SCAN pops=0 clips=0 room=0 poses=0
+00:02.594  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SHOT 1 f1-140 cam (0.61, 0.26, 1.49) lens 40
+SCAN pops=0 clips=0 room=0 poses=0

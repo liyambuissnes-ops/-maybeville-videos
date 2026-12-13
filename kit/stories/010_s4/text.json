@@ -1,0 +1,19 @@
+{
+ "captions": [
+  {
+   "text": "the city got louder.",
+   "start": 1,
+   "end": 120
+  }
+ ],
+ "label": {
+  "title": "DAYS WITHOUT AI",
+  "counts": [
+   [
+    1,
+    "7"
+   ]
+  ]
+ },
+ "brand": "MAYBEVILLE"
+}

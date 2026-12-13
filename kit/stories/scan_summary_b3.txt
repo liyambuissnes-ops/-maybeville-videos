@@ -1,0 +1,71 @@
+== test_walk_bike
+POPS 14
+POP teen foot_l frame 81 jerk 0.287
+POP teen foot_r frame 81 jerk 0.278
+POP teen foot_l frame 82 jerk 0.257
+POP teen foot_r frame 10 jerk 0.146
+MISS teen r max 0.249 at f1 (100 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_teach_bike
+POPS 33
+POP dad Head frame 62 jerk 0.195
+POP dad foot_r frame 71 jerk 0.179
+POP dad foot_r frame 10 jerk 0.163
+POP dad foot_r frame 64 jerk 0.162
+MISS dad l max 0.244 at f1 (58 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_rock_stroller
+POPS 0
+MISS mom l max 0.061 at f51 (9 frames)
+MISS mom r max 0.061 at f51 (9 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_wait_window
+POPS 0
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_doze
+POPS 0
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_tears
+POPS 2
+POP mom hand_r frame 42 jerk 0.137
+POP mom hand_r frame 41 jerk 0.133
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_laugh_fidget
+POPS 0
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_goodbye
+POPS 0
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_mug
+POPS 0
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_write_draw
+POPS 0
+MISS boy r max 0.137 at f79 (28 frames)
+MISS mom r max 0.095 at f73 (25 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_gift
+POPS 2
+POP dad hand_l frame 22 jerk 0.158
+POP dad hand_l frame 20 jerk 0.137
+MISS girl l max 1.211 at f50 (12 frames)
+MISS dad r max 1.654 at f18 (3 frames)
+MISS girl r max 0.301 at f52 (1 frames)
+MISS dad l max 1.302 at f48 (6 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_letter_photo
+POPS 0
+MISS gpa r max 0.786 at f18 (1 frames)
+MISS gma l max 0.524 at f18 (1 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_tablet_remote
+POPS 0
+MISS kid r max 0.056 at f33 (8 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_chores
+POPS 0
+MISS dad r max 0.812 at f25 (43 frames)
+MISS mom r max 0.550 at f18 (5 frames)
+MISS dad l max 0.140 at f35 (42 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+DONE

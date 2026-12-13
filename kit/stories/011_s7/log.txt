@@ -1,0 +1,75 @@
+﻿== 011_s7  12/11/2026 18:19:29
+00:03.188  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+HANDMISS mom l 0.041 frame 105
+HANDMISS mom l 0.041 frame 106
+SHOT 1 f1-34 cam (0.42, -1.85, 0.72) lens 25
+SHOT 2 f35-96 cam (-1.22, 0.02, 0.05) lens 40
+SHOT 3 f97-120 cam (-0.58, -0.79, 1.02) lens 40
+SCAN pops=0 clips=0 room=0 poses=0
+00:04.016  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:37.485  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0097.png'
+DEVICE HIP
+SKIN heat
+HANDMISS mom l 0.041 frame 105
+HANDMISS mom l 0.041 frame 106
+SHOT 1 f1-34 cam (0.42, -1.85, 0.72) lens 25
+SHOT 2 f35-96 cam (-1.22, 0.02, 0.05) lens 40
+SHOT 3 f97-120 cam (-0.58, -0.79, 1.02) lens 40
+FRAME 97 4.8s
+00:41.313  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0098.png'
+FRAME 98 8.7s
+00:45.063  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0099.png'
+FRAME 99 12.4s
+00:49.016  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0100.png'
+FRAME 100 16.4s
+00:52.735  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0101.png'
+FRAME 101 20.1s
+00:56.469  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0102.png'
+FRAME 102 23.8s
+01:00.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0103.png'
+FRAME 103 27.5s
+01:04.032  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0104.png'
+FRAME 104 31.4s
+01:07.766  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0105.png'
+FRAME 105 35.1s
+01:11.578  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0106.png'
+FRAME 106 38.9s
+01:15.235  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0107.png'
+FRAME 107 42.6s
+01:19.094  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0108.png'
+FRAME 108 46.4s
+01:22.703  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0109.png'
+FRAME 109 50.0s
+01:26.375  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0110.png'
+FRAME 110 53.7s
+01:30.063  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0111.png'
+FRAME 111 57.4s
+01:33.719  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0112.png'
+FRAME 112 61.1s
+01:37.360  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0113.png'
+FRAME 113 64.7s
+01:41.094  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0114.png'
+FRAME 114 68.4s
+01:44.750  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0115.png'
+FRAME 115 72.1s
+01:48.438  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0116.png'
+FRAME 116 75.8s
+01:52.110  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0117.png'
+FRAME 117 79.5s
+01:55.766  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0118.png'
+FRAME 118 83.1s
+01:59.407  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0119.png'
+FRAME 119 86.7s
+02:03.110  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\011_s7\frames\f_0120.png'
+FRAME 120 90.5s
+DONE build 29.2s render 90.5s  (3.8 s/frame)
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit
+SHEET C:\Users\sisso\maybeville-videos\kit\stories\011_s7\011_s7_sheet.png 10 frames
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

@@ -1,0 +1,9 @@
+test_pickup_hip  frames 1-84 -> video 1-84
+test_lap_tickle  frames 1-84 -> video 85-168
+test_airplane  frames 1-96 -> video 169-264
+test_bottle  frames 1-48 -> video 265-312
+test_burp  frames 1-48 -> video 313-360
+test_wipe_face  frames 1-96 -> video 361-456
+test_brush_hair  frames 1-84 -> video 457-540
+test_tie_shoes  frames 1-110 -> video 541-650
+test_bedtime  frames 1-72 -> video 651-722

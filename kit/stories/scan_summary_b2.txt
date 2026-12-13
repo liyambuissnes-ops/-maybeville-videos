@@ -1,0 +1,51 @@
+== test_walk_bike
+POPS 16
+POP teen foot_l frame 81 jerk 0.294
+POP teen foot_r frame 81 jerk 0.278
+POP teen foot_l frame 80 jerk 0.158
+POP teen foot_l frame 73 jerk 0.146
+MISS teen r max 0.282 at f26 (100 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_teach_bike
+POPS 34
+POP dad Head frame 62 jerk 0.185
+POP dad foot_l frame 62 jerk 0.169
+POP dad foot_r frame 10 jerk 0.163
+POP dad foot_r frame 64 jerk 0.163
+MISS dad r max 0.517 at f1 (59 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_slide
+POPS 20
+POP kid foot_r frame 8 jerk 0.837
+POP kid foot_l frame 8 jerk 0.837
+POP kid foot_r frame 7 jerk 0.837
+POP kid foot_l frame 7 jerk 0.837
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_sled
+POPS ? (scan failed)
+Traceback (most recent call last):
+  File "C:\Users\sisso\maybeville-videos\kit\story_run.py", line 217, in <module>
+    fn(*people, **kw)
+    ~~^^^^^^^^^^^^^^^
+--
+KeyError: 'bpy_prop_collection[key]: key "sled.001_rope" not found'
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_wave_car
+POPS 0
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_seatbelt
+POPS 0
+MISS mom l max 0.119 at f42 (7 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_trike
+POPS 0
+MISS tot r max 0.061 at f59 (23 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_scooter
+POPS 11
+POP kid foot_r frame 8 jerk 0.595
+POP kid foot_r frame 9 jerk 0.388
+POP kid foot_r frame 61 jerk 0.275
+POP kid foot_r frame 41 jerk 0.275
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+DONE

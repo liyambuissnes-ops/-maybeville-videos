@@ -1,0 +1,60 @@
+{
+ "captions": [
+  {
+   "text": "pick_up_crying_kid + carry_on_hip",
+   "start": 1,
+   "end": 84
+  },
+  {
+   "text": "sit_on_lap + tickle",
+   "start": 85,
+   "end": 168
+  },
+  {
+   "text": "lift_overhead",
+   "start": 169,
+   "end": 264
+  },
+  {
+   "text": "bottle_feed",
+   "start": 265,
+   "end": 312
+  },
+  {
+   "text": "burp_on_shoulder",
+   "start": 313,
+   "end": 360
+  },
+  {
+   "text": "wipe_tears + hold_face",
+   "start": 361,
+   "end": 456
+  },
+  {
+   "text": "brush_hair",
+   "start": 457,
+   "end": 540
+  },
+  {
+   "text": "tie_shoes",
+   "start": 541,
+   "end": 650
+  },
+  {
+   "text": "read_bedtime_story",
+   "start": 651,
+   "end": 722
+  }
+ ],
+ "label": {
+  "title": "TEST: KID + BABY CARE",
+  "counts": [
+   [
+    1,
+    "2"
+   ]
+  ],
+  "sub": "DEC 9"
+ },
+ "brand": "MAYBEVILLE"
+}

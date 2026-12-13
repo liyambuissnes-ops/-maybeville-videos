@@ -1,0 +1,17 @@
+"""crawl test (cut from audit living_floor2 by tools/audit/cut.py)."""
+STORY = {'frames': 92,
+ 'samples': 8,
+ 'room': 'living',
+ 'variant': 'day',
+ 'props': [],
+ 'cast': [{'id': 't1',
+           'kind': 'toddler',
+           'hair': 'curly',
+           'outfit': 'overalls',
+           'skin': 'tan',
+           'hair_col': 'dark_brown',
+           'colors': {'top': '#e9c46a', 'bottom': '#2f6b9a'},
+           'at': [-0.6, 0.8],
+           'yaw': -31.0}],
+ 'beats': [{'f': 4, 'who': 't1', 'do': 'crawl', 'f1': 72, 'path': [[-0.6, 0.8], [-1.423, -0.572]]}],
+ 'camera': {'on': ['t1'], 'size': 'medium'}}

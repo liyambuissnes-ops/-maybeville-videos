@@ -1,0 +1,70 @@
+﻿00:02.563  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:25.938  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0102.png'
+DEVICE HIP
+SKIN heat
+SHOT 1 f1-132 cam (0.29, 0.56, 1.30) lens 30
+FRAME 102 4.9s
+00:29.781  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0103.png'
+FRAME 103 8.7s
+00:33.563  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0104.png'
+FRAME 104 12.5s
+00:37.360  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0105.png'
+FRAME 105 16.3s
+00:41.328  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0106.png'
+FRAME 106 20.3s
+00:45.281  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0107.png'
+FRAME 107 24.2s
+00:49.188  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0108.png'
+FRAME 108 28.2s
+00:53.375  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0109.png'
+FRAME 109 32.4s
+00:57.360  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0110.png'
+FRAME 110 36.3s
+01:01.313  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0111.png'
+FRAME 111 40.3s
+01:05.328  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0112.png'
+FRAME 112 44.3s
+01:09.469  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0113.png'
+FRAME 113 48.5s
+01:13.531  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0114.png'
+FRAME 114 52.5s
+01:17.391  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0115.png'
+FRAME 115 56.4s
+01:21.266  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0116.png'
+FRAME 116 60.2s
+01:25.156  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0117.png'
+FRAME 117 64.1s
+01:28.985  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0118.png'
+FRAME 118 68.0s
+01:32.766  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0119.png'
+FRAME 119 71.7s
+01:36.578  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0120.png'
+FRAME 120 75.5s
+01:40.438  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0121.png'
+FRAME 121 79.4s
+01:44.235  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0122.png'
+FRAME 122 83.2s
+01:48.016  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0123.png'
+FRAME 123 87.0s
+01:51.813  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0124.png'
+FRAME 124 90.8s
+01:55.641  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0125.png'
+FRAME 125 94.6s
+01:59.438  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0126.png'
+FRAME 126 98.4s
+02:03.250  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0127.png'
+FRAME 127 102.2s
+02:07.063  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0128.png'
+FRAME 128 106.0s
+02:10.875  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0129.png'
+FRAME 129 109.8s
+02:14.781  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0130.png'
+FRAME 130 113.8s
+02:18.656  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0131.png'
+FRAME 131 117.6s
+02:22.453  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_s2\frames\f_0132.png'
+FRAME 132 121.4s
+DONE build 18.9s render 121.4s  (3.9 s/frame)
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

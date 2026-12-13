@@ -1,0 +1,5 @@
+﻿ROOM f67 k2 calf r inside top_board.001 deepest 0.018 m (1 checks)
+ROOM f75-81 k2 calf r inside top_board.001 deepest 0.018 m (3 checks)
+ROOM f47 k2 calf r inside top_board.002 deepest 0.016 m (1 checks)
+ROOM f77 k2 foot r inside top_board.001 deepest 0.016 m (1 checks)
+SCAN pops=0 clips=0 room=4 poses=0

@@ -14,7 +14,7 @@ STORY = dict(
         {'id': 'w3', 'kind': 'woman', 'hair': 'bun', 'outfit': 'cardigan', 'skin': 'light', 'hair_col': 'dark_brown', 'colors': {'top': '#b8573a', 'bottom': '#4d5d73', 'accent': '#efe4cf'}, 'at': [1.222, 0.589], 'yaw': -6.5},
         {'id': 'k4', 'kind': 'kid', 'hair': 'short', 'outfit': 'tshirt', 'skin': 'light', 'hair_col': 'brown', 'colors': {'top': 'mustard', 'print': 'none', 'bottom': 'navy'}, 'at': [1.178, 0.211], 'yaw': 173.5},
         {'id': 'w5', 'kind': 'woman', 'hair': 'bun', 'outfit': 'cardigan', 'skin': 'light', 'hair_col': 'dark_brown', 'colors': {'top': '#b8573a', 'bottom': '#4d5d73', 'accent': '#efe4cf'}, 'at': [0.416, -1.035], 'yaw': 16.7},
-        {'id': 'm6', 'kind': 'man', 'hair': 'short', 'outfit': 'sweater', 'skin': 'tan', 'hair_col': 'brown', 'colors': {'top': '#3f6a8a', 'bottom': '#4a4038'}, 'at': [-0.016, -1.165], 'yaw': 16.7},
+        {'id': 'm6', 'kind': 'man', 'hair': 'short', 'outfit': 'sweater', 'skin': 'tan', 'hair_col': 'brown', 'colors': {'top': '#3f6a8a', 'bottom': '#4a4038'}, 'at': [-0.082, -1.185], 'yaw': 16.7},
         {'id': 'w7', 'kind': 'woman', 'hair': 'bun', 'outfit': 'cardigan', 'skin': 'light', 'hair_col': 'dark_brown', 'colors': {'top': '#b8573a', 'bottom': '#4d5d73', 'accent': '#efe4cf'}, 'at': [-1.27, -1.306], 'yaw': 10.0},
         {'id': 'm8', 'kind': 'man', 'hair': 'short', 'outfit': 'sweater', 'skin': 'tan', 'hair_col': 'brown', 'colors': {'top': '#3f6a8a', 'bottom': '#4a4038'}, 'at': [-1.13, -2.094], 'yaw': -170.0},
     ],

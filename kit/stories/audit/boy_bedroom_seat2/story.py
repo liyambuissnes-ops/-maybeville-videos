@@ -10,7 +10,7 @@ STORY = dict(
     ],
     cast=[
         {'id': 'w1', 'kind': 'woman', 'hair': 'bun', 'outfit': 'cardigan', 'skin': 'light', 'hair_col': 'dark_brown', 'colors': {'top': '#b8573a', 'bottom': '#4d5d73', 'accent': '#efe4cf'}, 'at': [0.5, 0.96], 'yaw': 180.0},
-        {'id': 'm2', 'kind': 'man', 'hair': 'short', 'outfit': 'sweater', 'skin': 'tan', 'hair_col': 'brown', 'colors': {'top': '#3f6a8a', 'bottom': '#4a4038'}, 'at': [-1.56, 0.38], 'yaw': 90.0},
+        {'id': 'm2', 'kind': 'man', 'hair': 'short', 'outfit': 'sweater', 'skin': 'tan', 'hair_col': 'brown', 'colors': {'top': '#3f6a8a', 'bottom': '#4a4038'}, 'at': [-0.56, 0.38], 'yaw': 90.0},
     ],
     beats=[
         {'f': 4, 'who': 'w1', 'do': 'sit_chair', 'seat_world': '#seat_1', 'dur': 18},

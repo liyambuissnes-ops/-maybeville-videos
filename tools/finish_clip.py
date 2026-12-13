@@ -95,6 +95,25 @@ def add_text(body, f0, f1, x, y, size, fpath, color=WHITE, align='LEFT', shadow=
 for c in spec.get('captions', []):
     add_text(c['text'], c['start'], c['end'], 0.5, 1 - 1255 / H, 50 if not c.get("gold") else 60,
              F_ITAL, GOLD if c.get('gold') else WHITE, 'CENTER')
+# optional top title (013): {"title": {"lines": ["What your mom did", "after she turned", "off the *light*"], "start": 1,
+# "end": 72, "size": 66, "y": 340}}; *word* = yellow. Each line is centred on x = 540 (segments measured with blf).
+tt = spec.get('title')
+if tt:
+    import blf
+    YEL = (0.98, 0.83, 0.25, 1)
+    sz = tt.get('size', 66); y0 = tt.get('y', 340); gap = tt.get('gap', int(sz * 1.18))
+    fid = blf.load(F_SERIF)
+    for i, line in enumerate(tt['lines']):
+        segs = [(s, k % 2 == 1) for k, s in enumerate(line.split('*')) if s]
+        try:
+            blf.size(fid, sz); ws = [blf.dimensions(fid, s)[0] for s, _ in segs]
+        except Exception:
+            ws = [len(s) * sz * 0.5 for s, _ in segs]
+        x = W / 2 - sum(ws) / 2
+        for (s, yel), w_ in zip(segs, ws):
+            add_text(s, tt.get('start', 1), tt.get('end', 72), x / W, 1 - (y0 + i * gap) / H, sz, F_SERIF,
+                     YEL if yel else WHITE, 'LEFT')
+            x += w_
 # label (top-left, inside the safe zone)
 lb = spec.get('label')
 LX = 64 / W

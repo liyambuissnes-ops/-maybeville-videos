@@ -1,0 +1,14 @@
+test_wait_window  frames 1-120 -> video 1-120
+test_doze  frames 1-110 -> video 121-230
+test_tears  frames 1-96 -> video 231-326
+test_laugh_fidget  frames 1-96 -> video 327-422
+test_mug  frames 1-120 -> video 423-542
+test_write_draw  frames 1-110 -> video 543-652
+test_tablet_remote  frames 1-96 -> video 653-748
+test_gift  frames 1-96 -> video 749-844
+test_hat  frames 1-84 -> video 845-928
+test_care2  frames 1-150 -> video 929-1078
+test_plates  frames 1-150 -> video 1079-1228
+test_chores  frames 1-110 -> video 1229-1338
+test_slide  frames 1-72 -> video 1339-1410
+test_sled  frames 1-120 -> video 1411-1530

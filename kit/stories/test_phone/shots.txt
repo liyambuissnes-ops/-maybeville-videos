@@ -1,0 +1,6 @@
+test_phone_scroll  frames 1-48 -> video 1-48
+test_phone_type  frames 1-48 -> video 49-96
+test_phone_photo  frames 1-60 -> video 97-156
+test_show_phone  frames 1-60 -> video 157-216
+test_phone_drop  frames 1-60 -> video 217-276
+test_phone_call  frames 1-56 -> video 277-332

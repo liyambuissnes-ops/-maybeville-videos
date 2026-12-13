@@ -46,10 +46,11 @@ foreach ($s in $shots) {
   $sf = Join-Path $root "kit\stories\$s\scan.txt"
   if (-not (Test-Path $sf)) { if (-not $AllowClips) { Write-Host "STOP: shot $s has no scan.txt (run make_video.ps1 on it, or -AllowClips)"; exit 2 } ; continue }
   $sl = (Get-Content $sf | Select-String "^SCAN pops=(\d+) clips=(\d+) room=(\d+) poses=(\d+)")
+  if (-not $sl) { if (-not $AllowClips) { Write-Host "STOP: the scan of shot $s did not finish (see $log)"; exit 2 } ; continue }
   $g = $sl.Matches[0].Groups
-  $bad = [int]$g[2].Value + [int]$g[3].Value + [int]$g[4].Value
+  $bad = [int]$g[1].Value + [int]$g[2].Value + [int]$g[3].Value + [int]$g[4].Value
   Write-Host "shot $s : $($sl.Line)"
-  if ($bad -gt 0 -and -not $AllowClips) { Write-Host "STOP: shot $s has clips / room / poses (see $sf, or -AllowClips)"; exit 2 }
+  if ($bad -gt 0 -and -not $AllowClips) { Write-Host "STOP: shot $s has pops / clips / room / poses (see $sf, or -AllowClips)"; exit 2 }
 }
 
 if ($Render) {

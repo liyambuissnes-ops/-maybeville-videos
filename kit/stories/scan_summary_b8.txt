@@ -1,0 +1,40 @@
+== test_gift
+POPS 7
+POP girl hand_l frame 40 jerk 0.201
+POP girl hand_l frame 39 jerk 0.173
+POP girl lowerarm_l frame 40 jerk 0.169
+POP girl hand_l frame 41 jerk 0.160
+MISS dad r max 0.242 at f38 (2 frames)
+MISS girl r max 0.109 at f52 (1 frames)
+MISS dad l max 0.079 at f24 (2 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_gift
+POPS 7
+POP girl hand_l frame 40 jerk 0.201
+POP girl hand_l frame 39 jerk 0.173
+POP girl lowerarm_l frame 40 jerk 0.169
+POP girl hand_l frame 41 jerk 0.160
+MISS dad r max 0.242 at f38 (2 frames)
+MISS girl r max 0.109 at f52 (1 frames)
+MISS dad l max 0.079 at f24 (2 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_kitchen_chores
+POPS 0
+MISS gma r max 0.331 at f30 (18 frames)
+MISS gma l max 0.307 at f30 (12 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_chores
+POPS 0
+MISS mom r max 0.063 at f18 (1 frames)
+MISS dad l max 0.456 at f35 (42 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_teach_bike
+POPS 11
+POP dad foot_l frame 90 jerk 0.165
+POP dad foot_r frame 100 jerk 0.151
+POP dad foot_l frame 16 jerk 0.149
+POP dad foot_r frame 26 jerk 0.145
+MISS dad r max 0.048 at f121 (1 frames)
+MISS dad l max 0.128 at f1 (67 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+DONE

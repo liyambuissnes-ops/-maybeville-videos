@@ -1,0 +1,2 @@
+﻿POP f173 dad hand_r jerk 0.037 (limit 0.035)
+SCAN pops=1 clips=0 room=0 poses=0

@@ -1,0 +1,383 @@
+﻿== test_push_stroller  12/10/2026 01:07:12
+00:03.094  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SKIN heat
+HANDMISS mom l 0.055 frame 1
+HANDMISS mom r 0.055 frame 1
+HANDMISS mom l 0.052 frame 3
+HANDMISS mom r 0.051 frame 3
+HANDMISS mom l 0.047 frame 5
+HANDMISS mom r 0.045 frame 5
+HANDMISS mom l 0.045 frame 7
+HANDMISS mom r 0.042 frame 7
+HANDMISS mom l 0.045 frame 9
+HANDMISS mom r 0.043 frame 9
+HANDMISS mom l 0.041 frame 11
+HANDMISS mom r 0.042 frame 11
+HANDMISS mom l 0.041 frame 21
+HANDMISS mom r 0.044 frame 21
+HANDMISS mom l 0.043 frame 23
+HANDMISS mom r 0.043 frame 23
+HANDMISS mom l 0.042 frame 33
+HANDMISS mom l 0.044 frame 35
+HANDMISS mom r 0.043 frame 35
+HANDMISS mom l 0.040 frame 37
+HANDMISS mom r 0.042 frame 37
+HANDMISS mom l 0.042 frame 47
+HANDMISS mom r 0.044 frame 47
+HANDMISS mom l 0.043 frame 49
+HANDMISS mom r 0.043 frame 49
+HANDMISS mom l 0.043 frame 59
+HANDMISS mom l 0.044 frame 61
+HANDMISS mom r 0.043 frame 61
+HANDMISS mom r 0.041 frame 63
+HANDMISS mom r 0.040 frame 71
+HANDMISS mom l 0.042 frame 73
+HANDMISS mom r 0.044 frame 73
+HANDMISS mom l 0.043 frame 75
+HANDMISS mom r 0.042 frame 75
+HANDMISS mom l 0.043 frame 85
+HANDMISS mom r 0.040 frame 85
+HANDMISS mom l 0.044 frame 87
+HANDMISS mom r 0.043 frame 87
+HANDMISS mom r 0.040 frame 89
+HANDMISS mom r 0.041 frame 97
+HANDMISS mom l 0.043 frame 99
+HANDMISS mom r 0.044 frame 99
+HANDMISS mom l 0.042 frame 101
+HANDMISS mom r 0.041 frame 101
+HANDMISS mom l 0.041 frame 109
+HANDMISS mom l 0.049 frame 111
+HANDMISS mom r 0.047 frame 111
+HANDMISS mom l 0.052 frame 113
+HANDMISS mom r 0.052 frame 113
+HANDMISS mom l 0.055 frame 115
+HANDMISS mom r 0.055 frame 115
+HANDMISS mom l 0.055 frame 117
+HANDMISS mom r 0.055 frame 117
+HANDMISS mom l 0.055 frame 119
+HANDMISS mom r 0.055 frame 119
+HANDMISS mom l 0.055 frame 121
+HANDMISS mom r 0.055 frame 121
+HANDMISS mom l 0.055 frame 123
+HANDMISS mom r 0.055 frame 123
+HANDMISS baby l 0.090 frame 1
+HANDMISS baby r 0.090 frame 1
+SHOT 1 f1-120 cam (1.20, -2.30, 1.15) lens 30
+POPS 0
+00:03.641  cycles           | WARNING CUEW initialization failed: Error opening the library
+01:15.391  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0001.png'
+DEVICE HIP
+SKIN heat
+SKIN heat
+HANDMISS mom l 0.055 frame 1
+HANDMISS mom r 0.055 frame 1
+HANDMISS mom l 0.052 frame 3
+HANDMISS mom r 0.051 frame 3
+HANDMISS mom l 0.047 frame 5
+HANDMISS mom r 0.045 frame 5
+HANDMISS mom l 0.045 frame 7
+HANDMISS mom r 0.042 frame 7
+HANDMISS mom l 0.045 frame 9
+HANDMISS mom r 0.043 frame 9
+HANDMISS mom l 0.041 frame 11
+HANDMISS mom r 0.042 frame 11
+HANDMISS mom l 0.041 frame 21
+HANDMISS mom r 0.044 frame 21
+HANDMISS mom l 0.043 frame 23
+HANDMISS mom r 0.043 frame 23
+HANDMISS mom l 0.042 frame 33
+HANDMISS mom l 0.044 frame 35
+HANDMISS mom r 0.043 frame 35
+HANDMISS mom l 0.040 frame 37
+HANDMISS mom r 0.042 frame 37
+HANDMISS mom l 0.042 frame 47
+HANDMISS mom r 0.044 frame 47
+HANDMISS mom l 0.043 frame 49
+HANDMISS mom r 0.043 frame 49
+HANDMISS mom l 0.043 frame 59
+HANDMISS mom l 0.044 frame 61
+HANDMISS mom r 0.043 frame 61
+HANDMISS mom r 0.041 frame 63
+HANDMISS mom r 0.040 frame 71
+HANDMISS mom l 0.042 frame 73
+HANDMISS mom r 0.044 frame 73
+HANDMISS mom l 0.043 frame 75
+HANDMISS mom r 0.042 frame 75
+HANDMISS mom l 0.043 frame 85
+HANDMISS mom r 0.040 frame 85
+HANDMISS mom l 0.044 frame 87
+HANDMISS mom r 0.043 frame 87
+HANDMISS mom r 0.040 frame 89
+HANDMISS mom r 0.041 frame 97
+HANDMISS mom l 0.043 frame 99
+HANDMISS mom r 0.044 frame 99
+HANDMISS mom l 0.042 frame 101
+HANDMISS mom r 0.041 frame 101
+HANDMISS mom l 0.041 frame 109
+HANDMISS mom l 0.049 frame 111
+HANDMISS mom r 0.047 frame 111
+HANDMISS mom l 0.052 frame 113
+HANDMISS mom r 0.052 frame 113
+HANDMISS mom l 0.055 frame 115
+HANDMISS mom r 0.055 frame 115
+HANDMISS mom l 0.055 frame 117
+HANDMISS mom r 0.055 frame 117
+HANDMISS mom l 0.055 frame 119
+HANDMISS mom r 0.055 frame 119
+HANDMISS mom l 0.055 frame 121
+HANDMISS mom r 0.055 frame 121
+HANDMISS mom l 0.055 frame 123
+HANDMISS mom r 0.055 frame 123
+HANDMISS baby l 0.090 frame 1
+HANDMISS baby r 0.090 frame 1
+SHOT 1 f1-120 cam (1.20, -2.30, 1.15) lens 30
+FRAME 1 6.1s
+01:20.344  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0002.png'
+FRAME 2 11.1s
+01:25.484  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0003.png'
+FRAME 3 16.3s
+01:30.047  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0004.png'
+FRAME 4 20.8s
+01:34.578  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0005.png'
+FRAME 5 25.3s
+01:39.188  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0006.png'
+FRAME 6 30.0s
+01:44.547  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0007.png'
+FRAME 7 35.3s
+01:49.672  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0008.png'
+FRAME 8 40.5s
+01:54.359  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0009.png'
+FRAME 9 45.2s
+01:59.281  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0010.png'
+FRAME 10 50.1s
+02:04.297  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0011.png'
+FRAME 11 55.1s
+02:09.563  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0012.png'
+FRAME 12 60.4s
+02:14.297  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0013.png'
+FRAME 13 65.1s
+02:19.031  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0014.png'
+FRAME 14 69.8s
+02:23.719  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0015.png'
+FRAME 15 74.5s
+02:28.688  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0016.png'
+FRAME 16 79.5s
+02:33.719  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0017.png'
+FRAME 17 84.5s
+02:38.609  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0018.png'
+FRAME 18 89.4s
+02:43.563  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0019.png'
+FRAME 19 94.4s
+02:48.734  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0020.png'
+FRAME 20 99.6s
+02:54.281  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0021.png'
+FRAME 21 105.1s
+02:59.297  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0022.png'
+FRAME 22 110.1s
+03:04.203  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0023.png'
+FRAME 23 115.0s
+03:09.391  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0024.png'
+FRAME 24 120.2s
+03:14.766  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0025.png'
+FRAME 25 125.6s
+03:19.563  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0026.png'
+FRAME 26 130.4s
+03:24.453  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0027.png'
+FRAME 27 135.2s
+03:29.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0028.png'
+FRAME 28 140.2s
+03:34.641  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0029.png'
+FRAME 29 145.5s
+03:39.672  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0030.png'
+FRAME 30 150.5s
+03:44.469  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0031.png'
+FRAME 31 155.3s
+03:49.563  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0032.png'
+FRAME 32 160.4s
+03:54.828  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0033.png'
+FRAME 33 165.7s
+03:59.906  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0034.png'
+FRAME 34 170.7s
+04:04.766  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0035.png'
+FRAME 35 175.5s
+04:09.859  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0036.png'
+FRAME 36 180.7s
+04:14.703  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0037.png'
+FRAME 37 185.5s
+04:20.109  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0038.png'
+FRAME 38 191.0s
+04:25.203  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0039.png'
+FRAME 39 196.0s
+04:30.219  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0040.png'
+FRAME 40 201.0s
+04:35.484  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0041.png'
+FRAME 41 206.3s
+04:40.750  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0042.png'
+FRAME 42 211.6s
+04:45.891  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0043.png'
+FRAME 43 216.7s
+04:50.547  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0044.png'
+FRAME 44 221.3s
+04:55.375  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0045.png'
+FRAME 45 226.1s
+05:00.734  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0046.png'
+FRAME 46 231.6s
+05:06.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0047.png'
+FRAME 47 237.2s
+05:11.344  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0048.png'
+FRAME 48 242.1s
+05:16.141  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0049.png'
+FRAME 49 247.0s
+05:21.047  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0050.png'
+FRAME 50 251.8s
+05:25.719  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0051.png'
+FRAME 51 256.5s
+05:30.766  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0052.png'
+FRAME 52 261.6s
+05:35.563  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0053.png'
+FRAME 53 266.3s
+05:40.188  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0054.png'
+FRAME 54 271.0s
+05:44.813  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0055.png'
+FRAME 55 275.6s
+05:49.125  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0056.png'
+FRAME 56 279.9s
+05:54.016  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0057.png'
+FRAME 57 284.8s
+05:58.359  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0058.png'
+FRAME 58 289.1s
+06:02.500  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0059.png'
+FRAME 59 293.2s
+06:06.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0060.png'
+FRAME 60 297.7s
+06:11.563  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0061.png'
+FRAME 61 302.3s
+06:16.125  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0062.png'
+FRAME 62 306.9s
+06:21.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0063.png'
+FRAME 63 311.9s
+06:25.625  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0064.png'
+FRAME 64 316.4s
+06:30.156  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0065.png'
+FRAME 65 320.9s
+06:34.781  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0066.png'
+FRAME 66 325.6s
+06:39.609  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0067.png'
+FRAME 67 330.3s
+06:44.438  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0068.png'
+FRAME 68 335.2s
+06:50.016  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0069.png'
+FRAME 69 340.9s
+06:55.109  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0070.png'
+FRAME 70 345.9s
+06:59.625  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0071.png'
+FRAME 71 350.4s
+07:04.813  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0072.png'
+FRAME 72 355.6s
+07:09.125  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0073.png'
+FRAME 73 359.9s
+07:13.375  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0074.png'
+FRAME 74 364.1s
+07:18.234  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0075.png'
+FRAME 75 369.0s
+07:23.375  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0076.png'
+FRAME 76 374.1s
+07:27.750  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0077.png'
+FRAME 77 378.6s
+07:32.797  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0078.png'
+FRAME 78 383.6s
+07:37.656  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0079.png'
+FRAME 79 388.5s
+07:42.188  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0080.png'
+FRAME 80 393.0s
+07:47.219  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0081.png'
+FRAME 81 398.0s
+07:52.000  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0082.png'
+FRAME 82 402.8s
+07:56.453  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0083.png'
+FRAME 83 407.2s
+08:01.000  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0084.png'
+FRAME 84 411.8s
+08:05.719  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0085.png'
+FRAME 85 416.5s
+08:10.500  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0086.png'
+FRAME 86 421.2s
+08:14.953  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0087.png'
+FRAME 87 425.7s
+08:18.750  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0088.png'
+FRAME 88 429.5s
+08:22.672  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0089.png'
+FRAME 89 433.4s
+08:26.516  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0090.png'
+FRAME 90 437.2s
+08:30.391  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0091.png'
+FRAME 91 441.1s
+08:34.313  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0092.png'
+FRAME 92 445.0s
+08:38.328  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0093.png'
+FRAME 93 449.1s
+08:42.578  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0094.png'
+FRAME 94 453.3s
+08:47.063  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0095.png'
+FRAME 95 457.8s
+08:51.516  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0096.png'
+FRAME 96 462.3s
+08:56.016  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0097.png'
+FRAME 97 466.8s
+09:00.406  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0098.png'
+FRAME 98 471.2s
+09:04.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0099.png'
+FRAME 99 475.8s
+09:09.344  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0100.png'
+FRAME 100 480.1s
+09:14.141  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0101.png'
+FRAME 101 484.9s
+09:19.047  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0102.png'
+FRAME 102 489.8s
+09:23.531  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0103.png'
+FRAME 103 494.3s
+09:27.938  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0104.png'
+FRAME 104 498.7s
+09:32.547  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0105.png'
+FRAME 105 503.3s
+09:37.219  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0106.png'
+FRAME 106 508.0s
+09:42.063  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0107.png'
+FRAME 107 512.9s
+09:46.406  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0108.png'
+FRAME 108 517.2s
+09:50.891  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0109.png'
+FRAME 109 521.6s
+09:55.438  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0110.png'
+FRAME 110 526.2s
+10:00.016  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0111.png'
+FRAME 111 530.9s
+10:05.109  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0112.png'
+FRAME 112 535.9s
+10:09.500  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0113.png'
+FRAME 113 540.2s
+10:13.859  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0114.png'
+FRAME 114 544.6s
+10:18.469  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0115.png'
+FRAME 115 549.2s
+10:23.625  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0116.png'
+FRAME 116 554.4s
+10:28.328  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0117.png'
+FRAME 117 559.1s
+10:32.813  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0118.png'
+FRAME 118 563.6s
+10:37.516  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0119.png'
+FRAME 119 568.3s
+10:41.875  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\frames\f_0120.png'
+FRAME 120 572.7s
+DONE build 66.3s render 572.7s  (4.8 s/frame)
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit
+SHEET C:\Users\sisso\maybeville-videos\kit\stories\test_push_stroller\test_push_stroller_sheet.png 10 frames
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

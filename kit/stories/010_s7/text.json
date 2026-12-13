@@ -1,0 +1,20 @@
+{
+ "captions": [
+  {
+   "text": "AI came back... would you go back?",
+   "start": 1,
+   "end": 120,
+   "gold": true
+  }
+ ],
+ "label": {
+  "title": "DAYS WITHOUT AI",
+  "counts": [
+   [
+    1,
+    "31"
+   ]
+  ]
+ },
+ "brand": "MAYBEVILLE"
+}

@@ -1,0 +1,2 @@
+﻿CLIP f73 k4 forearm l inside m3 forearm r deepest 0.042 m (1 checks)
+SCAN pops=0 clips=1 room=0 poses=0

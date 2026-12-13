@@ -1,0 +1,3 @@
+# 013_s5 sound cues: shot frame, video frame (24 fps, video f1 = 0.00 s), what
+   1   385   16.00s  the boy is already peeking (twist reveal)
+  30   414   17.21s  his smile widens

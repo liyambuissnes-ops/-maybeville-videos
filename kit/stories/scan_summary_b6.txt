@@ -1,0 +1,29 @@
+== test_gift_open
+POPS 0
+MISS girl l max 0.256 at f24 (13 frames)
+MISS girl r max 0.256 at f24 (13 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_door_goodbye
+POPS 5
+POP gma hand_r frame 143 jerk 0.147
+POP gma foot_l frame 95 jerk 0.141
+POP gma foot_r frame 105 jerk 0.141
+POP gma foot_l frame 115 jerk 0.140
+MISS girl l max 0.231 at f18 (2 frames)
+MISS gma r max 0.426 at f18 (3 frames)
+MISS girl r max 0.260 at f18 (2 frames)
+MISS gma l max 0.426 at f18 (2 frames)
+CLIP >=3cm: 8 lines, worst 0.035 | misfires (>=15cm): 0
+  worst: CLIP f15 girl inside gma: 5 verts, deepest 0.035 m  lowerarm_r>spine_01:0.04 hand_l>spine_01:0.02 hand_r>spine_02:0.02 hand_r>spine_01:0.02
+== test_walk_bike
+POPS 6
+POP teen foot_r frame 83 jerk 0.157
+POP teen foot_l frame 54 jerk 0.149
+POP teen foot_r frame 25 jerk 0.145
+POP teen foot_l frame 35 jerk 0.140
+MISS teen r max 0.048 at f28 (36 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_scooter
+POPS 0
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+DONE

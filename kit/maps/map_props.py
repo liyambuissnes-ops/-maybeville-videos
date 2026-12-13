@@ -270,7 +270,7 @@ def storefronts(R, name, W, D, wall, H=5.0):
     G.box(R, 'cornice', (W + 0.4, D + 0.4, 0.35), MT.solid('#f4f1ea', name='cornice'), (0, 0, H + 0.1))
 
 
-def car(name, loc, rot=0.0, col='#f2c230', taxi=False, L=4.2):
+def _car_v1(name, loc, rot=0.0, col='#f2c230', taxi=False, L=4.2):
     """shaped car: lofted body (hood, cabin, trunk), glass band, 4 wheels, lights; taxi gets a roof sign"""
     R = G.root(name, loc, rot)
     W = 1.8
@@ -290,6 +290,11 @@ def car(name, loc, rot=0.0, col='#f2c230', taxi=False, L=4.2):
             G.cyl(R, 'hub', 0.17, 0.26, hub, (sx, sy, 0.34), rot=(math.pi / 2, 0, 0), seg=8)
     G.box(R, 'headl', (0.05, W * 0.7, 0.12), MT.solid('#fff6d8', name='headlight'), (L / 2 + 0.01, 0, 0.72))
     G.box(R, 'taill', (0.05, W * 0.7, 0.12), MT.solid('#c8302a', name='taillight'), (-L / 2 - 0.01, 0, 0.82))
+    bump = MT.solid('#3a3f46', name='bumper')
+    for sx in (-1, 1):
+        G.box(R, 'bumper', (0.14, W * 0.96, 0.2), bump, (sx * (L / 2 + 0.02), 0, 0.45), bevel=0.04)
+    for sy in (-1, 1):
+        G.box(R, 'mirror', (0.12, 0.16, 0.1), MT.solid(col, rough=0.75, name='car_%s' % col), (L * 0.2, sy * (W / 2 + 0.06), 1.05))
     if taxi:
         G.box(R, 'taxisign', (0.5, 0.9, 0.22), MT.solid('#f6f1e4', name='taxisign'), (-L * 0.03, 0, 1.58), bevel=0.04)
         G.box(R, 'checker', (L * 0.5, 0.02, 0.1), MT.solid('#222428', name='checker'), (0, W / 2 + 0.01, 0.95))
@@ -303,6 +308,9 @@ def bus(name, loc, rot=0.0, col='#d8352a', double=True, L=10.5):
     glass = MT.solid('#2c3e50', rough=0.4, name='busglass')
     for z in ((1.7, 3.5) if double else (1.8,)):
         G.box(R, 'win', (L * 0.9, W + 0.04, 0.85), glass, (0, 0, z))
+    G.box(R, 'windscreen', (0.06, W * 0.86, 1.3 if not double else 2.6), glass, (L / 2 + 0.01, 0, 1.9 if not double else 2.6))
+    G.box(R, 'rearwin', (0.06, W * 0.7, 0.8), glass, (-L / 2 - 0.01, 0, 2.0))
+    G.box(R, 'bstripe', (L + 0.02, W + 0.03, 0.18), MT.solid('#f6f1e4', name='busstripe'), (0, 0, 1.15))
     G.box(R, 'roofw', (L * 0.97, W * 0.97, 0.08), MT.solid('#f6f1e4', name='busroof'), (0, 0, H + 0.04))
     tyre = MT.solid('#222428', rough=0.9, name='tyre')
     for sx in (-L * 0.33, L * 0.33):
@@ -311,7 +319,7 @@ def bus(name, loc, rot=0.0, col='#d8352a', double=True, L=10.5):
     return R
 
 
-def person(name, loc, rot=0.0, shirt='#e2574c', pants='#2f3e5a', skin='#e8b896', h=1.7, sit=False):
+def _person_v1(name, loc, rot=0.0, shirt='#e2574c', pants='#2f3e5a', skin='#e8b896', h=1.7, sit=False):
     """tiny crowd figure for aerial shots: legs, torso, arms, head (reads at distance, not a pill)"""
     R = G.root(name, loc, rot)
     s = h / 1.7
@@ -550,4 +558,309 @@ def buoy_line(name, p0, p1, n=16, col='#f2b33d'):
 def floatie(name, loc, col='#f08fb0'):
     R = G.root(name, loc)
     G.torus(R, 'ring', 0.55, 0.2, MT.solid(col, name='float_%s' % col), (0, 0, 0.05), seg=16, rseg=8)
+    return R
+
+
+def _cloud_vol_mat():
+    """soft volumetric puff: density fades out to the edge of each ball (no hard silhouette), lumpy noise inside,
+    a touch of white emission so shaded sides stay light (reference clouds are bright)."""
+    m = bpy.data.materials.get('cloud_vol')
+    if m:
+        return m
+    m = bpy.data.materials.new('cloud_vol'); m.use_nodes = True; nt = m.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    sub = nt.nodes.new('ShaderNodeVectorMath'); sub.operation = 'SUBTRACT'; sub.inputs[1].default_value = (0.5, 0.5, 0.5)
+    ln = nt.nodes.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'
+    nt.links.new(tc.outputs['Generated'], sub.inputs[0]); nt.links.new(sub.outputs[0], ln.inputs[0])
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.5; mr.inputs['From Max'].default_value = 0.22
+    mr.inputs['To Min'].default_value = 0.0; mr.inputs['To Max'].default_value = 1.0; mr.clamp = True
+    nt.links.new(ln.outputs['Value'], mr.inputs['Value'])
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 0.08; nz.inputs['Detail'].default_value = 3.0
+    nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
+    nr = nt.nodes.new('ShaderNodeMapRange'); nr.inputs['From Min'].default_value = 0.35; nr.inputs['From Max'].default_value = 0.65
+    nr.inputs['To Min'].default_value = 0.55; nr.inputs['To Max'].default_value = 1.25
+    nt.links.new(nz.outputs['Fac'], nr.inputs['Value'])
+    mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'
+    nt.links.new(mr.outputs['Result'], mul.inputs[0]); nt.links.new(nr.outputs['Result'], mul.inputs[1])
+    sm = nt.nodes.new('ShaderNodeMath'); sm.operation = 'POWER'; sm.inputs[1].default_value = 1.5
+    nt.links.new(mul.outputs[0], sm.inputs[0])
+    dn = nt.nodes.new('ShaderNodeMath'); dn.operation = 'MULTIPLY'; dn.inputs[1].default_value = 0.9
+    nt.links.new(sm.outputs[0], dn.inputs[0])
+    pv = nt.nodes.new('ShaderNodeVolumePrincipled')
+    pv.inputs['Color'].default_value = (1, 1, 1, 1); pv.inputs['Anisotropy'].default_value = 0.2
+    pv.inputs['Emission Color'].default_value = (0.82, 0.88, 1.0, 1); pv.inputs['Emission Strength'].default_value = 0.0
+    nt.links.new(dn.outputs[0], pv.inputs['Density'])
+    em = nt.nodes.new('ShaderNodeMath'); em.operation = 'MULTIPLY'; em.inputs[1].default_value = 0.35
+    nt.links.new(dn.outputs[0], em.inputs[0]); nt.links.new(em.outputs[0], pv.inputs['Emission Strength'])
+    nt.links.new(pv.outputs['Volume'], out.inputs['Volume'])
+    return m
+
+
+def cloud_soft(name, loc, size=30.0, seed=0):
+    """big soft cumulus made of volumetric puffs (soft edges, bright, light grey bellies). size = half-width in m."""
+    import random as _r
+    rnd = _r.Random(seed)
+    R = G.root(name, loc)
+    m = _cloud_vol_mat()
+    n = rnd.randint(9, 13)
+    for k in range(n):
+        t = (k / (n - 1)) * 2 - 1
+        x = t * size * 0.85 + rnd.uniform(-0.1, 0.1) * size; y = rnd.uniform(-0.3, 0.3) * size * 0.6
+        r = size * rnd.uniform(0.38, 0.55) * (1.25 - 0.55 * abs(t))
+        z = r * 0.35 + (size * 0.22 * (1 - abs(t)) if k % 2 == 0 else 0)
+        me = bpy.data.meshes.new('puff'); bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r); bm.to_mesh(me); bm.free()
+        ob = _link(R, me, 'puff', m); ob.location = (x, y, z); ob.visible_shadow = False
+    for k in range(3):                                 # flat wide base
+        me = bpy.data.meshes.new('puffb'); bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=size * 0.5); bm.to_mesh(me); bm.free()
+        ob = _link(R, me, 'puffb', m); ob.location = ((k - 1) * size * 0.55, 0, size * 0.08); ob.scale = (1.2, 0.8, 0.35); ob.visible_shadow = False
+    return R
+
+
+def beach_umbrella(name, loc, rot=0.0, c1='#e2574c', c2='#f8f5ee', towel=None, chair=False):
+    """striped beach umbrella: 8 alternating colour panels with a soft droop between ribs, scalloped valance,
+    white ribs + finial, wooden pole, optional striped towel and a low beach chair. rot in degrees."""
+    R = G.root(name, loc, rot)
+    m1 = MT.solid(c1, rough=0.9, name='umbp_%s' % c1); m2 = MT.solid(c2, rough=0.9, name='umbp_%s' % c2)
+    G.cyl(R, 'pole', 0.035, 2.4, MT.solid('#c9a77c', name='umbpole'), (0, 0, -0.15), seg=6)
+    r, zr, za, n = 1.3, 2.0, 2.42, 8
+    for col, m in ((0, m1), (1, m2)):
+        vs, fs = [(0, 0, za)], []
+        for k in range(n):
+            if k % 2 != col:
+                continue
+            a0 = 2 * math.pi * k / n; a1 = 2 * math.pi * (k + 1) / n; am = (a0 + a1) / 2
+            i = len(vs)
+            vs += [(math.cos(a0) * r, math.sin(a0) * r, zr), (math.cos(am) * r * 0.93, math.sin(am) * r * 0.93, zr + 0.06), (math.cos(a1) * r, math.sin(a1) * r, zr)]
+            fs += [(0, i, i + 1), (0, i + 1, i + 2)]
+        me = bpy.data.meshes.new('canopy'); me.from_pydata(vs, [], fs)
+        _link(R, me, 'canopy', m)
+        vs, fs = [], []                                    # scalloped valance flaps under each panel
+        for k in range(n):
+            if k % 2 != col:
+                continue
+            a0 = 2 * math.pi * k / n; a1 = 2 * math.pi * (k + 1) / n; am = (a0 + a1) / 2
+            i = len(vs)
+            vs += [(math.cos(a0) * r, math.sin(a0) * r, zr), (math.cos(a1) * r, math.sin(a1) * r, zr), (math.cos(am) * r, math.sin(am) * r, zr - 0.2)]
+            fs.append((i, i + 1, i + 2))
+        me = bpy.data.meshes.new('valance'); me.from_pydata(vs, [], fs)
+        _link(R, me, 'valance', m2 if m is m1 else m1)
+    G.ball(R, 'finial', 0.07, MT.solid('#f8f5ee', name='umbfinial'), (0, 0, za + 0.04), seg=8, rings=6)
+    if towel:
+        tw = MT.solid(towel, rough=0.95, name='towel_%s' % towel)
+        G.box(R, 'towel', (0.9, 1.8, 0.02), tw, (1.05, 0.1, 0.01))
+        for s in (-0.5, 0.5):
+            G.box(R, 'tstripe', (0.9, 0.14, 0.022), MT.solid('#f8f5ee', name='towelstripe'), (1.05, 0.1 + s, 0.012))
+    if chair:
+        cm = MT.solid(c1, rough=0.9, name='chair_%s' % c1); fr = MT.solid('#f2efe6', name='chairframe')
+        G.box(R, 'cseat', (0.6, 0.9, 0.05), cm, (-0.9, -0.3, 0.3), rot=(math.radians(8), 0, 0))
+        G.box(R, 'cback', (0.6, 0.06, 0.6), cm, (-0.9, 0.3, 0.5), rot=(math.radians(-58), 0, 0))
+        for sx in (-0.3, 0.3):
+            G.box(R, 'cleg', (0.04, 1.0, 0.04), fr, (-0.9 + sx, -0.25, 0.2), rot=(math.radians(15), 0, 0))
+    return R
+
+
+def merge_children(R, name=None):
+    """bake every mesh child of root R into ONE mesh object (keeps per-part materials + smooth flags).
+    Detailed buildings have hundreds of parts; merging keeps big maps fast. Parts are read through one reused bmesh
+    (no per-part mesh copies) and deleted in one batch_remove (per-object removal is O(n) -> quadratic on big maps)."""
+    kids = [c for c in R.children if c.type == 'MESH']
+    if not kids:
+        return R
+    mats, bm = [], bmesh.new()
+    for c in kids:
+        m = c.material_slots[0].material if c.material_slots else None
+        if m not in mats:
+            mats.append(m)
+        mi = mats.index(m)
+        t = bmesh.new(); t.from_mesh(c.data)
+        bmesh.ops.transform(t, matrix=c.matrix_parent_inverse @ c.matrix_basis, verts=t.verts)
+        if c.matrix_basis.determinant() < 0:
+            bmesh.ops.reverse_faces(t, faces=t.faces)
+        for f in t.faces:
+            f.material_index = mi
+        _SCR.clear_geometry(); t.to_mesh(_Scratch.me); t.free()
+        bm.from_mesh(_Scratch.me)
+    me = bpy.data.meshes.new((name or R.name) + '_m'); bm.to_mesh(me); bm.free()
+    for m in mats:
+        me.materials.append(m)
+    ob = bpy.data.objects.new((name or R.name) + '_merged', me); ob.parent = R
+    for cl in R.users_collection:
+        cl.objects.link(ob)
+    bpy.data.batch_remove(kids)
+    return ob
+
+
+class _Scratch:
+    me = None
+
+    def clear_geometry(self):
+        if self.me is None or self.me.name not in bpy.data.meshes:
+            _Scratch.me = bpy.data.meshes.new('_merge_scratch')
+        self.me.clear_geometry()
+
+    def __getattr__(self, k):
+        return getattr(_Scratch.me, k)
+
+
+_SCR = _Scratch()
+
+
+# ---------------- Dec 12: detailed low-poly cars + bystanders (same call signatures as before) ----------------
+CAR_KINDS = ('sedan', 'sedan', 'hatch', 'suv', 'hatch', 'van', 'pickup', 'suv')
+
+
+def _ring(x, zb, zt, hb, ht=None):
+    ht = hb if ht is None else ht
+    return [(x, -hb, zb), (x, hb, zb), (x, ht, zt), (x, -ht, zt)]
+
+
+def car(name, loc, rot=0.0, col='#f2c230', taxi=False, L=None, kind=None):
+    """low-poly car with real shape: lower body + glass greenhouse + body-colour roof + B-pillar, wheels with hubs,
+    dark sills/bumpers/grille, headlights, taillights, mirrors, blank plates. kinds: sedan, hatch, suv, van, pickup
+    (taxi = yellow sedan + roof sign). Local length along +x (front = +x). Merged into one mesh under the root."""
+    import random as _r
+    rnd = _r.Random(name)
+    kind = 'sedan' if taxi else (kind or CAR_KINDS[rnd.randint(0, len(CAR_KINDS) - 1)])
+    L = L or {'sedan': 4.3, 'hatch': 3.9, 'suv': 4.4, 'van': 4.4, 'pickup': 4.4}[kind]
+    R = G.root(name, loc, rot)
+    body = MT.solid(col, rough=0.7, name='car_%s' % col)
+    glass = MT.solid('#2a3a4a', rough=0.35, name='carglass2'); dark = MT.solid('#2e3238', rough=0.8, name='cartrim')
+    hw = {'suv': 0.95, 'van': 0.95, 'pickup': 0.95}.get(kind, 0.88)
+    zb = 0.45 if kind in ('suv', 'pickup') else 0.32
+    belt = {'suv': 1.12, 'van': 1.05, 'pickup': 1.08}.get(kind, 0.96)
+    rz = {'suv': 1.78, 'van': 2.0, 'pickup': 1.78}.get(kind, 1.44)
+    h2 = L / 2
+    # lower body (front to back)
+    lower = [_ring(h2, zb + 0.08, belt - 0.22, hw - 0.06), _ring(h2 - 0.22, zb, belt - 0.06, hw), _ring(h2 * 0.45, zb, belt, hw),
+             _ring(-h2 * 0.6, zb, belt, hw), _ring(-h2 + 0.2, zb, belt - 0.02, hw), _ring(-h2, zb + 0.1, belt - 0.1, hw - 0.06)]
+    loft(R, 'lower', lower, body)
+    # greenhouse (glass) stations by kind: (x, top z)
+    st = {'sedan': [(h2 * 0.42, belt + 0.02), (h2 * 0.06, rz), (-h2 * 0.42, rz), (-h2 * 0.72, belt + 0.04)],
+          'hatch': [(h2 * 0.38, belt + 0.02), (h2 * 0.02, rz), (-h2 * 0.68, rz), (-h2 + 0.08, belt + 0.12)],
+          'suv': [(h2 * 0.46, belt + 0.02), (h2 * 0.2, rz), (-h2 + 0.25, rz), (-h2 + 0.12, belt + 0.05)],
+          'van': [(h2 * 0.72, belt + 0.02), (h2 * 0.4, rz), (-h2 + 0.1, rz), (-h2 + 0.05, belt + 0.05)],
+          'pickup': [(h2 * 0.44, belt + 0.02), (h2 * 0.16, rz), (-h2 * 0.16, rz), (-h2 * 0.2, belt + 0.02)]}[kind]
+    tap = 0.03 if kind == 'van' else 0.14
+    gh = [_ring(x, belt - 0.01, z, hw - 0.04, hw - 0.04 - (tap if z > belt + 0.2 else 0.0)) for x, z in st]
+    loft(R, 'cabin', gh, body if kind == 'van' else glass)
+    # roof panel over the flat part of the greenhouse, B-pillar, van windows
+    (x1, _), (x2, _) = st[1], st[2]
+    loft(R, 'roof', [_ring(x1 - 0.05, rz - 0.01, rz + 0.05, hw - 0.17), _ring(x2 + 0.05, rz - 0.01, rz + 0.05, hw - 0.17)], body)
+    if kind != 'van':
+        xb = (x1 + x2) / 2
+        loft(R, 'bpillar', [_ring(xb + 0.07, belt - 0.01, rz, hw - 0.03, hw - 0.17), _ring(xb - 0.07, belt - 0.01, rz, hw - 0.03, hw - 0.17)], body)
+        if kind == 'suv':
+            for sy in (-1, 1):
+                G.box(R, 'rail', (x1 - x2, 0.06, 0.06), dark, ((x1 + x2) / 2, sy * (hw - 0.25), rz + 0.09))
+    else:
+        G.box(R, 'vwind', (0.05, (hw - 0.08) * 2, 0.6), glass, (st[0][0] - 0.12, 0, belt + 0.38), rot=(0, math.radians(-30), 0))
+        for sy in (-1, 1):
+            G.box(R, 'vside', (L * 0.55, 0.04, 0.5), glass, (L * 0.05, sy * (hw - 0.045), belt + 0.45))
+            G.box(R, 'vdoor', (0.03, 0.05, 0.9), dark, (-L * 0.05, sy * (hw + 0.005), belt - 0.15))
+    if kind == 'pickup':                                        # open bed with walls + tailgate
+        bx0, bx1 = -h2 * 0.24, -h2 + 0.05
+        G.box(R, 'bedfloor', (bx0 - bx1, (hw - 0.1) * 2, 0.04), dark, ((bx0 + bx1) / 2, 0, belt + 0.02))
+        for sy in (-1, 1):
+            G.box(R, 'bedwall', (bx0 - bx1, 0.08, 0.36), body, ((bx0 + bx1) / 2, sy * (hw - 0.04), belt + 0.16))
+        G.box(R, 'tailgate', (0.08, (hw - 0.04) * 2, 0.36), body, (bx1, 0, belt + 0.16))
+    # wheels, sills, bumpers, grille, lights, mirrors, plates
+    wr = 0.4 if kind in ('suv', 'pickup', 'van') else 0.34
+    tyre = MT.solid('#1f2124', rough=0.9, name='tyre'); hub = MT.solid('#c9ccd0', name='hub')
+    for sx in (-L * 0.31, L * 0.31):
+        for sy in (-1, 1):
+            G.cyl(R, 'tyre', wr, 0.26, tyre, (sx, sy * (hw - 0.02), wr), rot=(sy * math.pi / 2, 0, 0), seg=14)
+            G.cyl(R, 'hub', wr * 0.55, 0.27, hub, (sx, sy * (hw - 0.01), wr), rot=(sy * math.pi / 2, 0, 0), seg=10)
+    for sy in (-1, 1):
+        G.box(R, 'sill', (L * 0.36, 0.05, 0.1), dark, (0, sy * (hw + 0.005), zb + 0.08))
+    for sx in (-1, 1):
+        G.box(R, 'bumper', (0.16, hw * 2 - 0.04, 0.2), dark, (sx * (h2 + 0.03), 0, zb + 0.14), bevel=0.04)
+        G.box(R, 'plate', (0.03, 0.5, 0.13), MT.solid('#f4f1e6', name='plate'), (sx * (h2 + 0.12), 0, zb + 0.32))
+    G.box(R, 'grille', (0.05, hw, 0.18), dark, (h2 + 0.005, 0, belt - 0.35))
+    for sy in (-1, 1):
+        G.box(R, 'headl', (0.06, 0.34, 0.12), MT.solid('#fff6d8', name='headlight'), (h2 - 0.01, sy * (hw - 0.26), belt - 0.3))
+        G.box(R, 'taill', (0.06, 0.3, 0.14), MT.solid('#c8302a', name='taillight'), (-h2 + 0.01, sy * (hw - 0.22), belt - 0.18))
+        G.box(R, 'mirror', (0.1, 0.16, 0.11), body, (st[0][0] - 0.1, sy * (hw + 0.07), belt + 0.08))
+    if taxi:
+        G.box(R, 'taxisign', (0.32, 0.8, 0.2), MT.solid('#f6f1e4', name='taxisign'), ((x1 + x2) / 2, 0, rz + 0.15), bevel=0.04)
+        for sy in (-1, 1):
+            G.box(R, 'checker', (L * 0.5, 0.02, 0.08), MT.solid('#222428', name='checker'), (0, sy * (hw + 0.01), belt - 0.12))
+    merge_children(R)
+    return R
+
+
+SKINS = ('#e8b896', '#c98e64', '#8a5a3c', '#f1c9a5', '#b07a52')
+HAIRS = ('#2a1e16', '#4a3020', '#7a5230', '#c9a060', '#1a1a1a', '#8a8a8a', '#b0502a')
+
+
+def person(name, loc, rot=0.0, shirt='#e2574c', pants='#2f3e5a', skin='#e8b896', h=1.7, sit=False, pose=None):
+    """low-poly bystander with real proportions: shoes, legs (pants / shorts / bare under a dress), hips, tapered
+    torso, sleeves + forearms + hands, neck, head, hair (short / long / bun) or a hat (cap / sun hat), sometimes a bag.
+    pose: 'stand', 'walk' (stride + arm swing) or sit=True (legs straight forward, hands on knees).
+    Faces local +x. Merged into one mesh under the root (cheap in big crowds)."""
+    import random as _r
+    rnd = _r.Random(name)
+    s = h / 1.7 * rnd.uniform(0.9, 1.06)
+    pose = 'sit' if sit else (pose or ('walk' if rnd.random() < 0.5 else 'stand'))
+    R = G.root(name, loc, rot)
+    sk = MT.solid(skin, name='skin_%s' % skin); sh = MT.solid(shirt, name='shirt_%s' % shirt)
+    pa = MT.solid(pants, name='pants_%s' % pants); shoe = MT.solid('#2a2a2e' if rnd.random() < 0.6 else '#f4f1e6', name='shoe_%d' % (rnd.random() < 0.6))
+    hc = HAIRS[rnd.randint(0, len(HAIRS) - 1)]; hair = MT.solid(hc, rough=0.9, name='hair_%s' % hc)
+    dress = rnd.random() < 0.18 and pose != 'sit'
+    shorts = (not dress) and rnd.random() < 0.4
+    P = lambda x, y, z: (x * s, y * s, z * s)
+    hipz = 0.45 if pose == 'sit' else 0.88
+    st = 0.0 if pose != 'walk' else rnd.uniform(0.14, 0.2) * (1 if rnd.random() < 0.5 else -1)
+    for sy in (-1, 1):
+        hip = P(0, sy * 0.095, hipz)
+        if pose == 'sit':
+            knee = P(0.42, sy * 0.1, hipz); foot = P(0.82, sy * 0.1, hipz - 0.02)
+        else:
+            foot = P(sy * st, sy * 0.1, 0.08); knee = P(sy * st * 0.55, sy * 0.1, 0.47)
+        upper = pa if not dress else sk
+        lowerm = pa if not (dress or shorts) else sk
+        G.rod(R, hip, knee, 0.075 * s, upper, name='thigh', seg=6)
+        G.rod(R, knee, foot, 0.062 * s, lowerm, name='shin', seg=6)
+        G.box(R, 'shoe', (0.24 * s, 0.1 * s, 0.08 * s), shoe, (foot[0] + 0.06 * s * (0 if pose == 'sit' else 1), foot[1], foot[2] - 0.02 * s + (0.06 * s if pose == 'sit' else 0)),
+              rot=((0, math.radians(-80), 0) if pose == 'sit' else (0, 0, 0)))
+    G.box(R, 'hips', (0.2 * s, 0.32 * s, 0.16 * s), pa if not dress else sh, (0, 0, (hipz + 0.04) * s), bevel=0.03)
+    tz = hipz + 0.1
+    G.cyl(R, 'torso', 0.15 * s, 0.5 * s, sh, (0, 0, tz * s), r2=0.19 * s, seg=8)
+    G.box(R, 'chest', (0.22 * s, 0.38 * s, 0.2 * s), sh, (0.01 * s, 0, (tz + 0.38) * s), bevel=0.06)
+    if dress:
+        G.cyl(R, 'skirt', 0.3 * s, 0.42 * s, sh, (0, 0, (hipz - 0.36) * s), r2=0.16 * s, seg=10)
+    shz = tz + 0.47
+    sw = 0.0 if pose != 'walk' else -st * 0.8
+    for sy in (-1, 1):
+        sho = P(0, sy * 0.21, shz)
+        if pose == 'sit':
+            elb = P(0.12, sy * 0.24, shz - 0.28); hand = P(0.36, sy * 0.16, hipz + 0.08)
+        else:
+            elb = P(sy * sw * 0.6, sy * 0.25, shz - 0.29); hand = P(sy * sw + 0.05, sy * 0.25, shz - 0.58)
+        G.rod(R, sho, elb, 0.055 * s, sh if rnd.random() < 0.7 else sk, name='uarm', seg=6)
+        G.rod(R, elb, hand, 0.045 * s, sk, name='farm', seg=6)
+        G.ball(R, 'hand', 0.045 * s, sk, hand, seg=6, rings=4)
+    G.cyl(R, 'neck', 0.05 * s, 0.09 * s, sk, (0, 0, (shz + 0.02) * s), seg=6)
+    hz = shz + 0.2
+    G.ball(R, 'head', 0.11 * s, sk, (0, 0, hz * s), scale=(1, 0.92, 1.12), seg=10, rings=7)
+    r = rnd.random()
+    if r < 0.12:                                               # sun hat
+        G.cyl(R, 'brim', 0.24 * s, 0.03 * s, MT.solid('#e8d6a8', name='strawhat'), (0, 0, (hz + 0.06) * s), seg=12)
+        G.cyl(R, 'crown', 0.11 * s, 0.1 * s, MT.solid('#e8d6a8', name='strawhat'), (0, 0, (hz + 0.07) * s), r2=0.09 * s, seg=10)
+    elif r < 0.22:                                             # cap
+        cc = ['#3f8fd2', '#e2574c', '#2f3e5a', '#f6f3ea'][rnd.randint(0, 3)]
+        G.ball(R, 'cap', 0.118 * s, MT.solid(cc, name='cap_%s' % cc), (0, 0, (hz + 0.03) * s), scale=(1, 1, 0.65), seg=10, rings=6)
+        G.box(R, 'peak', (0.12 * s, 0.16 * s, 0.02 * s), MT.solid(cc, name='cap_%s' % cc), (0.12 * s, 0, (hz + 0.04) * s))
+    else:
+        G.ball(R, 'hair', 0.12 * s, hair, (-0.015 * s, 0, (hz + 0.035) * s), scale=(1, 0.98, 0.85), seg=10, rings=7)
+        if r > 0.7:                                            # long hair / ponytail
+            G.box(R, 'long', (0.07 * s, 0.2 * s, 0.26 * s), hair, (-0.1 * s, 0, (hz - 0.12) * s), bevel=0.03)
+    if pose != 'sit' and rnd.random() < 0.2:                   # bag
+        bc = ['#c9a77c', '#2f3e5a', '#e2574c', '#f6f3ea'][rnd.randint(0, 3)]
+        G.box(R, 'bag', (0.24 * s, 0.1 * s, 0.22 * s), MT.solid(bc, name='bag_%s' % bc), (0, 0.32 * s, (shz - 0.55) * s), bevel=0.03)
+    merge_children(R)
     return R

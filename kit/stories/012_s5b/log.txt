@@ -1,0 +1,39 @@
+﻿== 012_s5b  12/12/2026 15:19:58
+00:06.750  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SKIN heat
+SKIN heat
+SKIN heat
+SKIN heat
+HANDMISS teen r 0.041 frame 52
+HANDMISS teen r 0.060 frame 52
+HANDMISS teen r 0.077 frame 52
+HANDMISS teen r 0.093 frame 52
+HANDMISS teen r 0.093 frame 52
+HANDMISS teen r 0.058 frame 452
+HANDMISS teen r 0.074 frame 452
+HANDMISS teen r 0.089 frame 452
+HANDMISS teen r 0.089 frame 452
+SHOT 1 f1-96 cam (0.33, -1.40, 1.45) lens 24
+CLIP f1-94 dad head touches bro head deepest 0.011 m (32 checks)
+CLIP f1-94 bro upper arm r inside dad waist deepest 0.077 m (32 checks)
+CLIP f1-94 bro forearm r inside dad thigh l deepest 0.075 m (32 checks)
+CLIP f1-94 bro upper arm r inside dad belly deepest 0.074 m (32 checks)
+CLIP f1-94 bro forearm r inside dad waist deepest 0.069 m (32 checks)
+CLIP f1-94 dad forearm l inside bro belly deepest 0.065 m (32 checks)
+CLIP f1-94 dad upper arm l inside bro chest deepest 0.064 m (32 checks)
+CLIP f1-94 bro hand r inside dad thigh l deepest 0.061 m (32 checks)
+CLIP f1-94 dad upper arm l inside bro head deepest 0.059 m (32 checks)
+CLIP f94 dad upper arm l inside bro belly deepest 0.055 m (1 checks)
+CLIP f1-94 dad thigh l inside bro thigh r deepest 0.049 m (32 checks)
+CLIP f1-94 bro thigh r inside dad thigh l deepest 0.046 m (32 checks)
+CLIP f1-94 bro chest inside dad upper arm l deepest 0.046 m (32 checks)
+CLIP f1-94 bro calf r inside dad calf l deepest 0.045 m (32 checks)
+CLIP f1-94 bro head inside dad upper arm l deepest 0.026 m (32 checks)
+CLIP f49 bro neck inside dad upper arm l deepest 0.024 m (1 checks)
+CLIP f4-40 bro neck inside dad upper arm l deepest 0.024 m (8 checks)
+CLIP f61-64 bro neck inside dad upper arm l deepest 0.024 m (2 checks)
+CLIP f76-85 bro neck inside dad upper arm l deepest 0.024 m (4 checks)
+SCAN pops=0 clips=19 room=0 poses=0

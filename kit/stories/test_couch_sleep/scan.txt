@@ -1,0 +1,6 @@
+﻿ROOM f1-71 dad forearm l inside back.003 deepest 0.029 m (36 checks)
+ROOM f1-71 dad calf r inside dad_throw deepest 0.024 m (36 checks)
+ROOM f1-71 dad calf l inside dad_throw deepest 0.024 m (36 checks)
+ROOM f1-71 dad foot l inside dad_throw deepest 0.016 m (36 checks)
+ROOM f1-71 dad foot r inside dad_throw deepest 0.016 m (36 checks)
+SCAN pops=0 clips=0 room=5 poses=0

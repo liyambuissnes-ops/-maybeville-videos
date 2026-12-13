@@ -1,0 +1,19 @@
+{
+ "captions": [
+  {
+   "text": "and every night, everyone came home.",
+   "start": 1,
+   "end": 120
+  }
+ ],
+ "label": {
+  "title": "DAYS WITHOUT AI",
+  "counts": [
+   [
+    1,
+    "30"
+   ]
+  ]
+ },
+ "brand": "MAYBEVILLE"
+}

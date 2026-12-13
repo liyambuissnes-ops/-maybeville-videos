@@ -16,7 +16,7 @@ STORY = dict(
         {'id': 'w5', 'kind': 'woman', 'hair': 'bun', 'outfit': 'cardigan', 'skin': 'light', 'hair_col': 'dark_brown', 'colors': {'top': '#b8573a', 'bottom': '#4d5d73', 'accent': '#efe4cf'}, 'at': [-1.577, -0.311], 'yaw': -7.0},
         {'id': 'k6', 'kind': 'kid', 'hair': 'short', 'outfit': 'tshirt', 'skin': 'light', 'hair_col': 'brown', 'colors': {'top': 'mustard', 'print': 'none', 'bottom': 'navy'}, 'at': [-1.623, -0.689], 'yaw': 173.0},
         {'id': 'w7', 'kind': 'woman', 'hair': 'bun', 'outfit': 'cardigan', 'skin': 'light', 'hair_col': 'dark_brown', 'colors': {'top': '#b8573a', 'bottom': '#4d5d73', 'accent': '#efe4cf'}, 'at': [-0.575, -1.805], 'yaw': -1.2},
-        {'id': 'm8', 'kind': 'man', 'hair': 'short', 'outfit': 'sweater', 'skin': 'tan', 'hair_col': 'brown', 'colors': {'top': '#3f6a8a', 'bottom': '#4a4038'}, 'at': [-1.025, -1.795], 'yaw': -1.2},
+        {'id': 'm8', 'kind': 'man', 'hair': 'short', 'outfit': 'sweater', 'skin': 'tan', 'hair_col': 'brown', 'colors': {'top': '#3f6a8a', 'bottom': '#4a4038'}, 'at': [-1.095, -1.793], 'yaw': -1.2},
     ],
     beats=[
         {'f': 4, 'who': ['k1', 'w2'], 'do': 'give_object', 'obj': '@controller_1'},

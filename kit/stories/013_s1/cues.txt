@@ -1,0 +1,5 @@
+# 013_s1 sound cues: shot frame, video frame (24 fps, video f1 = 0.00 s), what
+   2     2    0.04s  her hand touches the lamp
+   8     8    0.29s  LAMP CLICK OFF (room goes blue-dark)
+  22    22    0.88s  blanket tuck: hands pull the quilt
+  66    66    2.71s  KISS: lips touch his forehead

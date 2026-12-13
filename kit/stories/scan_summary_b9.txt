@@ -1,0 +1,16 @@
+== test_gift
+POPS 0
+MISS dad r max 0.242 at f38 (2 frames)
+MISS girl r max 0.109 at f52 (1 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_kitchen_chores
+POPS 0
+MISS gma r max 0.397 at f26 (22 frames)
+MISS gma l max 0.375 at f26 (13 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_chores
+POPS 0
+MISS mom r max 0.063 at f18 (1 frames)
+MISS dad l max 0.100 at f35 (19 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+DONE

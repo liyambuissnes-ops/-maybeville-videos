@@ -1,0 +1,6 @@
+# 013_s4 sound cues: shot frame, video frame (24 fps, video f1 = 0.00 s), what
+  14   278   11.54s  PEN ON PAPER: starts writing
+  42   306   12.71s  PEN UP: stops writing
+  57   321   13.33s  cut to the note close-up
+  93   357   14.83s  back to mom: note is in the lunchbox
+  96   360   14.96s  she starts holding back tears

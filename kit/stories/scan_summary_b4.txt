@@ -1,0 +1,41 @@
+== test_slide
+POPS 8
+POP kid hand_r frame 42 jerk 0.149
+POP kid hand_l frame 42 jerk 0.148
+POP kid lowerarm_r frame 42 jerk 0.145
+POP kid lowerarm_l frame 42 jerk 0.144
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_sled
+POPS 233
+POP dad hand_r frame 30 jerk 0.924
+POP dad hand_r frame 56 jerk 0.915
+POP dad hand_r frame 82 jerk 0.905
+POP dad hand_r frame 83 jerk 0.903
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_care2
+POPS 0
+MISS mom l max 0.296 at f21 (29 frames)
+MISS mom r max 0.484 at f105 (30 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_kitchen_chores
+POPS 0
+MISS gma r max 0.641 at f24 (26 frames)
+MISS gma l max 0.672 at f24 (13 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_gift_open
+POPS 0
+MISS girl l max 0.305 at f24 (13 frames)
+MISS girl r max 0.305 at f24 (13 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_door_goodbye
+POPS 8
+POP gma hand_r frame 78 jerk 0.207
+POP gma lowerarm_r frame 78 jerk 0.189
+POP gma hand_r frame 80 jerk 0.187
+POP gma lowerarm_r frame 80 jerk 0.179
+MISS girl l max 0.549 at f18 (2 frames)
+MISS gma r max 1.049 at f78 (3 frames)
+MISS girl r max 0.457 at f18 (2 frames)
+MISS gma l max 0.580 at f18 (2 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+DONE

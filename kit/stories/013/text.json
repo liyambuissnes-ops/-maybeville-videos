@@ -1,0 +1,47 @@
+{
+ "title": {
+  "lines": [
+   "What your mom did",
+   "after she turned",
+   "off the *light*"
+  ],
+  "start": 1,
+  "end": 72,
+  "size": 66,
+  "y": 340
+ },
+ "captions": [
+  {
+   "text": "The night before my first day of school…",
+   "start": 1,
+   "end": 72
+  },
+  {
+   "text": "She made my lunch. Crusts off.",
+   "start": 73,
+   "end": 168
+  },
+  {
+   "text": "Packed my bag. Wrote my name on everything.",
+   "start": 169,
+   "end": 264
+  },
+  {
+   "text": "And she wrote me a note… because I couldn’t read yet.",
+   "start": 265,
+   "end": 384
+  },
+  {
+   "text": "She never knew…",
+   "start": 385,
+   "end": 456
+  },
+  {
+   "text": "…I was watching the whole time.",
+   "start": 457,
+   "end": 528,
+   "gold": true
+  }
+ ],
+ "brand": "MAYBEVILLE"
+}

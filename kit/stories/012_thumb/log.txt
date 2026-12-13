@@ -1,0 +1,15 @@
+﻿== 012_thumb  12/12/2026 14:33:32
+00:09.766  cycles           | WARNING CUEW initialization failed: Error opening the library
+02:35.547  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\012_thumb\frames\f_0001.png'
+DEVICE HIP
+SKIN heat
+SKIN heat
+SKIN heat
+SKIN heat
+SKIN heat
+SHOT 1 f1-1 cam (0.47, -0.80, 1.38) lens 28
+FRAME 1 45.5s
+DONE build 101.7s render 45.5s  (45.5 s/frame)
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

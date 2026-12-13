@@ -1,0 +1,49 @@
+== test_sled
+POPS 1
+POP dad foot_l frame 106 jerk 0.151
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_plates
+POPS ? (scan failed)
+Traceback (most recent call last):
+  File "C:\Users\sisso\maybeville-videos\kit\story_run.py", line 217, in <module>
+    fn(*people, **kw)
+    ~~^^^^^^^^^^^^^^^
+--
+KeyError: 'mom'
+MISS mom r max 0.162 at f90 (62 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_keys_door
+POPS 0
+MISS dad r max 0.750 at f76 (6 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_bags
+POPS ? (scan failed)
+Traceback (most recent call last):
+  File "C:\Users\sisso\maybeville-videos\kit\story_run.py", line 217, in <module>
+    fn(*people, **kw)
+    ~~^^^^^^^^^^^^^^^
+--
+KeyError: 'girl'
+MISS girl r max 0.047 at f44 (1 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_bandage
+POPS 0
+MISS dad l max 0.054 at f26 (19 frames)
+CLIP >=3cm: 86 lines, worst 0.056 | misfires (>=15cm): 0
+  worst: CLIP f21 boy inside dad: 7 verts, deepest 0.056 m  calf_r>thigh_l:0.06 thigh_r>hand_l:0.05 thigh_r>thigh_l:0.03
+== test_wash_dish
+POPS 0
+MISS gpa l max 0.152 at f23 (20 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_couch_sleep
+POPS 0
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_tablet_hold
+POPS 0
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_gift_open
+POPS 0
+MISS girl l max 0.286 at f24 (13 frames)
+MISS girl r max 0.286 at f24 (13 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+DONE

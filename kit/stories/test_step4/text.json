@@ -1,0 +1,85 @@
+{
+ "captions": [
+  {
+   "text": "wait_by_window + check_watch",
+   "start": 1,
+   "end": 120
+  },
+  {
+   "text": "fall_asleep_sitting",
+   "start": 121,
+   "end": 230
+  },
+  {
+   "text": "silent_cry + hold_back_tears",
+   "start": 231,
+   "end": 326
+  },
+  {
+   "text": "laugh_together + nervous_fidget",
+   "start": 327,
+   "end": 422
+  },
+  {
+   "text": "hold_warm + blow_on_drink",
+   "start": 423,
+   "end": 542
+  },
+  {
+   "text": "write_note + kid_draw",
+   "start": 543,
+   "end": 652
+  },
+  {
+   "text": "tablet_tap + point_remote",
+   "start": 653,
+   "end": 748
+  },
+  {
+   "text": "give_gift",
+   "start": 749,
+   "end": 844
+  },
+  {
+   "text": "put_hat_on",
+   "start": 845,
+   "end": 928
+  },
+  {
+   "text": "zip_jacket + fix_collar",
+   "start": 929,
+   "end": 1078
+  },
+  {
+   "text": "carry / set down / slide plate",
+   "start": 1079,
+   "end": 1228
+  },
+  {
+   "text": "sweep + water_plant",
+   "start": 1229,
+   "end": 1338
+  },
+  {
+   "text": "slide_down",
+   "start": 1339,
+   "end": 1410
+  },
+  {
+   "text": "sled_pull",
+   "start": 1411,
+   "end": 1530
+  }
+ ],
+ "label": {
+  "title": "TEST: ACTING + HANDLING",
+  "counts": [
+   [
+    1,
+    "4"
+   ]
+  ],
+  "sub": "DEC 10"
+ },
+ "brand": "MAYBEVILLE"
+}

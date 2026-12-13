@@ -1,0 +1,28 @@
+== test_walk_bike
+POPS 392
+POP teen hand_l frame 48 jerk 0.777
+POP teen hand_l frame 30 jerk 0.777
+POP teen hand_l frame 12 jerk 0.775
+POP teen hand_l frame 66 jerk 0.775
+MISS teen l max 0.212 at f1 (46 frames)
+MISS teen r max 0.316 at f1 (46 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_teach_bike
+POPS 134
+POP dad Head frame 2 jerk 0.398
+POP dad Head frame 3 jerk 0.382
+POP dad Head frame 4 jerk 0.377
+POP dad Head frame 5 jerk 0.358
+MISS dad r max 0.275 at f1 (29 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_cart_kid
+POPS 0
+MISS tot r max 0.096 at f1 (1 frames)
+MISS tot l max 0.096 at f1 (1 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+== test_rock_stroller
+POPS 0
+MISS mom l max 0.329 at f51 (46 frames)
+MISS mom r max 0.329 at f51 (46 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+DONE

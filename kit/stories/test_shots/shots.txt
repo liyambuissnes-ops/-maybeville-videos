@@ -1,0 +1,2 @@
+test_shots_s1  frames 1-48 -> video 1-48
+test_shots_s2  frames 1-60 -> video 49-108

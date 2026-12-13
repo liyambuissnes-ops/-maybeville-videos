@@ -1,0 +1,30 @@
+{
+ "captions": [
+  {
+   "text": "he always saved you the good seat.",
+   "start": 1,
+   "end": 48
+  },
+  {
+   "text": "she always had time for you.",
+   "start": 49,
+   "end": 108,
+   "gold": true
+  }
+ ],
+ "label": {
+  "title": "TEST: JOINED SHOTS",
+  "counts": [
+   [
+    1,
+    "1"
+   ],
+   [
+    49,
+    "2"
+   ]
+  ],
+  "sub": "DEC 9"
+ },
+ "brand": "MAYBEVILLE"
+}

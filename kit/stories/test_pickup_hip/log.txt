@@ -1,0 +1,205 @@
+﻿== test_pickup_hip  12/09/2026 23:40:53
+00:05.078  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SKIN heat
+HANDMISS mom l 0.056 frame 8
+HANDMISS mom r 0.056 frame 8
+HANDMISS mom l 0.074 frame 10
+HANDMISS mom r 0.074 frame 10
+HANDMISS mom l 0.075 frame 12
+HANDMISS mom r 0.075 frame 12
+HANDMISS mom l 0.054 frame 14
+HANDMISS mom r 0.054 frame 14
+SHOT 1 f1-84 cam (1.06, -2.75, 1.38) lens 32
+POPS 0
+00:03.547  cycles           | WARNING CUEW initialization failed: Error opening the library
+01:09.344  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0001.png'
+DEVICE HIP
+SKIN heat
+SKIN heat
+HANDMISS mom l 0.056 frame 8
+HANDMISS mom r 0.056 frame 8
+HANDMISS mom l 0.074 frame 10
+HANDMISS mom r 0.074 frame 10
+HANDMISS mom l 0.075 frame 12
+HANDMISS mom r 0.075 frame 12
+HANDMISS mom l 0.054 frame 14
+HANDMISS mom r 0.054 frame 14
+SHOT 1 f1-84 cam (1.06, -2.75, 1.38) lens 32
+FRAME 1 5.7s
+01:13.469  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0002.png'
+FRAME 2 9.9s
+01:17.531  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0003.png'
+FRAME 3 13.9s
+01:21.797  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0004.png'
+FRAME 4 18.2s
+01:25.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0005.png'
+FRAME 5 22.4s
+01:30.156  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0006.png'
+FRAME 6 26.6s
+01:34.672  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0007.png'
+FRAME 7 31.1s
+01:38.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0008.png'
+FRAME 8 35.3s
+01:43.281  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0009.png'
+FRAME 9 39.7s
+01:47.765  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0010.png'
+FRAME 10 44.2s
+01:52.375  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0011.png'
+FRAME 11 48.8s
+01:56.828  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0012.png'
+FRAME 12 53.2s
+02:01.203  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0013.png'
+FRAME 13 57.6s
+02:05.562  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0014.png'
+FRAME 14 62.0s
+02:09.765  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0015.png'
+FRAME 15 66.2s
+02:14.015  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0016.png'
+FRAME 16 70.4s
+02:18.312  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0017.png'
+FRAME 17 74.7s
+02:22.687  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0018.png'
+FRAME 18 79.1s
+02:27.156  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0019.png'
+FRAME 19 83.6s
+02:31.781  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0020.png'
+FRAME 20 88.2s
+02:36.312  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0021.png'
+FRAME 21 92.8s
+02:40.719  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0022.png'
+FRAME 22 97.1s
+02:44.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0023.png'
+FRAME 23 101.4s
+02:49.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0024.png'
+FRAME 24 105.6s
+02:53.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0025.png'
+FRAME 25 109.8s
+02:57.547  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0026.png'
+FRAME 26 114.0s
+03:01.750  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0027.png'
+FRAME 27 118.2s
+03:05.953  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0028.png'
+FRAME 28 122.4s
+03:10.265  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0029.png'
+FRAME 29 126.7s
+03:14.469  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0030.png'
+FRAME 30 130.9s
+03:18.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0031.png'
+FRAME 31 135.4s
+03:23.203  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0032.png'
+FRAME 32 139.6s
+03:27.344  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0033.png'
+FRAME 33 143.7s
+03:31.312  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0034.png'
+FRAME 34 147.7s
+03:35.359  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0035.png'
+FRAME 35 151.7s
+03:39.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0036.png'
+FRAME 36 155.8s
+03:43.453  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0037.png'
+FRAME 37 159.9s
+03:47.562  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0038.png'
+FRAME 38 164.0s
+03:51.875  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0039.png'
+FRAME 39 168.3s
+03:56.031  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0040.png'
+FRAME 40 172.4s
+04:00.297  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0041.png'
+FRAME 41 176.7s
+04:04.656  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0042.png'
+FRAME 42 181.1s
+04:08.906  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0043.png'
+FRAME 43 185.3s
+04:13.078  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0044.png'
+FRAME 44 189.5s
+04:17.234  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0045.png'
+FRAME 45 193.7s
+04:22.656  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0046.png'
+FRAME 46 199.0s
+04:28.359  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0047.png'
+FRAME 47 204.8s
+04:33.078  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0048.png'
+FRAME 48 209.4s
+04:36.906  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0049.png'
+FRAME 49 213.3s
+04:40.625  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0050.png'
+FRAME 50 217.0s
+04:44.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0051.png'
+FRAME 51 220.8s
+04:48.219  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0052.png'
+FRAME 52 224.6s
+04:52.015  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0053.png'
+FRAME 53 228.4s
+04:55.812  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0054.png'
+FRAME 54 232.2s
+04:59.750  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0055.png'
+FRAME 55 236.1s
+05:03.453  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0056.png'
+FRAME 56 239.8s
+05:07.203  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0057.png'
+FRAME 57 243.6s
+05:10.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0058.png'
+FRAME 58 247.4s
+05:14.765  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0059.png'
+FRAME 59 251.1s
+05:18.640  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0060.png'
+FRAME 60 255.0s
+05:22.547  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0061.png'
+FRAME 61 258.9s
+05:26.281  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0062.png'
+FRAME 62 262.7s
+05:30.015  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0063.png'
+FRAME 63 266.4s
+05:33.750  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0064.png'
+FRAME 64 270.1s
+05:37.469  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0065.png'
+FRAME 65 273.9s
+05:41.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0066.png'
+FRAME 66 277.5s
+05:44.844  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0067.png'
+FRAME 67 281.2s
+05:48.656  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0068.png'
+FRAME 68 285.0s
+05:52.390  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0069.png'
+FRAME 69 288.8s
+05:56.250  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0070.png'
+FRAME 70 292.6s
+06:00.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0071.png'
+FRAME 71 296.5s
+06:03.906  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0072.png'
+FRAME 72 300.3s
+06:07.640  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0073.png'
+FRAME 73 304.0s
+06:11.406  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0074.png'
+FRAME 74 307.8s
+06:15.109  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0075.png'
+FRAME 75 311.5s
+06:18.890  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0076.png'
+FRAME 76 315.3s
+06:22.640  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0077.png'
+FRAME 77 319.0s
+06:26.469  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0078.png'
+FRAME 78 322.9s
+06:30.234  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0079.png'
+FRAME 79 326.6s
+06:33.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0080.png'
+FRAME 80 330.3s
+06:37.687  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0081.png'
+FRAME 81 334.1s
+06:41.390  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0082.png'
+FRAME 82 337.8s
+06:45.109  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0083.png'
+FRAME 83 341.5s
+06:48.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\frames\f_0084.png'
+FRAME 84 345.4s
+DONE build 60.6s render 345.4s  (4.1 s/frame)
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit
+SHEET C:\Users\sisso\maybeville-videos\kit\stories\test_pickup_hip\test_pickup_hip_sheet.png 10 frames
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

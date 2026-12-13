@@ -1,0 +1,165 @@
+﻿== 013_s5  12/12/2026 21:08:05
+00:02.578  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SKIN heat
+SHOT 1 f1-72 cam (0.45, -0.25, 1.30) lens 30
+SCAN pops=0 clips=0 room=0 poses=0
+00:02.703  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:30.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0001.png'
+DEVICE HIP
+SKIN heat
+SKIN heat
+SHOT 1 f1-72 cam (0.45, -0.25, 1.30) lens 30
+FRAME 1 4.9s
+00:34.438  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0002.png'
+FRAME 2 8.9s
+00:38.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0003.png'
+FRAME 3 13.0s
+00:42.438  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0004.png'
+FRAME 4 17.0s
+00:46.469  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0005.png'
+FRAME 5 21.0s
+00:50.485  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0006.png'
+FRAME 6 25.0s
+00:54.500  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0007.png'
+FRAME 7 29.0s
+00:58.516  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0008.png'
+FRAME 8 33.0s
+01:02.688  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0009.png'
+FRAME 9 37.2s
+01:06.766  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0010.png'
+FRAME 10 41.3s
+01:10.782  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0011.png'
+FRAME 11 45.3s
+01:14.782  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0012.png'
+FRAME 12 49.3s
+01:18.797  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0013.png'
+FRAME 13 53.3s
+01:22.828  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0014.png'
+FRAME 14 57.3s
+01:26.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0015.png'
+FRAME 15 61.4s
+01:30.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0016.png'
+FRAME 16 65.4s
+01:34.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0017.png'
+FRAME 17 69.4s
+01:38.907  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0018.png'
+FRAME 18 73.4s
+01:42.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0019.png'
+FRAME 19 77.4s
+01:46.953  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0020.png'
+FRAME 20 81.5s
+01:50.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0021.png'
+FRAME 21 85.5s
+01:54.953  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0022.png'
+FRAME 22 89.5s
+01:58.985  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0023.png'
+FRAME 23 93.5s
+02:03.047  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0024.png'
+FRAME 24 97.6s
+02:07.078  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0025.png'
+FRAME 25 101.6s
+02:11.110  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0026.png'
+FRAME 26 105.6s
+02:15.094  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0027.png'
+FRAME 27 109.6s
+02:19.094  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0028.png'
+FRAME 28 113.6s
+02:23.110  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0029.png'
+FRAME 29 117.6s
+02:27.203  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0030.png'
+FRAME 30 121.7s
+02:31.235  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0031.png'
+FRAME 31 125.7s
+02:35.235  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0032.png'
+FRAME 32 129.8s
+02:39.250  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0033.png'
+FRAME 33 133.8s
+02:43.266  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0034.png'
+FRAME 34 137.8s
+02:47.297  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0035.png'
+FRAME 35 141.8s
+02:51.313  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0036.png'
+FRAME 36 145.8s
+02:55.344  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0037.png'
+FRAME 37 149.9s
+02:59.469  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0038.png'
+FRAME 38 154.0s
+03:03.703  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0039.png'
+FRAME 39 158.3s
+03:07.828  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0040.png'
+FRAME 40 162.3s
+03:11.860  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0041.png'
+FRAME 41 166.4s
+03:15.844  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0042.png'
+FRAME 42 170.4s
+03:19.844  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0043.png'
+FRAME 43 174.4s
+03:23.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0044.png'
+FRAME 44 178.4s
+03:27.907  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0045.png'
+FRAME 45 182.4s
+03:32.000  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0046.png'
+FRAME 46 186.5s
+03:36.016  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0047.png'
+FRAME 47 190.5s
+03:40.000  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0048.png'
+FRAME 48 194.5s
+03:44.016  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0049.png'
+FRAME 49 198.5s
+03:48.032  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0050.png'
+FRAME 50 202.6s
+03:52.063  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0051.png'
+FRAME 51 206.6s
+03:56.094  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0052.png'
+FRAME 52 210.6s
+04:00.094  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0053.png'
+FRAME 53 214.6s
+04:04.110  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0054.png'
+FRAME 54 218.6s
+04:08.125  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0055.png'
+FRAME 55 222.6s
+04:12.157  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0056.png'
+FRAME 56 226.7s
+04:16.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0057.png'
+FRAME 57 230.7s
+04:20.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0058.png'
+FRAME 58 234.7s
+04:24.188  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0059.png'
+FRAME 59 238.7s
+04:28.203  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0060.png'
+FRAME 60 242.7s
+04:32.235  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0061.png'
+FRAME 61 246.8s
+04:36.250  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0062.png'
+FRAME 62 250.8s
+04:40.250  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0063.png'
+FRAME 63 254.8s
+04:44.235  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0064.png'
+FRAME 64 258.7s
+04:48.250  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0065.png'
+FRAME 65 262.8s
+04:52.344  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0066.png'
+FRAME 66 266.9s
+04:56.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0067.png'
+FRAME 67 270.9s
+05:00.453  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0068.png'
+FRAME 68 275.0s
+05:04.485  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0069.png'
+FRAME 69 279.0s
+05:08.500  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0070.png'
+FRAME 70 283.0s
+05:12.516  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0071.png'
+FRAME 71 287.0s
+05:16.532  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\013_s5\frames\f_0072.png'
+FRAME 72 291.0s
+DONE build 23.3s render 291.0s  (4.0 s/frame)
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit
+SHEET C:\Users\sisso\maybeville-videos\kit\stories\013_s5\013_s5_sheet.png 10 frames
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

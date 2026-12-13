@@ -1,0 +1,259 @@
+﻿== test_ride_bike  12/10/2026 00:55:16
+00:02.610  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SHOT 1 f1-120 cam (1.70, -2.30, 1.00) lens 30
+POPS 0
+00:03.156  cycles           | WARNING CUEW initialization failed: Error opening the library
+01:28.468  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0001.png'
+DEVICE HIP
+SKIN heat
+SHOT 1 f1-120 cam (1.70, -2.30, 1.00) lens 30
+FRAME 1 6.0s
+01:33.093  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0002.png'
+FRAME 2 10.6s
+01:37.984  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0003.png'
+FRAME 3 15.5s
+01:42.406  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0004.png'
+FRAME 4 19.9s
+01:46.765  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0005.png'
+FRAME 5 24.3s
+01:51.265  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0006.png'
+FRAME 6 28.8s
+01:55.515  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0007.png'
+FRAME 7 33.0s
+02:00.093  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0008.png'
+FRAME 8 37.7s
+02:04.531  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0009.png'
+FRAME 9 42.0s
+02:08.672  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0010.png'
+FRAME 10 46.1s
+02:12.828  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0011.png'
+FRAME 11 50.3s
+02:17.031  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0012.png'
+FRAME 12 54.5s
+02:21.593  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0013.png'
+FRAME 13 59.1s
+02:26.187  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0014.png'
+FRAME 14 63.7s
+02:30.562  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0015.png'
+FRAME 15 68.1s
+02:34.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0016.png'
+FRAME 16 72.4s
+02:39.250  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0017.png'
+FRAME 17 76.7s
+02:43.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0018.png'
+FRAME 18 81.4s
+02:48.468  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0019.png'
+FRAME 19 86.0s
+02:53.062  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0020.png'
+FRAME 20 90.6s
+02:57.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0021.png'
+FRAME 21 95.0s
+03:01.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0022.png'
+FRAME 22 99.4s
+03:06.500  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0023.png'
+FRAME 23 104.0s
+03:11.218  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0024.png'
+FRAME 24 108.7s
+03:15.437  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0025.png'
+FRAME 25 112.9s
+03:19.531  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0026.png'
+FRAME 26 117.0s
+03:23.828  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0027.png'
+FRAME 27 121.3s
+03:27.968  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0028.png'
+FRAME 28 125.5s
+03:32.578  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0029.png'
+FRAME 29 130.1s
+03:37.234  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0030.png'
+FRAME 30 134.8s
+03:41.531  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0031.png'
+FRAME 31 139.0s
+03:45.718  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0032.png'
+FRAME 32 143.2s
+03:50.156  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0033.png'
+FRAME 33 147.7s
+03:54.640  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0034.png'
+FRAME 34 152.1s
+03:59.297  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0035.png'
+FRAME 35 156.8s
+04:03.765  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0036.png'
+FRAME 36 161.3s
+04:08.109  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0037.png'
+FRAME 37 165.6s
+04:12.593  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0038.png'
+FRAME 38 170.1s
+04:17.203  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0039.png'
+FRAME 39 174.8s
+04:21.953  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0040.png'
+FRAME 40 179.5s
+04:26.328  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0041.png'
+FRAME 41 183.8s
+04:30.672  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0042.png'
+FRAME 42 188.2s
+04:35.000  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0043.png'
+FRAME 43 192.5s
+04:39.750  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0044.png'
+FRAME 44 197.3s
+04:44.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0045.png'
+FRAME 45 201.9s
+04:48.734  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0046.png'
+FRAME 46 206.2s
+04:53.093  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0047.png'
+FRAME 47 210.6s
+04:57.531  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0048.png'
+FRAME 48 215.0s
+05:01.797  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0049.png'
+FRAME 49 219.3s
+05:06.640  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0050.png'
+FRAME 50 224.1s
+05:11.093  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0051.png'
+FRAME 51 228.6s
+05:15.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0052.png'
+FRAME 52 232.9s
+05:19.859  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0053.png'
+FRAME 53 237.4s
+05:24.515  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0054.png'
+FRAME 54 242.0s
+05:29.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0055.png'
+FRAME 55 246.7s
+05:33.578  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0056.png'
+FRAME 56 251.1s
+05:37.875  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0057.png'
+FRAME 57 255.4s
+05:42.328  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0058.png'
+FRAME 58 259.8s
+05:47.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0059.png'
+FRAME 59 264.7s
+05:52.375  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0060.png'
+FRAME 60 269.9s
+05:57.578  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0061.png'
+FRAME 61 275.1s
+06:02.312  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0062.png'
+FRAME 62 279.8s
+06:06.453  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0063.png'
+FRAME 63 284.0s
+06:11.203  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0064.png'
+FRAME 64 288.7s
+06:15.609  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0065.png'
+FRAME 65 293.1s
+06:20.156  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0066.png'
+FRAME 66 297.7s
+06:25.062  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0067.png'
+FRAME 67 302.6s
+06:29.468  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0068.png'
+FRAME 68 306.9s
+06:33.797  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0069.png'
+FRAME 69 311.3s
+06:38.047  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0070.png'
+FRAME 70 315.5s
+06:42.359  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0071.png'
+FRAME 71 319.9s
+06:46.937  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0072.png'
+FRAME 72 324.4s
+06:51.125  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0073.png'
+FRAME 73 328.6s
+06:55.031  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0074.png'
+FRAME 74 332.5s
+06:59.218  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0075.png'
+FRAME 75 336.7s
+07:03.797  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0076.png'
+FRAME 76 341.3s
+07:08.187  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0077.png'
+FRAME 77 345.7s
+07:12.297  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0078.png'
+FRAME 78 349.8s
+07:16.468  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0079.png'
+FRAME 79 354.0s
+07:20.812  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0080.png'
+FRAME 80 358.3s
+07:25.343  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0081.png'
+FRAME 81 362.9s
+07:30.078  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0082.png'
+FRAME 82 367.6s
+07:34.468  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0083.png'
+FRAME 83 372.0s
+07:38.765  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0084.png'
+FRAME 84 376.3s
+07:43.156  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0085.png'
+FRAME 85 380.7s
+07:47.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0086.png'
+FRAME 86 385.5s
+07:52.812  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0087.png'
+FRAME 87 390.3s
+07:57.328  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0088.png'
+FRAME 88 394.9s
+08:01.687  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0089.png'
+FRAME 89 399.2s
+08:06.437  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0090.png'
+FRAME 90 403.9s
+08:11.297  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0091.png'
+FRAME 91 408.8s
+08:15.640  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0092.png'
+FRAME 92 413.1s
+08:20.015  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0093.png'
+FRAME 93 417.5s
+08:24.468  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0094.png'
+FRAME 94 422.0s
+08:28.968  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0095.png'
+FRAME 95 426.5s
+08:33.984  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0096.png'
+FRAME 96 431.5s
+08:38.515  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0097.png'
+FRAME 97 436.1s
+08:43.062  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0098.png'
+FRAME 98 440.6s
+08:47.609  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0099.png'
+FRAME 99 445.1s
+08:52.312  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0100.png'
+FRAME 100 449.8s
+08:57.078  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0101.png'
+FRAME 101 454.6s
+09:01.593  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0102.png'
+FRAME 102 459.1s
+09:06.015  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0103.png'
+FRAME 103 463.5s
+09:10.515  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0104.png'
+FRAME 104 468.0s
+09:14.984  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0105.png'
+FRAME 105 472.5s
+09:20.031  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0106.png'
+FRAME 106 477.6s
+09:24.703  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0107.png'
+FRAME 107 482.2s
+09:29.140  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0108.png'
+FRAME 108 486.7s
+09:33.718  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0109.png'
+FRAME 109 491.2s
+09:38.140  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0110.png'
+FRAME 110 495.6s
+09:43.140  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0111.png'
+FRAME 111 500.7s
+09:47.765  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0112.png'
+FRAME 112 505.3s
+09:52.390  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0113.png'
+FRAME 113 509.9s
+09:56.984  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0114.png'
+FRAME 114 514.5s
+10:01.453  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0115.png'
+FRAME 115 519.0s
+10:06.328  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0116.png'
+FRAME 116 523.8s
+10:10.750  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0117.png'
+FRAME 117 528.2s
+10:14.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0118.png'
+FRAME 118 532.4s
+10:19.078  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0119.png'
+FRAME 119 536.6s
+10:23.500  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\frames\f_0120.png'
+FRAME 120 541.0s
+DONE build 80.0s render 541.0s  (4.5 s/frame)
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit
+SHEET C:\Users\sisso\maybeville-videos\kit\stories\test_ride_bike\test_ride_bike_sheet.png 10 frames
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

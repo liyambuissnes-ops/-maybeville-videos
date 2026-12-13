@@ -1,0 +1,2 @@
+﻿CLIP f21-25 w1 head touches k2 head deepest 0.013 m (3 checks)
+SCAN pops=0 clips=1 room=0 poses=0

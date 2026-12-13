@@ -1,0 +1,225 @@
+﻿== test_wipe_face  12/10/2026 00:11:18
+00:02.687  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SKIN heat
+HANDMISS mom r 0.080 frame 22
+HANDMISS mom r 0.080 frame 54
+HANDMISS mom l 0.107 frame 72
+HANDMISS mom l 0.107 frame 102
+HANDMISS mom r 0.107 frame 72
+HANDMISS mom r 0.107 frame 102
+SHOT 1 f1-96 cam (-0.64, -0.28, 1.11) lens 27
+POPS 0
+00:02.766  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:28.735  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0001.png'
+DEVICE HIP
+SKIN heat
+SKIN heat
+HANDMISS mom r 0.080 frame 22
+HANDMISS mom r 0.080 frame 54
+HANDMISS mom l 0.107 frame 72
+HANDMISS mom l 0.107 frame 102
+HANDMISS mom r 0.107 frame 72
+HANDMISS mom r 0.107 frame 102
+SHOT 1 f1-96 cam (-0.64, -0.28, 1.11) lens 27
+FRAME 1 5.0s
+00:32.703  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0002.png'
+FRAME 2 8.9s
+00:36.703  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0003.png'
+FRAME 3 12.9s
+00:40.610  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0004.png'
+FRAME 4 16.8s
+00:45.750  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0005.png'
+FRAME 5 22.0s
+00:49.844  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0006.png'
+FRAME 6 26.1s
+00:53.516  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0007.png'
+FRAME 7 29.7s
+00:57.125  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0008.png'
+FRAME 8 33.3s
+01:00.735  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0009.png'
+FRAME 9 37.0s
+01:04.391  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0010.png'
+FRAME 10 40.6s
+01:08.141  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0011.png'
+FRAME 11 44.4s
+01:12.000  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0012.png'
+FRAME 12 48.2s
+01:15.844  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0013.png'
+FRAME 13 52.1s
+01:19.656  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0014.png'
+FRAME 14 55.9s
+01:23.610  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0015.png'
+FRAME 15 59.8s
+01:27.453  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0016.png'
+FRAME 16 63.7s
+01:31.281  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0017.png'
+FRAME 17 67.5s
+01:35.063  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0018.png'
+FRAME 18 71.3s
+01:38.641  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0019.png'
+FRAME 19 74.9s
+01:42.297  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0020.png'
+FRAME 20 78.5s
+01:45.953  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0021.png'
+FRAME 21 82.2s
+01:49.547  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0022.png'
+FRAME 22 85.8s
+01:53.344  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0023.png'
+FRAME 23 89.6s
+01:57.110  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0024.png'
+FRAME 24 93.3s
+02:00.953  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0025.png'
+FRAME 25 97.2s
+02:04.875  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0026.png'
+FRAME 26 101.1s
+02:08.828  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0027.png'
+FRAME 27 105.1s
+02:12.610  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0028.png'
+FRAME 28 108.8s
+02:16.485  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0029.png'
+FRAME 29 112.7s
+02:20.328  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0030.png'
+FRAME 30 116.6s
+02:24.391  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0031.png'
+FRAME 31 120.6s
+02:28.485  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0032.png'
+FRAME 32 124.7s
+02:32.703  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0033.png'
+FRAME 33 128.9s
+02:36.594  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0034.png'
+FRAME 34 132.8s
+02:40.828  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0035.png'
+FRAME 35 137.1s
+02:46.000  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0036.png'
+FRAME 36 142.3s
+02:51.141  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0037.png'
+FRAME 37 147.4s
+02:54.891  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0038.png'
+FRAME 38 151.1s
+02:58.500  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0039.png'
+FRAME 39 154.7s
+03:02.188  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0040.png'
+FRAME 40 158.4s
+03:06.188  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0041.png'
+FRAME 41 162.4s
+03:10.156  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0042.png'
+FRAME 42 166.4s
+03:14.141  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0043.png'
+FRAME 43 170.4s
+03:18.250  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0044.png'
+FRAME 44 174.5s
+03:22.391  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0045.png'
+FRAME 45 178.6s
+03:26.250  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0046.png'
+FRAME 46 182.5s
+03:31.344  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0047.png'
+FRAME 47 187.6s
+03:35.750  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0048.png'
+FRAME 48 192.0s
+03:39.360  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0049.png'
+FRAME 49 195.6s
+03:43.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0050.png'
+FRAME 50 199.4s
+03:46.891  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0051.png'
+FRAME 51 203.1s
+03:50.563  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0052.png'
+FRAME 52 206.8s
+03:54.203  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0053.png'
+FRAME 53 210.4s
+03:57.860  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0054.png'
+FRAME 54 214.1s
+04:01.610  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0055.png'
+FRAME 55 217.8s
+04:05.438  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0056.png'
+FRAME 56 221.7s
+04:09.360  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0057.png'
+FRAME 57 225.6s
+04:13.344  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0058.png'
+FRAME 58 229.6s
+04:17.516  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0059.png'
+FRAME 59 233.8s
+04:21.563  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0060.png'
+FRAME 60 237.8s
+04:25.672  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0061.png'
+FRAME 61 241.9s
+04:29.641  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0062.png'
+FRAME 62 245.9s
+04:33.500  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0063.png'
+FRAME 63 249.7s
+04:37.485  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0064.png'
+FRAME 64 253.7s
+04:41.547  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0065.png'
+FRAME 65 257.8s
+04:45.656  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0066.png'
+FRAME 66 261.9s
+04:49.610  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0067.png'
+FRAME 67 265.8s
+04:53.750  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0068.png'
+FRAME 68 270.0s
+05:00.250  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0069.png'
+FRAME 69 276.5s
+05:04.547  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0070.png'
+FRAME 70 280.8s
+05:08.235  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0071.png'
+FRAME 71 284.5s
+05:11.906  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0072.png'
+FRAME 72 288.1s
+05:15.594  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0073.png'
+FRAME 73 291.8s
+05:19.485  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0074.png'
+FRAME 74 295.7s
+05:23.219  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0075.png'
+FRAME 75 299.4s
+05:26.906  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0076.png'
+FRAME 76 303.1s
+05:30.719  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0077.png'
+FRAME 77 306.9s
+05:34.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0078.png'
+FRAME 78 310.6s
+05:38.078  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0079.png'
+FRAME 79 314.3s
+05:41.766  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0080.png'
+FRAME 80 318.0s
+05:45.406  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0081.png'
+FRAME 81 321.6s
+05:49.547  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0082.png'
+FRAME 82 325.8s
+05:53.281  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0083.png'
+FRAME 83 329.5s
+05:56.953  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0084.png'
+FRAME 84 333.2s
+06:00.594  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0085.png'
+FRAME 85 336.8s
+06:04.250  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0086.png'
+FRAME 86 340.5s
+06:08.000  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0087.png'
+FRAME 87 344.2s
+06:11.625  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0088.png'
+FRAME 88 347.9s
+06:15.250  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0089.png'
+FRAME 89 351.5s
+06:19.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0090.png'
+FRAME 90 355.4s
+06:22.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0091.png'
+FRAME 91 359.1s
+06:26.547  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0092.png'
+FRAME 92 362.8s
+06:30.235  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0093.png'
+FRAME 93 366.5s
+06:33.906  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0094.png'
+FRAME 94 370.1s
+06:37.578  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0095.png'
+FRAME 95 373.8s
+06:41.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\frames\f_0096.png'
+FRAME 96 377.4s
+DONE build 21.4s render 377.4s  (3.9 s/frame)
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit
+SHEET C:\Users\sisso\maybeville-videos\kit\stories\test_wipe_face\test_wipe_face_sheet.png 10 frames
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

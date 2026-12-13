@@ -1,0 +1,6 @@
+== test_kitchen_chores
+POPS 0
+MISS gma r max 0.236 at f26 (24 frames)
+MISS gma l max 0.217 at f26 (13 frames)
+CLIP >=3cm: 0 lines, worst 0.000 | misfires (>=15cm): 0
+DONE

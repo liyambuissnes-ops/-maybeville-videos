@@ -1,0 +1,135 @@
+﻿== test_bottle  12/10/2026 00:03:59
+00:03.125  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+SKIN heat
+HANDMISS mom l 0.093 frame 1
+HANDMISS mom l 0.093 frame 7
+HANDMISS mom l 0.093 frame 13
+HANDMISS mom l 0.093 frame 19
+HANDMISS mom l 0.093 frame 25
+HANDMISS mom l 0.093 frame 31
+HANDMISS mom l 0.093 frame 37
+HANDMISS mom l 0.093 frame 43
+HANDMISS mom l 0.093 frame 48
+SHOT 1 f1-48 cam (0.53, -0.86, 1.49) lens 40
+POPS 0
+00:02.875  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:19.234  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0001.png'
+DEVICE HIP
+SKIN heat
+SKIN heat
+HANDMISS mom l 0.093 frame 1
+HANDMISS mom l 0.093 frame 7
+HANDMISS mom l 0.093 frame 13
+HANDMISS mom l 0.093 frame 19
+HANDMISS mom l 0.093 frame 25
+HANDMISS mom l 0.093 frame 31
+HANDMISS mom l 0.093 frame 37
+HANDMISS mom l 0.093 frame 43
+HANDMISS mom l 0.093 frame 48
+SHOT 1 f1-48 cam (0.53, -0.86, 1.49) lens 40
+FRAME 1 4.6s
+00:22.906  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0002.png'
+FRAME 2 8.2s
+00:26.703  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0003.png'
+FRAME 3 12.0s
+00:30.484  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0004.png'
+FRAME 4 15.8s
+00:34.328  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0005.png'
+FRAME 5 19.7s
+00:38.265  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0006.png'
+FRAME 6 23.6s
+00:42.094  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0007.png'
+FRAME 7 27.4s
+00:45.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0008.png'
+FRAME 8 31.3s
+00:49.734  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0009.png'
+FRAME 9 35.1s
+00:53.656  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0010.png'
+FRAME 10 39.0s
+00:57.594  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0011.png'
+FRAME 11 42.9s
+01:01.531  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0012.png'
+FRAME 12 46.9s
+01:05.515  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0013.png'
+FRAME 13 50.9s
+01:09.469  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0014.png'
+FRAME 14 54.8s
+01:13.390  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0015.png'
+FRAME 15 58.7s
+01:17.344  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0016.png'
+FRAME 16 62.7s
+01:21.312  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0017.png'
+FRAME 17 66.7s
+01:25.250  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0018.png'
+FRAME 18 70.6s
+01:29.156  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0019.png'
+FRAME 19 74.5s
+01:33.062  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0020.png'
+FRAME 20 78.4s
+01:36.953  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0021.png'
+FRAME 21 82.3s
+01:40.875  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0022.png'
+FRAME 22 86.2s
+01:44.797  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0023.png'
+FRAME 23 90.1s
+01:48.719  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0024.png'
+FRAME 24 94.0s
+01:52.609  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0025.png'
+FRAME 25 97.9s
+01:56.437  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0026.png'
+FRAME 26 101.8s
+02:00.437  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0027.png'
+FRAME 27 105.8s
+02:04.437  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0028.png'
+FRAME 28 109.8s
+02:08.359  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0029.png'
+FRAME 29 113.7s
+02:12.265  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0030.png'
+FRAME 30 117.6s
+02:16.219  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0031.png'
+FRAME 31 121.6s
+02:20.234  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0032.png'
+FRAME 32 125.6s
+02:24.234  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0033.png'
+FRAME 33 129.6s
+02:28.234  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0034.png'
+FRAME 34 133.6s
+02:32.281  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0035.png'
+FRAME 35 137.6s
+02:36.281  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0036.png'
+FRAME 36 141.6s
+02:40.406  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0037.png'
+FRAME 37 145.7s
+02:44.437  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0038.png'
+FRAME 38 149.8s
+02:48.484  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0039.png'
+FRAME 39 153.8s
+02:52.469  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0040.png'
+FRAME 40 157.8s
+02:56.375  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0041.png'
+FRAME 41 161.7s
+03:00.265  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0042.png'
+FRAME 42 165.6s
+03:04.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0043.png'
+FRAME 43 169.5s
+03:09.078  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0044.png'
+FRAME 44 174.4s
+03:13.719  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0045.png'
+FRAME 45 179.1s
+03:17.390  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0046.png'
+FRAME 46 182.7s
+03:21.203  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0047.png'
+FRAME 47 186.5s
+03:24.875  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\frames\f_0048.png'
+FRAME 48 190.2s
+DONE build 12.2s render 190.2s  (4.0 s/frame)
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit
+SHEET C:\Users\sisso\maybeville-videos\kit\stories\test_bottle\test_bottle_sheet.png 10 frames
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

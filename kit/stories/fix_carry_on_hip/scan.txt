@@ -1,0 +1,2 @@
+﻿CLIP f1-75 w3 head touches t4 head deepest 0.009 m (38 checks)
+SCAN pops=0 clips=1 room=0 poses=0

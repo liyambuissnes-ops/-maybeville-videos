@@ -1,0 +1,3 @@
+﻿CLIP f1-73 m5 forearm r inside k6 calf r deepest 0.055 m (19 checks)
+CLIP f1-73 m5 hand r inside k6 thigh r deepest 0.050 m (19 checks)
+SCAN pops=0 clips=2 room=0 poses=0

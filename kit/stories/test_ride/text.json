@@ -1,0 +1,35 @@
+{
+ "captions": [
+  {
+   "text": "ride_bike",
+   "start": 1,
+   "end": 120
+  },
+  {
+   "text": "push_stroller",
+   "start": 121,
+   "end": 240
+  },
+  {
+   "text": "push_swing",
+   "start": 241,
+   "end": 360
+  },
+  {
+   "text": "drive",
+   "start": 361,
+   "end": 456
+  }
+ ],
+ "label": {
+  "title": "TEST: RIDING + DRIVING",
+  "counts": [
+   [
+    1,
+    "3"
+   ]
+  ],
+  "sub": "DEC 10"
+ },
+ "brand": "MAYBEVILLE"
+}

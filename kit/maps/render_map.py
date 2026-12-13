@@ -14,6 +14,8 @@ a = sys.argv[sys.argv.index('--') + 1:]
 NAME, OUT = a[0], os.path.abspath(a[1])
 TEST = '--test' in a
 STILL = int(a[a.index('--still') + 1]) if '--still' in a else 0
+if '--light' in a:                       # lighting variant, e.g. --light shade (low warm sun, long shadows)
+    os.environ['MAP_LIGHT'] = a[a.index('--light') + 1]
 os.makedirs(OUT, exist_ok=True)
 
 for _o in list(bpy.data.objects): bpy.data.objects.remove(_o)

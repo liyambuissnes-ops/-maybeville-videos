@@ -1,0 +1,9 @@
+# 013_s2 sound cues: shot frame, video frame (24 fps, video f1 = 0.00 s), what
+   9    81    3.33s  knife cut
+  14    86    3.54s  knife cut
+  19    91    3.75s  knife cut
+  24    96    3.96s  knife cut
+  46   118    4.88s  sandwich into lunchbox
+  74   146    6.04s  apple slices in
+  84   156    6.46s  lid closes
+  88   160    6.62s  sticker pat

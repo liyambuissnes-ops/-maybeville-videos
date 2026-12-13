@@ -1,0 +1,95 @@
+﻿== mom_waited_up  12/09/2026 02:07:06
+00:02.828  cycles           | WARNING CUEW initialization failed: Error opening the library
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+DEVICE HIP
+SKIN heat
+POPS 0
+00:03.000  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:42.735  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0001.png'
+DEVICE HIP
+SKIN heat
+FRAME 1 5.2s
+00:46.844  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0002.png'
+FRAME 2 9.3s
+00:50.781  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0003.png'
+FRAME 3 13.2s
+00:54.766  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0004.png'
+FRAME 4 17.2s
+00:58.735  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0005.png'
+FRAME 5 21.2s
+01:02.797  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0006.png'
+FRAME 6 25.2s
+01:06.781  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0007.png'
+FRAME 7 29.2s
+01:10.797  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0008.png'
+FRAME 8 33.2s
+01:14.797  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0009.png'
+FRAME 9 37.2s
+01:18.781  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0010.png'
+FRAME 10 41.2s
+01:22.766  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0011.png'
+FRAME 11 45.2s
+01:26.844  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0012.png'
+FRAME 12 49.3s
+01:30.875  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0013.png'
+FRAME 13 53.3s
+01:34.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0014.png'
+FRAME 14 57.4s
+01:38.985  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0015.png'
+FRAME 15 61.4s
+01:43.235  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0016.png'
+FRAME 16 65.7s
+01:47.281  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0017.png'
+FRAME 17 69.7s
+01:51.313  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0018.png'
+FRAME 18 73.8s
+01:55.531  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0019.png'
+FRAME 19 78.0s
+02:00.360  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0020.png'
+FRAME 20 82.8s
+02:06.219  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0021.png'
+FRAME 21 88.7s
+02:12.547  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0022.png'
+FRAME 22 95.0s
+02:19.078  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0023.png'
+FRAME 23 101.6s
+02:24.485  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0024.png'
+FRAME 24 107.0s
+02:30.094  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0025.png'
+FRAME 25 112.6s
+02:35.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0026.png'
+FRAME 26 117.9s
+02:41.813  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0027.png'
+FRAME 27 124.3s
+02:48.547  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0028.png'
+FRAME 28 131.1s
+02:55.125  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0029.png'
+FRAME 29 137.6s
+03:01.438  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0030.png'
+FRAME 30 143.9s
+03:08.031  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0031.png'
+FRAME 31 150.5s
+03:14.297  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0032.png'
+FRAME 32 156.8s
+03:19.891  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0033.png'
+FRAME 33 162.4s
+03:25.906  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0034.png'
+FRAME 34 168.4s
+03:33.531  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0035.png'
+FRAME 35 176.1s
+03:42.860  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0036.png'
+FRAME 36 185.4s
+03:49.953  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0037.png'
+FRAME 37 192.5s
+03:56.766  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0038.png'
+FRAME 38 199.3s
+04:04.078  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0039.png'
+FRAME 39 206.6s
+04:13.031  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0040.png'
+FRAME 40 215.6s
+04:20.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0041.png'
+FRAME 41 223.5s
+04:30.141  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0042.png'
+FRAME 42 233.2s
+04:43.188  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\mom_waited_up\frames\f_0043.png'
+FRAME 43 245.8s

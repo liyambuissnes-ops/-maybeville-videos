@@ -1,0 +1,85 @@
+{
+ "captions": [
+  {
+   "text": "at 8:02 AM, every AI on Earth went dark.",
+   "start": 1,
+   "end": 120
+  },
+  {
+   "text": "nobody knew how to get anywhere.",
+   "start": 121,
+   "end": 240
+  },
+  {
+   "text": "so we did it the old way.",
+   "start": 241,
+   "end": 360
+  },
+  {
+   "text": "the city sounded different.",
+   "start": 361,
+   "end": 480
+  },
+  {
+   "text": "people started looking up.",
+   "start": 481,
+   "end": 600
+  },
+  {
+   "text": "and every evening, everyone came home.",
+   "start": 601,
+   "end": 720
+  },
+  {
+   "text": "AI came back...",
+   "start": 721,
+   "end": 770
+  },
+  {
+   "text": "would you go back?",
+   "start": 771,
+   "end": 814,
+   "gold": true
+  },
+  {
+   "text": "comment YES or NO.",
+   "start": 815,
+   "end": 840,
+   "gold": true
+  }
+ ],
+ "label": {
+  "title": "DAYS WITHOUT AI",
+  "counts": [
+   [
+    1,
+    "0"
+   ],
+   [
+    121,
+    "1"
+   ],
+   [
+    241,
+    "3"
+   ],
+   [
+    361,
+    "7"
+   ],
+   [
+    481,
+    "14"
+   ],
+   [
+    601,
+    "30"
+   ],
+   [
+    721,
+    "31"
+   ]
+  ]
+ },
+ "brand": "MAYBEVILLE"
+}

@@ -1,0 +1,156 @@
+﻿== fix_hand_on_shoulder  12/11/2026 06:01:53
+00:02.547  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:25.829  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0001.png'
+DEVICE HIP
+SKIN heat
+SKIN heat
+SHOT 1 f1-71 cam (0.98, 0.20, 1.31) lens 27
+FRAME 1 4.3s
+00:29.219  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0002.png'
+FRAME 2 7.7s
+00:32.625  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0003.png'
+FRAME 3 11.1s
+00:36.016  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0004.png'
+FRAME 4 14.5s
+00:39.469  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0005.png'
+FRAME 5 18.0s
+00:42.844  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0006.png'
+FRAME 6 21.3s
+00:46.282  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0007.png'
+FRAME 7 24.8s
+00:49.688  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0008.png'
+FRAME 8 28.2s
+00:53.063  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0009.png'
+FRAME 9 31.6s
+00:56.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0010.png'
+FRAME 10 34.9s
+00:59.829  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0011.png'
+FRAME 11 38.3s
+01:03.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0012.png'
+FRAME 12 41.7s
+01:06.625  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0013.png'
+FRAME 13 45.1s
+01:10.016  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0014.png'
+FRAME 14 48.5s
+01:13.438  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0015.png'
+FRAME 15 51.9s
+01:16.782  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0016.png'
+FRAME 16 55.3s
+01:20.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0017.png'
+FRAME 17 58.7s
+01:23.563  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0018.png'
+FRAME 18 62.1s
+01:26.922  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0019.png'
+FRAME 19 65.4s
+01:30.360  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0020.png'
+FRAME 20 68.9s
+01:33.782  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0021.png'
+FRAME 21 72.3s
+01:37.188  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0022.png'
+FRAME 22 75.7s
+01:40.579  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0023.png'
+FRAME 23 79.1s
+01:43.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0024.png'
+FRAME 24 82.5s
+01:47.500  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0025.png'
+FRAME 25 86.0s
+01:51.141  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0026.png'
+FRAME 26 89.7s
+01:54.594  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0027.png'
+FRAME 27 93.1s
+01:58.047  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0028.png'
+FRAME 28 96.6s
+02:01.516  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0029.png'
+FRAME 29 100.0s
+02:04.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0030.png'
+FRAME 30 103.5s
+02:08.485  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0031.png'
+FRAME 31 107.0s
+02:11.985  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0032.png'
+FRAME 32 110.5s
+02:15.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0033.png'
+FRAME 33 113.9s
+02:18.875  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0034.png'
+FRAME 34 117.4s
+02:22.375  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0035.png'
+FRAME 35 120.9s
+02:25.907  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0036.png'
+FRAME 36 124.4s
+02:29.375  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0037.png'
+FRAME 37 127.9s
+02:32.813  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0038.png'
+FRAME 38 131.3s
+02:36.282  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0039.png'
+FRAME 39 134.8s
+02:39.735  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0040.png'
+FRAME 40 138.2s
+02:43.360  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0041.png'
+FRAME 41 141.9s
+02:46.813  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0042.png'
+FRAME 42 145.3s
+02:50.329  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0043.png'
+FRAME 43 148.8s
+02:53.766  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0044.png'
+FRAME 44 152.3s
+02:57.219  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0045.png'
+FRAME 45 155.7s
+03:00.641  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0046.png'
+FRAME 46 159.1s
+03:04.094  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0047.png'
+FRAME 47 162.6s
+03:07.579  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0048.png'
+FRAME 48 166.1s
+03:11.079  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0049.png'
+FRAME 49 169.6s
+03:14.579  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0050.png'
+FRAME 50 173.1s
+03:18.000  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0051.png'
+FRAME 51 176.5s
+03:21.469  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0052.png'
+FRAME 52 180.0s
+03:24.907  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0053.png'
+FRAME 53 183.4s
+03:28.391  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0054.png'
+FRAME 54 186.9s
+03:31.797  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0055.png'
+FRAME 55 190.3s
+03:35.282  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0056.png'
+FRAME 56 193.8s
+03:38.735  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0057.png'
+FRAME 57 197.2s
+03:42.219  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0058.png'
+FRAME 58 200.7s
+03:45.657  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0059.png'
+FRAME 59 204.2s
+03:49.219  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0060.png'
+FRAME 60 207.7s
+03:52.704  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0061.png'
+FRAME 61 211.2s
+03:56.172  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0062.png'
+FRAME 62 214.7s
+03:59.625  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0063.png'
+FRAME 63 218.1s
+04:03.079  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0064.png'
+FRAME 64 221.6s
+04:06.532  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0065.png'
+FRAME 65 225.0s
+04:10.032  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0066.png'
+FRAME 66 228.5s
+04:13.532  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0067.png'
+FRAME 67 232.0s
+04:16.969  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0068.png'
+FRAME 68 235.5s
+04:20.422  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0069.png'
+FRAME 69 238.9s
+04:23.875  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0070.png'
+FRAME 70 242.4s
+04:27.360  render           | Saved: 'C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\frames\f_0071.png'
+FRAME 71 245.9s
+DONE build 19.4s render 245.9s  (3.5 s/frame)
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit
+SHEET C:\Users\sisso\maybeville-videos\kit\stories\fix_hand_on_shoulder\fix_hand_on_shoulder_sheet.png 10 frames
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

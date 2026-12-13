@@ -1,0 +1,10 @@
+POP b foot_r frame 8 jerk 0.121
+POP d foot_r frame 8 jerk 0.116
+POP a foot_r frame 8 jerk 0.112
+POP c foot_r frame 8 jerk 0.103
+POP b foot_l frame 66 jerk 0.101
+POP b foot_r frame 34 jerk 0.099
+POP c foot_r frame 57 jerk 0.099
+POP b foot_l frame 21 jerk 0.098
+SCAN: 406 pops
+STOP: fix the pops first (or -MaxPops 406)
